@@ -19,3 +19,13 @@
 - **Standalone file** needs a browser with `DecompressionStream` (Chrome/Edge 80+, Firefox 113+, Safari 16.4+).
 - **Search** is local and typo-tolerant but not semantic; it doesn't understand questions.
 - Round-1/2 review items marked *Deferred* in `REVIEW_FIXES.md`.
+
+## v0.4.2 close-up detail
+- **EOX tiles have no SLA**: the free EOxCloudless endpoint is fair-use and may be slow, rate-limited or change. If it fails the app quietly keeps the Blue Marble base (paused 60 s after 4 failures). A public launch with heavy traffic should ask EOX or self-host the 2016 mosaic.
+- **The imagery is modern (2016)**: roads, towns and reservoirs of today, not the ancient landscape. The same is true of the OSM coastline and lakes (the Dead Sea has shrunk a lot in the last 60 years; the 2016 imagery and today's OSM outline show the shrunken sea).
+- **Tiles are Web Mercator**; near the poles they would be stretched, but the atlas area (20–42 N) is fine. Tiles stop at z12 on phones and z14 on desktop (about 10 m/px at best).
+- **Natural Earth 10m** outside the southern Levant is about 1 km precise; OSM inside it is better but simplified (≈30 m tolerance) to stay small. The Hula valley Jordan is the modern canal.
+- **Pins** keep their source coordinates; at 13 km altitude the uncertainty of many identifications (often several km) is larger than what you see. Uncertain pins stay dashed.
+- **Software-GL testing**: tiles, pins and fan-out were tested in headless Chromium with SwiftShader only; real phones still need a check (frame rate while tiles stream).
+- **og:image is a relative URL** (`assets/brand/og-image.png`); when the site is deployed it should be made absolute (some social sites ignore relative URLs). The manifest and og tags are left out of the standalone file.
+- **Rebuild ordering noise**: build_engine/build_extras can order a few equal-rank relations and name variants differently between runs (same content); the committed data was kept.

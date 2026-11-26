@@ -123,3 +123,11 @@ The build now reports stop titles whose quotation is not word-for-word in the ci
 - jesus, Matthew 3:13, “Bethabara beyond Jordan”: this is from John 1:28 and is named in the title.
 - jesus, Matthew 16:13, “Whom do men say…?”: shortened with an ellipsis.
 - paul2, Acts 18:22, “Gone up”: the KJV has lowercase “gone up”.
+
+### v0.4.2 (Cosmo's v0.4.1 clearance + parent's hand edit, now in the source)
+| Item | Status | Change | Check |
+|---|---|---|---|
+| Jonah stop 4 (Nineveh) | **Fixed in source** | ref Jonah 3:4 with its KJV text; title kept | V042-JONAH |
+| Samaria note | **Fixed** | “Peter and John came down, and “then laid they their hands on them, and they received the Holy Ghost” (8:17).” | V042-SAMARIA |
+| 2nd journey Acts 18:22 | **Fixed** | “gone up” lowercase | V042-GONEUP |
+| Title-quote check | **Strict, no exceptions** | Shechem title reworded (no quote marks on the gloss), Matthew 3:13 stop also cites John 1:28, Caesarea Philippi quotes the full question | V042-TITLEQ (build + check_data); mutations jon/sam/gup/tq |

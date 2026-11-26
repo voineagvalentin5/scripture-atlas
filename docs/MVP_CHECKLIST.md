@@ -29,3 +29,5 @@
 | — | Tests: desktop, tablet 1024 / 768, phone 390; accessibility; performance | ✅ (perf on software GL only) | tools/browser_test_v04.py |
 | — | Docs: decisions, provenance, limitations, checklists | ✅ | docs/ |
 | — | Offline; no trackers; no paid dependencies | ✅ | standalone test blocks the network |
+| — | v0.4.2 close-up detail: EOX tiles on zoom, OSM/NE 10m Levant, hillshade, pins split/tap/fan-out, phones light | ✅ | tools/zoom_test.py, preview/zoom/ |
+| — | v0.4.2 official logo: icons, manifest, social image, header mark, standalone | ✅ | tools/brand_test.py, preview/brand/ |

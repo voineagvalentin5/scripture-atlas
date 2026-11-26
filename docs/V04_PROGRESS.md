@@ -25,3 +25,15 @@ Times are America/Detroit (ET).
 - 17:20: final browser_test_v04: 164 PASS, 0 FAIL on desktop, 1024, 768 and phone.
 - 17:23: standalone rebuilt and passes on desktop and phone (no network, no errors). check_data reports 0 problems; mutation 16/16; node 12/12. Zipping.
 - 17:03 (actual clock time; some earlier entry times were estimates): zip rebuilt as /workspace/scripture-atlas.zip and copied to /workspace/scripture-atlas-v0.4.1-release.zip (49.3 MB, 449 files). v0.4.1 complete. Not deployed.
+
+## v0.4.2 (zoom detail, logo, source fixes)
+- 17:10: v0.4.1 snapshot saved (git tag v0.4.1; release zip read-only). Source fixes done and committed: Jonah 3:4 stop, Samaria 8:17 sentence, lowercase "gone up", strict title-quote check (0 exceptions). Mutation tests 20/20.
+- 17:25: official logo done: favicon 16/32/ico, apple-touch 180, manifest 192/512, og/twitter 1200x630, header mark, standalone embed. brand_test 23/23. Screenshots in preview/brand/.
+- 17:40: build_detail.py done: NE 10m + OSM Levant (coast, Sea of Galilee, Dead Sea, Jordan), terrain hillshade (z7 region, z10 core). On-demand EOX tiles, altitude zoom, pin lift, spread fan-out in app.
+- 17:59: zoom_test desktop is green (spread-button test fixed: buttons follow pins, so the test reads the rect just before clicking). Jordan line clipped where it crosses lakes; period borders soften near the ground. Committed. Next: zoom_test on phone, then the other suites.
+- 18:10: zoom_test full run (desktop + phone in one run): 68 PASS, 0 FAIL. First load v0.4.2 vs v0.4.1: desktop 2.53 s vs 2.60 s, phone 1.59 s vs 1.55 s. Report: preview/zoom/zoom_test_report.json. Next: check_data, browser_test_v04, standalone, brand, then credits and docs.
+- 18:25: credits added (NOTICE + footer: EOX when tiles show; OSM/Natural Earth/Terrain Tiles when the detail layer shows). Full pipeline rebuilt (0 problems; engine/mention ordering noise reverted). check_data ok, mutation 20/20, node 12/12, new tests/kjv_verbatim.py 6,915 texts / 0 mismatches. Next: browser_test_v04, standalone_test, brand_test.
+- 18:16: browser_test_v04 41/41 PASS on each of desktop, 1024, 768, phone (run one size at a time). standalone_test ok (desktop + phone, no network, no errors). brand_test 0 failures. Next: legacy browser_test/reader_checks, docs, zip.
+- 18:35: docs done (DATA_PROVENANCE, DECISIONS D24–D32, LIMITATIONS, REVIEW_FIXES, MVP/PRODUCTION checklists, README). Legacy browser_test running. Next: zip.
+- 18:44: legacy browser_test (desktop + mobile) done: all ok blocks true, cluster tap now zooms (290->151 desktop, 400->180 mobile); only 'errors' were EOX tile requests the app cancels on purpose (test now ignores those and lists EOX separately). Timeline label at 1000 BC overflows by 9 px at 1440 px, same in v0.4.1 (pre-existing). Next: zip.
+- 18:47 (clock time; some v0.4.2 entry times above are estimates): standalone rebuilt (11.8 MB). Zip rebuilt as /workspace/scripture-atlas.zip and copied to /workspace/scripture-atlas-v0.4.2-release.zip (75.5 MB, 495 files; adds preview/zoom and preview/brand). v0.4.1 release zip untouched (read-only, sha256 97325c707b31eed1…). v0.4.2 complete. Not deployed.

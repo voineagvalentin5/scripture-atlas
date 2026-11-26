@@ -123,6 +123,7 @@ for j in d['journeys']:
 chk('APOSTLES', {j['id'] for j in d['journeys'] if j.get('apostles')} == {'paul1', 'paul2', 'paul3', 'rome'} and 'updateApostleRoutes' in APP)
 # R1-N13 / R2-N10 (approved by Valentin 26 Nov 2026, 3:56 PM): Acts passages on four places and two journey stops,
 # quoted verbatim from the KJV with no commentary
+quote_in = lambda qt, v: bool(qt) and (qt in v or (qt[0].swapcase() + qt[1:]) in v)   # only the first letter's case may differ
 ACTS = json.loads((ROOT / 'data/engine/kjv/acts.json').read_text())
 def acts(rf):
     c, v = rf.replace('Acts ', '').split(':'); ch = ACTS[c]; return ch[v] if isinstance(ch, dict) else ch[int(v) - 1]
@@ -131,13 +132,23 @@ for pid, need in (('jerusalem', ('Acts 2:4', 'Acts 2:38')), ('samaria', ('Acts 8
     chk('R1-N13', all(r in desc for r in need) and 'Holy Ghost' in desc and 'baptized' in desc, pid)
     for qt, rf in re.findall(r'“([^”]+)”\s*\(((?:Acts )?\d+:\d+)\)', desc):
         if not rf.startswith('Acts '): rf = 'Acts ' + rf
-        chk('R1-N13', qt in acts(rf), f'{pid}: “{qt}” not verbatim in {rf}')
+        chk('R1-N13', quote_in(qt, acts(rf)), f'{pid}: “{qt}” not verbatim in {rf}')
+# v0.4.2: fixes carried from the published v0.4.1 hand edit and Cosmo's v0.4.1 nice-to-haves (recheck-v041.md)
+jn = stop('jonah', 'Jonah 3:4', 'nineveh')
+chk('V042-JONAH', jn is not None and jn['text'] == 'And Jonah began to enter into the city a day’s journey, and he cried, and said, Yet forty days, and Nineveh shall be overthrown.' and jn['title'] == 'Nineveh: “yet forty days”' and stop('jonah', 'Jonah 3:3', 'nineveh') is None)
+chk('V042-SAMARIA', 'Peter and John came down, and “then laid they their hands on them, and they received the Holy Ghost” (8:17).' in P['samaria']['description'])
+chk('V042-GONEUP', (stop('paul2', 'Acts 18:22', 'jerusalem') or {}).get('title', '').startswith('“gone up”'))
+# every quotation in every journey-stop title is verbatim in the cited verse or its "also" verses: no exceptions
+for j in d['journeys']:
+    for st in j['stops']:
+        for qt in re.findall(r'“([^”]+)”', st['title']):
+            chk('V042-TITLEQ', any(quote_in(qt, v) for v in [st['text']] + [a['text'] for a in st.get('also', [])]), f"{j['id']} {st['ref']}: “{qt}”")
 ph = stop('paul2', 'Acts 16:15', 'philippi'); ep = stop('paul3', 'Acts 19:5', 'ephesus')
 chk('R2-N10', ph is not None and [a['ref'] for a in ph.get('also', [])] == ['Acts 16:33'] and ep is not None and [a['ref'] for a in ep.get('also', [])] == ['Acts 19:6'])
 for st in [x for x in (ph, ep) if x]:
     chk('R2-N10', st['text'] == acts(st['ref']) and all(a['text'] == acts(a['ref']) for a in st['also']), st['ref'])
     for qt in re.findall(r'“([^”]+)”', st['title']):
-        chk('R2-N10', any(qt in v for v in [st['text']] + [a['text'] for a in st['also']]), f'{st["ref"]}: “{qt}”')
+        chk('R2-N10', any(quote_in(qt, v) for v in [st['text']] + [a['text'] for a in st['also']]), f'{st["ref"]}: “{qt}”')
 chk('R2-N10', 'they were baptized in the name of the Lord Jesus' in ep['text'] and 'the Holy Ghost came on them' in ep['also'][0]['text'] if ep else False)
 
 print(json.dumps({'places': len(L), 'populated': len(L) - len([b for b in bad if b[0] in P]), 'low_confidence': sum(1 for l in L if l['conf']['level'] == 'low'),

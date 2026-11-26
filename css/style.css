@@ -42,6 +42,7 @@ body::before{content:"";position:fixed;left:0;right:0;top:var(--top);height:150p
 .bc__item a:focus-visible{outline:2px solid #e0a526;outline-offset:2px}
 .bc__item--home a{color:#f3f0ea}
 .bc__item--home img{height:26px;width:auto;display:block;max-width:none}
+.bc__sa{height:28px;width:28px;display:block;flex:none;filter:drop-shadow(0 0 6px rgba(232,188,101,.25))}
 .bc__labs{color:#e0a526}
 
 /* ---- honeycomb texture ---- */
@@ -53,7 +54,7 @@ body::before{content:"";position:fixed;left:0;right:0;top:var(--top);height:150p
 .topbar{position:fixed;top:calc(var(--top) + 12px);left:calc(20px + var(--sal));right:calc(20px + var(--sar));display:flex;align-items:center;justify-content:space-between;gap:16px;pointer-events:none;z-index:5}
 .topbar>*{pointer-events:auto}
 .brand{display:flex;align-items:center;gap:12px}
-.brand-mark{height:46px;width:auto;flex:none;filter:drop-shadow(0 0 10px rgba(232,188,101,0.175))}
+.brand-mark{height:52px;width:52px;flex:none;filter:drop-shadow(0 0 10px rgba(232,188,101,0.175))}
 h1{font-family:var(--serif);font-weight:600;font-size:36px;letter-spacing:.01em;margin:0;line-height:1;background:linear-gradient(180deg,#fff0c8 0%,#f3d58c 45%,#E8BC65 100%);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 1px 6px rgba(0,0,0,.6))}
 .tagline{margin:6px 0 0;font:600 10.5px/1 var(--ui);letter-spacing:.26em;text-transform:uppercase;color:var(--honey)}
 .tagline span{color:var(--amber);margin:0 .2em}
@@ -570,3 +571,19 @@ body.mode-codex .tlabel{font-family:var(--display);letter-spacing:.14em}
 .j-also{margin:6px 0 0}
 @media (max-width:640px){.journeys-pop button.jopt,.journeys-pop .jopt b,.journeys-pop .jopt small{white-space:normal;overflow-wrap:anywhere;min-width:0}.journeys-pop .jgrp.apostles.emph{padding:5px 6px 7px}}
 .journeys-pop button.jopt,.journeys-pop .jopt b,.journeys-pop .jopt small{white-space:normal;overflow-wrap:anywhere;min-width:0}
+
+/* v0.4.2: spread (a tight group of pins fans out into large, labelled buttons) */
+.spread{position:fixed;inset:0;z-index:6;background:radial-gradient(circle at 50% 50%,rgba(8,13,20,.0),rgba(8,13,20,.28))}
+.spread svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}
+.spread line{stroke:rgba(245,227,183,.75);stroke-width:1.4}
+.spread circle{fill:#F5E3B7;stroke:#080D14;stroke-width:1.5}
+.spread-b{position:absolute;left:0;top:0;min-height:44px;min-width:44px;padding:0 16px;border-radius:22px;border:1.5px solid var(--honey);background:rgba(12,16,24,.94);color:#fbf1da;font:600 15px/1 var(--serif);letter-spacing:.015em;white-space:nowrap;cursor:pointer;box-shadow:0 4px 18px rgba(0,0,0,.5),0 0 10px rgba(232,188,101,.22);animation:spreadIn .22s ease-out both}
+.spread-b:hover,.spread-b:focus-visible{background:rgba(60,42,10,.96);outline:2px solid #F5E3B7;outline-offset:2px}
+.spread-b.unc{font-style:italic;border-style:dashed}
+@keyframes spreadIn{from{opacity:0}to{opacity:1}}
+.cluster:not([hidden]) b{animation:clIn .25s ease-out both}
+@keyframes clIn{from{opacity:.2}to{opacity:1}}
+@media (prefers-reduced-motion:reduce){ .spread-b,.cluster b{animation:none} }
+
+/* v0.4.2: labels over sharp close-up imagery get a firmer dark halo */
+body.close-zoom .label{text-shadow:0 0 2px #000,0 0 4px #000,0 0 9px rgba(0,0,0,.95),0 0 16px rgba(0,0,0,.7)}

@@ -28,7 +28,9 @@ async def run(p, mobile):
     # the Scribe reader frames scribe.codex-hive.com on demand; its own requests/logs are tracked separately
     page.on('console', lambda m: m.type in ('error', 'warning') and not (m.location or {}).get('url', '').startswith(SCRIBE) and errs.append(f'{m.type}: {m.text}'))
     page.on('pageerror', lambda e: SCRIBE not in (e.stack or '') and errs.append('pageerror: ' + str(e)))
-    page.on('requestfailed', lambda r: not r.url.startswith(SCRIBE) and errs.append('reqfail: ' + r.url))
+    # v0.4.2 close-up tiles (EOxCloudless) load when the camera is low; requests the app cancels when the view moves are not errors
+    EOX = 'https://tiles.maps.eox.at/'
+    page.on('requestfailed', lambda r: not r.url.startswith(SCRIBE) and not (r.url.startswith(EOX) and 'ABORTED' in (r.failure or '')) and errs.append('reqfail: ' + r.url))
     ext, scribe_req = [], []
     in_scribe = lambda r: r.url.startswith(SCRIBE) or (r.frame and r.frame.url.startswith(SCRIBE))   # requests made by the framed Scribe page
     page.on('request', lambda r: (scribe_req if in_scribe(r) else ext).append(r.url) if (not r.url.startswith(URL.rstrip('/')) and not r.url.startswith('data:')) else None)
@@ -269,7 +271,8 @@ async def run(p, mobile):
     r['reader'] = await reader_checks(page, ctx, URL, OUT, mobile)
     r['scribeRequestsAfterReader'] = len(scribe_req)
     r['scribeFrameThirdParty'] = sorted({u.split('?')[0] for u in scribe_req if not u.startswith(SCRIBE)})
-    r['externalRequests'] = sorted(set(ext)); r['errors'] = errs
+    r['eoxTileRequests'] = len({u for u in ext if u.startswith(EOX)})
+    r['externalRequests'] = sorted({u for u in ext if not u.startswith(EOX)}); r['errors'] = errs
     print(json.dumps(r, indent=1, ensure_ascii=False)); await b.close()
     return r
 

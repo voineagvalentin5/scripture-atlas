@@ -1,7 +1,7 @@
 """v0.4 browser checks (engine search, entity pages, passage demo + lesson export, time, journey legs, modes,
 Archaeology/Geography tabs, a11y basics, no external requests) on desktop, tablet (768, 1024) and phone.
 Serve the folder (python3 -m http.server 8080) and run: python3 tools/browser_test_v04.py [url]. Exit code 1 on any failure."""
-import re, asyncio, json, sys, pathlib
+import os, re, asyncio, json, sys, pathlib
 from playwright.async_api import async_playwright
 URL = sys.argv[1] if len(sys.argv) > 1 else 'http://localhost:8080/'
 OUT = pathlib.Path(__file__).resolve().parent.parent / 'preview' / 'v04'
@@ -151,7 +151,9 @@ async def run(p, dev, vp, mobile):
 
 async def main():
     async with async_playwright() as p:
-        for d in DEVICES: await run(p, *d)
+        for d in DEVICES:
+            if os.environ.get('BT_ONLY') and d[0] != os.environ['BT_ONLY']: continue   # one size at a time when the box is busy
+            await run(p, *d)
     print(json.dumps({'failures': fails}, indent=1))
     sys.exit(1 if fails else 0)
 asyncio.run(main())

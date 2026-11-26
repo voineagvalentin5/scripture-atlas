@@ -6,8 +6,24 @@
 <meta name="theme-color" content="#080D14">
 <title>Scripture Atlas · Codex Hive Labs</title>
 <meta name="description" content="An interactive 3D globe of the places of the Bible, with every verse that mentions them and the kingdoms of their time.">
+<link rel="icon" href="assets/brand/favicon.ico" sizes="48x48">
 <link rel="icon" type="image/png" sizes="32x32" href="assets/brand/favicon-32.png">
-<link rel="apple-touch-icon" href="assets/brand/favicon-180.png">
+<link rel="icon" type="image/png" sizes="16x16" href="assets/brand/favicon-16.png">
+<link rel="apple-touch-icon" sizes="180x180" href="assets/brand/apple-touch-icon-180.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Scripture Atlas · Codex Hive Labs">
+<meta property="og:title" content="Scripture Atlas">
+<meta property="og:description" content="An interactive 3D globe of the places of the Bible, with every verse that mentions them and the kingdoms of their time.">
+<meta property="og:image" content="https://atlas.codex-hive.com/assets/brand/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="The Scripture Atlas logo on a navy background: Map the story, Discover the land">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Scripture Atlas">
+<meta name="twitter:description" content="An interactive 3D globe of the places of the Bible, with every verse that mentions them.">
+<meta name="twitter:image" content="https://atlas.codex-hive.com/assets/brand/og-image.png">
+<meta name="twitter:image:alt" content="The Scripture Atlas logo on a navy background">
 <link rel="preload" href="vendor/fonts/inter-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="vendor/fonts/cormorant-garamond-latin-600-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="vendor/fonts/cinzel-latin-600-normal.woff2" as="font" type="font/woff2" crossorigin>
@@ -24,7 +40,7 @@
   <div class="bc__in">
     <ol class="bc__list">
       <li class="bc__item bc__item--home"><a href="https://codex-hive.com" aria-label="Codex Hive Labs, codex-hive.com"><picture><source type="image/webp" srcset="assets/brand/codex-hive-mark-1x.webp 1x, assets/brand/codex-hive-mark-2x.webp 2x, assets/brand/codex-hive-mark-3x.webp 3x"><img src="assets/brand/codex-hive-mark-1x.png" srcset="assets/brand/codex-hive-mark-1x.png 1x, assets/brand/codex-hive-mark-2x.png 2x, assets/brand/codex-hive-mark-3x.png 3x" width="26" height="32" alt="" decoding="async"></picture><span class="bc__t">Codex Hive <span class="bc__labs">Labs</span></span></a></li>
-      <li class="bc__item bc__item--module"><a href="./" aria-current="page">Scripture Atlas</a></li>
+      <li class="bc__item bc__item--module"><a href="./" aria-current="page"><picture><source type="image/webp" srcset="assets/brand/sa-mark-48.webp 1x, assets/brand/sa-mark-96.webp 2x, assets/brand/sa-mark-144.webp 3x"><img class="bc__sa" src="assets/brand/sa-mark-48.png" srcset="assets/brand/sa-mark-48.png 1x, assets/brand/sa-mark-96.png 2x, assets/brand/sa-mark-144.png 3x" width="28" height="28" alt="" decoding="async"></picture>Scripture Atlas</a></li>
     </ol>
   </div>
 </nav>
@@ -34,7 +50,7 @@
 
 <header class="topbar">
   <div class="brand">
-    <picture><source type="image/webp" srcset="assets/brand/codex-hive-mark-2x.webp 1x, assets/brand/codex-hive-mark-3x.webp 2x"><img class="brand-mark" src="assets/brand/codex-hive-mark-2x.png" width="40" height="48" alt="Codex Hive Labs"></picture>
+    <picture><source type="image/webp" srcset="assets/brand/sa-mark-96.webp 1x, assets/brand/sa-mark-144.webp 2x"><img class="brand-mark" src="assets/brand/sa-mark-96.png" width="52" height="52" alt="Scripture Atlas logo"></picture>
     <div>
       <h1>Scripture Atlas</h1>
       <p class="tagline">Map the story <span>•</span> Discover the land</p>
@@ -171,7 +187,7 @@
     <a href="https://scribe.codex-hive.com/" target="_blank" rel="noopener">Hive Scribe</a> ·
     <a href="https://newz.codex-hive.com/" target="_blank" rel="noopener">Hive Buzz Newz</a> ·
     <a href="https://academy.codex-hive.com/" target="_blank" rel="noopener">Hive Academy</a></span>
-  <span class="foot-credit">Earth imagery: <a href="https://science.nasa.gov/earth/earth-observatory/blue-marble-next-generation/" target="_blank" rel="noopener">NASA Blue Marble</a> · Places: <a href="https://www.openbible.info/geo/" target="_blank" rel="noopener">OpenBible.info</a> (CC BY 4.0) · <a href="NOTICE.txt" target="_blank">Credits &amp; licenses</a></span>
+  <span class="foot-credit">Earth imagery: <a href="https://science.nasa.gov/earth/earth-observatory/blue-marble-next-generation/" target="_blank" rel="noopener">NASA Blue Marble</a><span id="eox-credit" hidden>; close-up: <a href="https://cloudless.eox.at" target="_blank" rel="noopener">EOxCloudless 2016</a> by EOX (CC BY 4.0, contains modified Copernicus Sentinel data 2016)</span><span id="detail-credit" hidden>; coast, lakes &amp; Jordan: © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors (ODbL), Natural Earth; terrain: <a href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md" target="_blank" rel="noopener">Terrain Tiles</a> (SRTM, GMTED2010, ETOPO1)</span> · Places: <a href="https://www.openbible.info/geo/" target="_blank" rel="noopener">OpenBible.info</a> (CC BY 4.0) · <a href="NOTICE.txt" target="_blank">Credits &amp; licenses</a></span>
 </footer>
 
 <div id="loader" class="loader"><div class="ring"></div><p>Unrolling the atlas…</p></div>

@@ -1,6 +1,7 @@
 Scripture Atlas — Credits & licenses
 © 2026 Codex Hive Labs LLC. App code (index.html, css/, js/, tools/) by Codex Hive Labs.
-The Codex Hive mark (assets/brand/) is a Codex Hive Labs trademark.
+The Codex Hive mark and the Scripture Atlas logo (assets/brand/scripture-atlas-logo.png and the icons, header marks and
+social-preview image made from it by tools/build_brand.py) are Codex Hive Labs brand assets, not covered by the open licenses below.
 
 EARTH IMAGERY
 - assets/earth-8k.jpg, earth-4k.jpg: NASA Blue Marble: Next Generation, July 2004, topography + bathymetry
@@ -9,9 +10,28 @@ EARTH IMAGERY
 - assets/relief-8k.jpg, relief-4k.jpg: NASA Blue Marble NG elevation (GEBCO_08-based) image. Public domain (NASA).
 - assets/clouds-2k.jpg: cloud image from the three-globe examples (github.com/vasturiano/three-globe, MIT License,
   derived from NASA imagery).
+- Close-up imagery (v0.4.2), loaded on demand only when you zoom in below about 1,650 km altitude, and only
+  while online: EOxCloudless 2016 (https://cloudless.eox.at) by EOX IT Services GmbH (Contains modified
+  Copernicus Sentinel data 2016), licensed under CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/).
+  Tiles come straight from tiles.maps.eox.at (no API key, no cookies, no referrer). Changes: re-projected
+  onto the globe and colour-graded to match the Blue Marble base. They are never stored in the release or the
+  standalone file. The 2016 layer is the CC BY one; later EOxCloudless years are CC BY-NC-SA and are not used.
 
 MAP DATA
 - Rivers (Tigris, Euphrates, Nile, Jordan) in data/geo.json: Natural Earth 1:10m rivers. Public domain.
+- Close-up coast, lake and river lines in data/detail.json (v0.4.2, built by tools/build_detail.py):
+  - Outside the southern Levant: Natural Earth 1:10m coastline, rivers and lakes. Public domain.
+  - Southern Levant (32.2–36.3 E, 29.4–36.3 N): coastline, Sea of Galilee (relation 8630890), Dead Sea
+    (relation 9351124) and the Jordan River (relation 2246907) from OpenStreetMap,
+    © OpenStreetMap contributors (https://www.openstreetmap.org/copyright). The OSM-derived lines in
+    data/detail.json are made available under the Open Database License (ODbL 1.0,
+    https://opendatacommons.org/licenses/odbl/1-0/); changes: simplified, clipped, the Jordan line removed
+    where it crosses the lakes.
+- Terrain shading assets/detail/hillshade-region.jpg and hillshade-core.jpg (v0.4.2): computed by
+  tools/build_detail.py from AWS Terrain Tiles (terrarium; github.com/tilezen/joerd). Required attribution:
+  Global ETOPO1 terrain data U.S. National Oceanic and Atmospheric Administration; GMTED2010 and SRTM
+  terrain data courtesy of the U.S. Geological Survey; Europe terrain data produced using Copernicus data
+  and information funded by the European Union - EU-DEM layers. Sea areas are masked with Natural Earth land.
 - Historical territories in data/geo.json: derived from "historical-basemaps" by A. Ourednik
   (github.com/aourednik/historical-basemaps), GNU General Public License v3.0 (GPL-3.0).
   data/geo.json is a MODIFIED version of that work (changed 2026-11-26 by Codex Hive Labs: clipped to the

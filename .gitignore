@@ -2,3 +2,6 @@ preview/
 tools/sources/
 __pycache__/
 *.pyc
+tools/sources/
+__pycache__/
+preview/

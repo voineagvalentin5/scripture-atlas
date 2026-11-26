@@ -10,7 +10,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT.parent / 'scripture-atlas-standalone' / 'Scripture_Atlas.html'
 NM = Path(sys.argv[1] if len(sys.argv) > 1 else '/workspace/sa-node/node_modules')
-MIME = {'.png': 'image/png', '.webp': 'image/webp', '.jpg': 'image/jpeg', '.woff2': 'font/woff2'}
+MIME = {'.png': 'image/png', '.webp': 'image/webp', '.jpg': 'image/jpeg', '.woff2': 'font/woff2', '.ico': 'image/x-icon'}
 uri = lambda p: f'data:{MIME[p.suffix]};base64,' + base64.b64encode(p.read_bytes()).decode()
 
 with tempfile.TemporaryDirectory() as td:
@@ -28,17 +28,25 @@ for f in sorted((ROOT / 'data/mentions').glob('*.json')): data[f'data/mentions/{
 # v0.4 engine, KJV/original-language verse files, geography and archaeology: large, so stored gzip+base64 and
 # unpacked on first use with the browser's DecompressionStream (no extra library)
 big = {'data/geography.json': json.loads((ROOT / 'data/geography.json').read_text()), 'data/archaeology.json': json.loads((ROOT / 'data/archaeology.json').read_text())}
+big['data/detail.json'] = json.loads((ROOT / 'data/detail.json').read_text())   # v0.4.2 close-zoom coast, rivers, lakes
 for f in sorted((ROOT / 'data/engine').rglob('*.json')): big[str(f.relative_to(ROOT))] = json.loads(f.read_text())
 packed = base64.b64encode(gzip.compress(json.dumps(big, ensure_ascii=False, separators=(',', ':')).encode(), 9)).decode()
 # images: 4K globe textures only (keeps the file to a few MB); 8K keys fall back to 4K
 assets = {k: uri(ROOT / k) for k in ('assets/earth-4k.jpg', 'assets/relief-4k.jpg', 'assets/clouds-2k.jpg')}
 assets['assets/earth-8k.jpg'] = assets['assets/earth-4k.jpg']; assets['assets/relief-8k.jpg'] = assets['assets/relief-4k.jpg']
+# v0.4.2 terrain shading for close zoom works offline too (the online-only Sentinel-2 tiles are never inlined)
+for k in ('assets/detail/hillshade-region.jpg', 'assets/detail/hillshade-core.jpg'): assets[k] = uri(ROOT / k)
 
 h = (ROOT / 'index.html').read_text()
 h = re.sub(r'<script type="importmap">.*?</script>\n', '', h, flags=re.S)
 h = re.sub(r'<link rel="preload"[^>]*>\n', '', h)
 h = h.replace('<link rel="stylesheet" href="css/style.css">', '<style>\n' + css + '\n</style>')
-h = re.sub(r'assets/brand/[\w.-]+\.(?:png|webp)', lambda m: uri(ROOT / m[0]), h)
+# v0.4.2 brand: the single file carries its own icons (favicon ico/32/16, apple-touch 180, header marks) as data: URLs;
+# no separate manifest file can travel with one file, and link-preview crawlers never read a local file, so the manifest link and
+# the og/twitter image tags (a 445 KB picture) are left out here; titles and descriptions stay
+h = re.sub(r'<link rel="manifest"[^>]*>\n', '', h)
+h = re.sub(r'<meta (?:property|name)="(?:og|twitter):image[^"]*"[^>]*>\n', '', h)
+h = re.sub(r'assets/brand/[\w.-]+\.(?:png|webp|ico)', lambda m: uri(ROOT / m[0]), h)
 h = h.replace('<a href="./" aria-current="page">', '<a href="#" aria-current="page">')
 bar = '\n\n' + '=' * 72 + '\n'
 notice = (ROOT / 'NOTICE.txt').read_text()

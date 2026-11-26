@@ -29,7 +29,12 @@ def apo(d): J(d, 'jesus')['apostles'] = True
 def n13(d): P(d, 'ephesus')['description'] = P(d, 'ephesus')['description'].replace('the Holy Ghost came on them', 'the Holy Spirit came upon them')
 def n10(d): J(d, 'paul2')['stops'] = [s for s in J(d, 'paul2')['stops'] if s['ref'] != 'Acts 16:15']
 fails = 0
-for name, item, f in [('Gethsemane removed', 'R2-M1', m1), ('Elijah taking-up cites 2:1', 'R2-M2', m2), ('Rome last stop Acts 28:16', 'R2-M3', m3),
+def jon(d): st = next(s for s in J(d, 'jonah')['stops'] if s['place'] == 'nineveh'); st['ref'] = 'Jonah 3:3'
+def sam(d): P(d, 'samaria')['description'] = P(d, 'samaria')['description'].replace('Peter and John came down, and “then laid', 'Then Peter and John “laid')
+def gup(d): st = next(s for s in J(d, 'paul2')['stops'] if s['ref'] == 'Acts 18:22' and s['place'] == 'jerusalem'); st['title'] = st['title'].replace('“gone up”', '“Gone up”')
+def tq(d): J(d, 'jesus')['stops'][0]['title'] += ' “words not in the verse”'
+for name, item, f in [('Jonah back to 3:3', 'V042-JONAH', jon), ('Samaria sentence reverted', 'V042-SAMARIA', sam), ('Gone up capitalized', 'V042-GONEUP', gup), ('non-verbatim title quote', 'V042-TITLEQ', tq),
+                      ('Gethsemane removed', 'R2-M1', m1), ('Elijah taking-up cites 2:1', 'R2-M2', m2), ('Rome last stop Acts 28:16', 'R2-M3', m3),
                       ('Laban cites 31:23', 'R2-M4', m4), ('bad certainty value', 'R2-S5', s5), ('return breaks removed', 'R2-S', brk),
                       ('Melita back to high', 'RC-S15', rc15), ('Carmel cites 18:20', 'RC-S4', rcs4), ('elders cite 14:21', 'RC-S5', rcs5), ('Mesopotamia site line', 'RC-S2', rcs2),
                       ('Ur secure', 'RC-N5', rcn5), ('generic Media line', 'RC-N6', rcn6), ('Jesus flagged apostolic', 'APOSTLES', apo), ('Ephesus quote paraphrased', 'R1-N13', n13), ('Philippi baptism stop removed', 'R2-N10', n10)]:

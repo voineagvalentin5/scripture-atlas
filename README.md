@@ -124,6 +124,10 @@ js/engine.js             the biblical intelligence engine (no dependencies; also
 data/engine/             engine.json + KJV text and Hebrew/Greek words by book (built by tools/build_engine.py)
 data/geography.json      elevation, rivers, distances, terrain profiles (tools/build_geography.py)
 data/archaeology.json    identification candidates, Pleiades and Wikidata records (tools/build_geography.py)
+data/detail.json         close-up coast, rivers, lakes: Natural Earth 10m + OSM southern Levant (tools/build_detail.py)
+assets/detail/           terrain hillshades (tools/build_detail.py)
+assets/brand/            official logo, icons, header marks, social image (tools/build_brand.py)
+js/detail.js             on-demand tiles, hillshade and vector detail
 docs/                    audit, engine, routes/hooks, decisions, provenance, limitations, checklists, review fixes, reconstructions
 data/locations.json      202 places + 13 journeys (built by the tools below)
 data/mentions/<id>.json  per place: full KJV mention list + History / People / Sources data, loaded when needed
@@ -141,6 +145,8 @@ tools/browser_test.py    Playwright test + screenshots: python3 tools/browser_te
 tools/browser_test_v04.py  v0.4 assertions at 1440 / 1024 / 768 / 390 px (engine, search, pages, tabs, modes, a11y, perf)
 tools/build_engine.py    builds data/engine/ (needs tools/sources/stepbible); fails on any unverified item
 tools/build_geography.py builds geography/archaeology data (terrain tiles, Pleiades, Wikidata; cached in tools/sources/)
+tools/build_detail.py    builds data/detail.json and the hillshades (NE 10m, OSM Overpass, terrain tiles; cached)
+tools/build_brand.py     builds icons, header marks, og image and manifest from the official logo
 tools/shot_territories.py  territory before/after screenshots
 tests/                   node --test tests/engine.test.mjs tests/data.test.mjs; python3 tests/check_data_mutation.py
 NOTICE.txt, LICENSE-geo.txt   credits & licenses
@@ -162,6 +168,16 @@ For the new places, “All mentions” uses OpenBible’s disambiguated verse li
 and the place Dan from the tribe. It is limited to verses where the KJV text actually names the place.
 Key verses must be in that list, or the build fails. Every journey step’s verse is checked for its keyword.
 
+## Zooming in (v0.4.2)
+- Scroll, pinch or use + / − down to about 13 km (19 km on phones). Below about 1,650 km sharper EOxCloudless 2016
+  imagery streams in for the visible area; below about 1,900 km a sharper coastline, the Jordan, the Sea of Galilee,
+  the Dead Sea and terrain shading appear (OSM, Natural Earth 10m, Terrain Tiles; these also work offline).
+- Pins sink to the ground, clusters split apart, and labels that would overlap give way to the more important place.
+  Jerusalem, Bethlehem, Bethany, the Mount of Olives and Emmaus are separate targets; a tap between pins that are too
+  close fans them out into large labelled buttons.
+- Phones load fewer, coarser tiles (max z12, 3 at a time). Tests: `python3 tools/zoom_test.py` (screenshots in
+  `preview/zoom/`), `python3 tools/brand_test.py` (`preview/brand/`), `python3 tests/kjv_verbatim.py`.
+
 ## Notes & limitations
 Full list: `docs/LIMITATIONS.md`.
 - Coordinates and confidence come from OpenBible.info’s top identification. Many sites are debated, and the pin
@@ -180,7 +196,9 @@ Full list: `docs/LIMITATIONS.md`.
 - The single-file build needs a browser with DecompressionStream (Chrome/Edge 80+, Firefox 113+, Safari 16.4+).
 - Saved places live in this browser only (localStorage), not in an account; clearing site data removes them.
 - Clusters are recomputed as the globe turns, so a bubble's count can change while rotating.
-- No analytics or trackers. The Atlas itself makes no network requests; the Scribe reader loads
+- No analytics or trackers. The Atlas makes no network requests on the whole-globe view. Whenever the camera
+  is below about 1,650 km (including the view after you pick a place) it loads EOxCloudless 2016 satellite tiles (CC BY 4.0) from tiles.maps.eox.at, with no key, cookie or referrer, and the
+  footer credits them; offline (and in the standalone file) it keeps the Blue Marble base. The Scribe reader loads
   scribe.codex-hive.com only when you open a verse (offline, it says so and offers a new tab). Not deployed anywhere.
 - Hive Scribe itself loads Google Analytics, so opening the reader brings Scribe's analytics into that frame. The
   Atlas page loads no analytics or trackers of its own.

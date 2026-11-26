@@ -1,7 +1,8 @@
 # Data provenance
 
-Every data item names its source. Nothing is generated. All sources are free; nothing is fetched at runtime
-(except the Hive Scribe reader, on click).
+Every data item names its source. Nothing is generated. All sources are free. At runtime the app fetches only
+the Hive Scribe reader (on click) and, since v0.4.2, close-up satellite tiles from EOX when you zoom in while
+online (no key, no cookies, no referrer; the standalone file never needs them).
 
 | Data | Source | License | Where | Fetched |
 |---|---|---|---|---|
@@ -17,6 +18,11 @@ Every data item names its source. Nothing is generated. All sources are free; no
 | Gazetteer records (57 places) | Pleiades | CC BY 3.0 | `data/archaeology.json` | build time |
 | Site classes, heritage designations | Wikidata P31 / P1435 | CC0 | `data/archaeology.json` | build time |
 | Rivers | Natural Earth | Public domain | `data/geography.json` (distances) | build time |
+| Close-up imagery (v0.4.2) | EOxCloudless 2016 (`s2cloudless_3857`, EOX IT Services GmbH; contains modified Copernicus Sentinel data 2016) | CC BY 4.0 (the 2016 layer only; 2018+ layers are CC BY-NC-SA and are not used) | not stored; 256 px tiles from `tiles.maps.eox.at` | runtime, on zoom, online only |
+| Close-up coastline, rivers, lakes (outside the southern Levant) | Natural Earth 1:10m | Public domain | `data/detail.json` | build time |
+| Southern Levant coastline, Sea of Galilee (rel. 8630890), Dead Sea (rel. 9351124), Jordan (rel. 2246907) | OpenStreetMap via Overpass (queries in `tools/sources/osm/q_*.txt`) | ODbL 1.0, © OpenStreetMap contributors | `data/detail.json` (`src: osm`) | build time |
+| Terrain shading (z7 region, z10 Judea–Galilee core) | AWS Terrain Tiles / terrarium (ETOPO1, SRTM, GMTED2010, EU-DEM) | open, attribution required | `assets/detail/hillshade-*.jpg` | build time |
+| App logo, icons, social image | Valentin's Scripture Atlas logo; derivatives made by `tools/build_brand.py` | Codex Hive Labs brand asset (not open-licensed) | `assets/brand/` | vendored |
 | Globe imagery | NASA Blue Marble NG (imagery + GEBCO_08-based relief image), clouds | Public domain (NASA) | `assets/` | vendored |
 | Fonts | Inter, Cinzel, Cormorant Garamond, Crimson Pro, Noto Serif (+ Hebrew, Greek) | SIL OFL 1.1 | `vendor/fonts/` | vendored |
 | Code libraries | Three.js r170 | MIT | `vendor/` | vendored |

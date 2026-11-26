@@ -22,3 +22,5 @@ The local MVP is **not** production-ready. Nothing has been deployed (by instruc
 | Data | Repeatable source refresh (STEPBible, OpenBible, Pleiades, Wikidata) with diff review | ◐ (scripts + caches) |
 | Data | Blueprint production stack (CesiumJS/MapLibre, PostGIS, API) decision | ✗ |
 | Ops | Hosting, backups, domain | ✗ (not requested) |
+| Platform | Close-up tiles from a free, no-SLA endpoint (EOX); ask EOX or self-host before heavy traffic | ◐ |
+| Platform | Absolute og:image URL once a domain exists | ✗ (relative now) |

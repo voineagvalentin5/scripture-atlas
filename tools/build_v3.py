@@ -256,7 +256,7 @@ J = [
             ('mahanaim', 'Mahanaim: the angels of God meet him', 'Genesis 32:2', 'Mahanaim'),
             ('penuel', 'Peniel: wrestling until daybreak', 'Genesis 32:30', 'Peniel'),
             ('succoth-jordan', 'Succoth: booths for his cattle', 'Genesis 33:17', 'Succoth'),
-            ('shechem', 'Shalem, a city of Shechem (the Hebrew shalem may mean “in peace”)', 'Genesis 33:18', 'Shechem'),
+            ('shechem', 'Shalem, a city of Shechem (the Hebrew word shalem may also mean in peace)', 'Genesis 33:18', 'Shechem'),
             ('bethel', 'Bethel again: the altar El-beth-el', 'Genesis 35:7', 'El-beth-el'),
             ('bethlehem', 'The way to Ephrath (Beth-lehem): Rachel dies', 'Genesis 35:19', 'Beth-lehem'),
             ('hebron', 'Hebron: home to Isaac', 'Genesis 35:27', 'Hebron')]},
@@ -288,7 +288,7 @@ J = [
   'stops': [('gath-hepher', 'Gath-hepher: Jonah’s home', '2 Kings 14:25', 'Gath-hepher'),
             ('joppa', 'Joppa: a ship going to Tarshish', 'Jonah 1:3', 'Joppa'),
             (None, 'At sea, bound for Tarshish: cast into the sea (place not stated)', 'Jonah 1:15', 'sea', {'lat': 32.6, 'lng': 33.2, 'name': 'At sea toward Tarshish', 'unc': True}),
-            ('nineveh', 'Nineveh: “yet forty days”', 'Jonah 3:3', 'Nineveh')]},
+            ('nineveh', 'Nineveh: “yet forty days”', 'Jonah 3:4', 'Yet forty days')]},
  {'id': 'exile', 'name': 'The exile to Babylon', 'testament': 'OT', 'year': -586, 'era': 'prophets', 'layer': 'babylonia', 'date': '586 BC (some date it 587), common dating',
   'note': 'Nebuchadnezzar besieges Jerusalem; King Zedekiah flees, is taken in the plains of Jericho, judged at Riblah and carried to Babylon, and the house of the LORD is burned (2 Kings 25). Earlier deportations (Daniel 1:1; 2 Kings 24:15, Jehoiachin) are not drawn. Lines are straight; the real road from Riblah to Babylon followed the Euphrates.',
   'stops': [('jerusalem', 'Jerusalem: the siege begins', '2 Kings 25:1', 'Jerusalem'),
@@ -310,11 +310,11 @@ J = [
   'stops': [('bethlehem', 'Bethlehem: born in the days of Herod', 'Matthew 2:1', 'Bethlehem'),
             ('egypt', 'Egypt: the flight from Herod', 'Matthew 2:14', 'Egypt'),
             ('nazareth', 'Nazareth: brought up there', 'Matthew 2:23', 'Nazareth'),
-            ('jordan', 'Jordan: baptized by John (site uncertain; John 1:28 names “Bethabara beyond Jordan”)', 'Matthew 3:13', 'Jordan', {'unc': True}),
+            ('jordan', 'Jordan: baptized by John (site uncertain; John 1:28 names “Bethabara beyond Jordan”)', 'Matthew 3:13', 'Jordan', {'unc': True, 'also': ['John 1:28']}),
             ('cana', 'Cana: water made wine (probably Khirbet Qana; Kafr Kanna is the traditional site)', 'John 2:1', 'Cana', {'unc': True}),
             ('capernaum', 'Capernaum: his own city', 'Matthew 4:13', 'Capernaum'),
             ('galilee', 'Sea of Galilee: calling the fishermen', 'Matthew 4:18', 'Galilee'),
-            ('caesarea-philippi', 'Caesarea Philippi: “Whom do men say…?”', 'Matthew 16:13', 'Caesarea Philippi'),
+            ('caesarea-philippi', 'Caesarea Philippi: “Whom do men say that I the Son of man am?”', 'Matthew 16:13', 'Caesarea Philippi'),
             ('jericho', 'Jericho: Zacchaeus', 'Luke 19:1', 'Jericho'),
             ('bethany', 'Bethany: supper six days before the passover', 'John 12:1', 'Bethany'),
             ('jerusalem', 'Jerusalem: the last week', 'Matthew 21:10', 'Jerusalem'),
@@ -345,7 +345,7 @@ J = [
             ('cenchreae', 'Cenchrea: a vow', 'Acts 18:18', 'Cenchrea'),
             ('ephesus', 'Ephesus: a short stay', 'Acts 18:19', 'Ephesus'),
             ('caesarea', 'Caesarea: landing', 'Acts 18:22', 'Cæsarea'),
-            ('jerusalem', '“Gone up”: probably Jerusalem, saluting the church', 'Acts 18:22', 'gone up', {'unc': True}),
+            ('jerusalem', '“gone up”: probably Jerusalem, saluting the church', 'Acts 18:22', 'gone up', {'unc': True}),
             ('antioch', 'Antioch: home', 'Acts 18:22', 'Antioch')]},
  {'id': 'paul3', 'name': 'Paul’s third missionary journey', 'testament': 'NT', 'year': 54, 'era': 'nt', 'layer': 'rome', 'date': 'c. AD 53–57, common dating',
   'note': 'From Antioch through Galatia and Phrygia to Ephesus, on to Macedonia and Greece, then by sea along the Aegean and the coast to Jerusalem (Acts 18:23 – 21:17). “Greece” is shown at Corinth, which is probable but not stated.',
@@ -402,6 +402,11 @@ SEA = {('paul1', 'seleucia', 'salamis'): 'Acts 13:4', ('paul1', 'paphos', 'perga
  ('jonah', 'joppa', None): 'Jonah 1:3'}
 SAIL = re.compile(r'\b(sail\w*|ship\w*|loos\w+|launched|course|sea|Adria|wind)\b')
 used_sea = set()
+def quote_in(qt, verse):
+    """A quotation is verbatim if it appears in the verse exactly, or with only its first letter's case changed
+    (the usual quoting convention: "yet forty days" for KJV "Yet forty days"). Nothing else is tolerated."""
+    return bool(qt) and (qt in verse or (qt[0].swapcase() + qt[1:]) in verse)
+
 journeys = []
 for j in J:
     stops = []
@@ -424,9 +429,8 @@ for j in J:
                 if not a_['text']: bad += 1; print('ALSO REF MISSING', j['id'], a_['ref'])
         # quotations in a stop title should be verbatim in the cited verse or its "also" verses
         for qt in re.findall(r'“([^”]+)”', title):
-            if not any(qt in v for v in [t] + [a_['text'] for a_ in stop.get('also', [])]):
-                if ex.get('also'): bad += 1; print('TITLE QUOTE NOT IN VERSE', j['id'], ref, qt)   # strict for the Acts emphasis stops
-                else: print('info: title quote not verbatim in the cited verse (gloss or neighbouring verse):', j['id'], ref, qt)
+            if not any(quote_in(qt, v) for v in [t] + [a_['text'] for a_ in stop.get('also', [])]):
+                bad += 1; print('TITLE QUOTE NOT IN VERSE', j['id'], ref, qt)   # strict for every stop since v0.4.2 (no exceptions)
         if ex.get('break'): stop['breakBefore'] = True     # no line is drawn into this stop (separate trip)
         stops.append(stop)
     for k in range(1, len(stops)):
@@ -459,7 +463,7 @@ for l in loc['locations']:
                      else 'The whole region (no single site); the pin marks a representative point')
 ACTS_NOTE = {
  'jerusalem': ' At Pentecost “they were all filled with the Holy Ghost, and began to speak with other tongues” (Acts 2:4), and Peter said, “Repent, and be baptized every one of you in the name of Jesus Christ for the remission of sins, and ye shall receive the gift of the Holy Ghost” (Acts 2:38).',
- 'samaria': ' When they believed Philip, “they were baptized, both men and women” (Acts 8:12); “only they were baptized in the name of the Lord Jesus” (8:16). Then Peter and John “laid they their hands on them, and they received the Holy Ghost” (8:17).',
+ 'samaria': ' When they believed Philip, “they were baptized, both men and women” (Acts 8:12); “only they were baptized in the name of the Lord Jesus” (8:16). Peter and John came down, and “then laid they their hands on them, and they received the Holy Ghost” (8:17).',
  'caesarea': ' While Peter spoke, “the Holy Ghost fell on all them which heard the word” (Acts 10:44); “they heard them speak with tongues” (10:46), and he “commanded them to be baptized in the name of the Lord” (10:48).',
  'ephesus': ' Paul found disciples who knew only John’s baptism (Acts 19:3); “they were baptized in the name of the Lord Jesus” (19:5), and “the Holy Ghost came on them; and they spake with tongues, and prophesied” (19:6).',
 }
@@ -471,7 +475,7 @@ for pid, note in ACTS_NOTE.items():
     for qt, rf in re.findall(r'“([^”]+)”\s*\(((?:Acts )?\d+:\d+)\)', note):
         if rf.startswith('Acts '): book_ch = rf.split(':')[0]
         else: rf = 'Acts ' + rf
-        if qt not in (K.get(parse_ref(rf)) or ''): bad += 1; print('ACTS NOTE QUOTE NOT VERBATIM', pid, rf, qt)
+        if not quote_in(qt, K.get(parse_ref(rf)) or ''): bad += 1; print('ACTS NOTE QUOTE NOT VERBATIM', pid, rf, qt)
     if len(l['description']) > 460: bad += 1; print('DESCRIPTION TOO LONG', pid, len(l['description']))
 loc['journeys'] = journeys
 (ROOT / 'data/locations.json').write_text(json.dumps(loc, ensure_ascii=False, indent=1))
