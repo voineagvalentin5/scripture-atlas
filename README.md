@@ -26,6 +26,13 @@ Everything (Three.js, fonts, Earth imagery, data) is bundled in this folder, so 
   stay dashed.
 - Blueprint palette and type (Cinzel, Inter, Crimson Pro; Noto Serif Hebrew/Greek).
 
+**v0.4.1** (Cosmo Bible's re-check, `docs/REVIEW_FIXES.md`): in the New Testament era the apostles' journeys (Paul's three
+journeys and the voyage to Rome, whose every stop is in Acts) lead the Journeys menu and are traced faintly on the globe.
+The Archaeology tab only says “shown on the map” when the pin really is that candidate. Confidence lines show
+OpenBible.info's own level where the atlas adjusted it. River distances stop the Jordan at the Dead Sea. Jerusalem, Samaria, Caesarea and
+Ephesus quote Acts on receiving the Holy Ghost and baptism in the name of the Lord Jesus (KJV, verbatim), and Paul's journeys
+have matching stops at Philippi (Acts 16:15, 33) and Ephesus (Acts 19:5–6).
+
 ## How to open it
 
 **Quickest:** open the single-file build, `../scripture-atlas-standalone/Scripture_Atlas.html`, straight from disk

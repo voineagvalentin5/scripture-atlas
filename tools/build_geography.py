@@ -10,7 +10,7 @@ Every number comes from a named source; where a source has nothing the output sa
   * Rivers: the Natural Earth lines already in data/geo.json (public domain).
 Run: python3 tools/build_geography.py   (downloads into tools/sources/, which is git-ignored; reruns use the cache)
 """
-import io, json, math, pathlib, sys, time, urllib.request, urllib.parse
+import io, json, math, re, pathlib, sys, time, urllib.request, urllib.parse
 from PIL import Image
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
@@ -101,6 +101,23 @@ def labels(qids):
 def claims(ent, pid):
     return [c for c in (ent or {}).get('claims', {}).get(pid, []) if c.get('mainsnak', {}).get('snaktype') == 'value' and c.get('rank') != 'deprecated']
 
+JORDAN_MOUTH_LAT = 31.76
+def clean_label(t):
+    """OpenBible candidate labels are raw build strings ("Moab 1", "another name for Pithom", "within 1 km of Baal-zephon");
+    never show them raw (Cosmo review M4, recheck NEW-M1)."""
+    t = (t or '').strip()
+    t = re.sub(r'^another name for\s+', 'possibly the same as ', t)
+    t = re.sub(r'^(?:within|about)\s+[\d.]+\s*k?m\s+(?:of|around)\s+', 'near ', t)
+    t = re.sub(r'^region around\s+', 'the region around ', t)
+    return re.sub(r"(?<=[A-Za-z’')])\s+\d+\b", '', t).strip()
+def clean_candidate(c, p):
+    c['label'] = clean_label(c.get('label'))
+    if isinstance(c.get('lat'), (int, float)):
+        c['pinKm'] = round(hav([c['lat'], c['lng']], [p['lat'], p['lng']]), 1)
+        c['onMap'] = c['pinKm'] <= 2      # "shown on the map" only when the pin really is this candidate
+    if p['slug'] == 'golgotha' and 'hill' in (c.get('types') or []):   # recheck NEW-N4: the "hill" idea is OpenBible's class, not Scripture's
+        c['note'] = 'OpenBible.info classes this as a hill; Scripture says only “a place called the place of a skull” (John 19:17).'
+    return c
 def main():
     eng = json.loads((ROOT / 'data' / 'engine' / 'engine.json').read_text())
     E = eng['entities']; places = [e for e in E.values() if e['type'] == 'place']
@@ -134,18 +151,26 @@ def main():
             if el:
                 v = el[0]['mainsnak']['datavalue']['value']; unit = v.get('unit', '').rsplit('/', 1)[-1]
                 amt = float(v['amount']); m = amt * 0.3048 if unit == 'Q3710' else amt if unit in ('Q11573', '1') else None
-                if m is not None: g['wikidataElevation'] = {'m': round(m), 'qid': q}
+                # a river's or sea's Wikidata elevation is usually its source or surface at one end (Jordan: 2,814 m near Hermon), so it is
+                # not shown for water (Cosmo recheck NEW-S7); for a region it is one summit or point, and says so
+                if m is not None and p['kind'] != 'water':
+                    g['wikidataElevation'] = {'m': round(m), 'qid': q}
+                    if p['kind'] == 'region': g['wikidataElevation']['note'] = 'a single summit or point, not the whole region'
         # rivers within 40 km
         near = []
         for r in geo['rivers']:
-            d = min(seg_dist_km([p['lat'], p['lng']], [l[i][1], l[i][0]], [l[i + 1][1], l[i + 1][0]]) for l in r['lines'] for i in range(len(l) - 1))
+            segs = [(l[i], l[i + 1]) for l in r['lines'] for i in range(len(l) - 1)]
+            # the Jordan ends at the Dead Sea's north shore (~31.76 N); Natural Earth's line runs on down the lake (Cosmo recheck NEW-S6)
+            if r['name'] == 'Jordan': segs = [(a, b) for a, b in segs if min(a[1], b[1]) >= JORDAN_MOUTH_LAT]
+            if not segs: continue
+            d = min(seg_dist_km([p['lat'], p['lng']], [a[1], a[0]], [b[1], b[0]]) for a, b in segs)
             if d <= 40 and not any(n['name'] == r['name'] for n in near): near.append({'name': r['name'], 'km': round(d, 1)})
             elif d <= 40: n = next(n for n in near if n['name'] == r['name']); n['km'] = min(n['km'], round(d, 1))
         g['rivers'] = sorted(near, key=lambda x: x['km'])
         g['toJerusalemKm'] = round(hav([p['lat'], p['lng']], [jer['lat'], jer['lng']]))
         G['places'][sl] = g
         # archaeology
-        a = {'candidates': p.get('candidates', []), 'links': {k: links[k] for k in ('openbible', 'wikidata', 'pleiades', 'dare', 'odb') if k in links}}
+        a = {'candidates': [clean_candidate(dict(c), p) for c in p.get('candidates', [])], 'links': {k: links[k] for k in ('openbible', 'wikidata', 'pleiades', 'dare', 'odb') if k in links}}
         for c in a['candidates']:
             s = E.get(c.get('site') or '')
             if s: c['precision'] = s.get('precision'); c['coordSource'] = s.get('coordSource')

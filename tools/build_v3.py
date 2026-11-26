@@ -118,9 +118,9 @@ for l in loc['locations']:
     a = A.get(OB_EXISTING.get(l['id']))
     if a: l['conf'] = conf(a); l['ob'] = a['id']
     l['tier'] = 1; l['kind'] = 'place'
-    if l['id'] == 'goshen': l['conf'] = {**l['conf'], 'level': 'medium', 'override': True}   # approximate region (review S5)
+    if l['id'] == 'goshen': l['conf'] = {**l['conf'], 'level': 'medium', 'override': True, 'obLevel': l['conf']['level']}   # approximate region (review S5)
     if l['id'] == 'galilee': l['kind'] = 'water'
-    if l['id'] == 'ararat': l['conf'] = {'score': None, 'level': 'low', 'override': True}   # traditional peak only (review N10)
+    if l['id'] == 'ararat': l['conf'] = {'score': None, 'level': 'low', 'override': True, 'obLevel': None}   # traditional peak only (review N10); OpenBible gives no score
     l.setdefault('ver', '0.2')
 mdir = ROOT / 'data/mentions'; bad = 0; new = []
 KIND = lambda a: 'water' if set(a['types']) & {'river', 'body of water', 'sea', 'lake'} else 'region' if set(a['types']) & {'region'} and 'settlement' not in a['types'] else 'mountain' if set(a['types']) & {'mountain', 'hill', 'mountain range'} else 'place'
@@ -138,6 +138,11 @@ for obk, pid, name, desc, refs, opt in P:
             seen = {(b, cv) for b, cv, _, _ in main}; main += [v for v in vs if (v[0], v[1]) not in seen]
             main.sort(key=lambda x: (ORD[x[0]], int(x[1].split(':')[0]), int(x[1].split(':')[1])))
         else: groups_extra.append((aname, vs, conf(al)['score'], al['friendly_id']))
+    if opt.get('dropTerms'): main = [v for v in main if set(v[3]) - set(opt['dropTerms'])]
+    split = []
+    for term, snote in (opt.get('splitTerms') or {}).items():
+        vs = [v for v in main if set(v[3]) <= {term}]; main = [v for v in main if not set(v[3]) <= {term}]
+        if vs: split.append({'label': term, 'terms': [term], 'note': snote, 'verses': vs})
     byref = {(b, cv): (t, hits) for b, cv, t, hits in main}
     quotes = []
     for r in refs:
@@ -175,6 +180,8 @@ for obk, pid, name, desc, refs, opt in P:
     else: layer = 'rome'
     terms = sorted({h for _, _, _, hits in main for h in hits})
     groups = [{'id': 'main', 'label': name, 'terms': terms, 'note': '', 'count': len(main), 'verses': [[f'{C2N[b]} {cv}', t] for b, cv, t, _ in main]}]
+    for k, g in enumerate(split):
+        groups.append({'id': f'split{k}', 'label': g['label'], 'terms': g['terms'], 'note': g['note'], 'count': len(g['verses']), 'verses': [[f'{C2N[b]} {cv}', t] for b, cv, t, _ in g['verses']]})
     groups_extra = [g for g in groups_extra if GROUP_NOTE.get((pid, g[0]), '') is not None]
     for i, (aname, vs, sc, fid) in enumerate(groups_extra, 1):
         note = GROUP_NOTE.get((pid, aname)) or ALIAS_NOTE.get(fid) or ('another name for the same place (OpenBible.info)' if sc >= 800 else
@@ -185,7 +192,7 @@ for obk, pid, name, desc, refs, opt in P:
     if not main: bad += 1; print('NO MENTIONS', pid)
     (mdir / f'{pid}.json').write_text(json.dumps({'id': pid, 'groups': groups}, ensure_ascii=False, separators=(',', ':')))
     c = conf(a)
-    if opt.get('conf'): c = {**c, 'level': opt['conf'], 'override': True}
+    if opt.get('conf'): c = {**c, 'level': opt['conf'], 'override': True, 'obLevel': c['level']}
     new.append({'id': pid, 'name': name, 'lat': round(lat, 4), 'lng': round(lng, 4), 'eras': eras, 'site': site_text(a, opt.get('site')), 'description': desc,
                 'verses': [q['ref'] for q in quotes], 'quotes': [{k: v for k, v in q.items() if k != 'auto'} for q in quotes],
                 'mentions': len(main), 'layer': layer, 'conf': c, 'ob': a['id'], 'tier': 1 if len(main) >= 40 else 2, 'kind': opt.get('kind') or KIND(a), 'ver': '0.3'})
@@ -198,7 +205,7 @@ byid = {l['id']: l for l in loc['locations']}
 J = [
  {'id': 'abraham', 'name': 'Abraham’s journey', 'testament': 'OT', 'year': -2000, 'era': 'patriarchs', 'layer': 'patriarchs', 'date': 'c. 2000 BC, traditional dating',
   'note': 'From Ur of the Chaldees through Haran into Canaan, down to Egypt in a famine, and back to Hebron (Genesis 11–13).',
-  'stops': [('ur', 'Ur of the Chaldees: Terah’s family sets out', 'Genesis 11:31', 'Ur of the Chaldees'),
+  'stops': [('ur', 'Ur of the Chaldees: Terah’s family sets out', 'Genesis 11:31', 'Ur of the Chaldees', {'certainty': 'probable'}),
             ('haran', 'Haran: Abram departs, aged 75', 'Genesis 12:4', 'Haran'),
             ('shechem', 'Shechem (Sichem): first altar in Canaan', 'Genesis 12:7', 'altar'),
             ('bethel', 'Between Bethel and Hai: an altar', 'Genesis 12:8', 'Beth-el'),
@@ -235,7 +242,7 @@ J = [
             ('derbe', 'Derbe: many taught', 'Acts 14:20', 'Derbe'),
             ('lystra', 'Back to Lystra: confirming the disciples', 'Acts 14:21', 'Lystra'),
             ('iconium', 'Back to Iconium', 'Acts 14:21', 'Iconium'),
-            ('antioch-pisidia', 'Back to Antioch: elders ordained in every church', 'Acts 14:21', 'Antioch'),
+            ('antioch-pisidia', 'Back to Antioch: elders ordained in every church', 'Acts 14:23', 'elders'),
             ('perga', 'Perga: preaching the word', 'Acts 14:25', 'Perga'),
             ('attalia', 'Attalia: setting sail', 'Acts 14:25', 'Attalia'),
             ('antioch', 'Home to Antioch', 'Acts 14:26', 'Antioch')]},
@@ -268,7 +275,7 @@ J = [
   'stops': [('gilead', 'Gilead: “Elijah the Tishbite” (Tishbe’s site unknown)', '1 Kings 17:1', 'Gilead', {'unc': True}),
             ('cherith', 'Brook Cherith: fed by ravens (location uncertain)', '1 Kings 17:3', 'Cherith'),
             ('zarephath', 'Zarephath: the widow’s meal and oil', '1 Kings 17:10', 'Zarephath'),
-            ('carmel', 'Mount Carmel: “the fire of the LORD fell”', '1 Kings 18:20', 'Carmel'),
+            ('carmel', 'Mount Carmel: “the fire of the LORD fell”', '1 Kings 18:38', 'the fire of the LORD fell'),
             ('jezreel', 'Jezreel: running before Ahab', '1 Kings 18:46', 'Jezreel'),
             ('beersheba', 'Beer-sheba: fleeing Jezebel', '1 Kings 19:3', 'Beer-sheba'),
             ('sinai', 'Horeb, the mount of God (traditionally Sinai; location debated)', '1 Kings 19:8', 'Horeb', {'unc': True}),
@@ -327,7 +334,8 @@ J = [
             ('troas', 'Troas: the man of Macedonia', 'Acts 16:8', 'Troas'),
             ('samothrace', 'Samothracia', 'Acts 16:11', 'Samothracia'),
             ('neapolis', 'Neapolis: landing in Europe', 'Acts 16:11', 'Neapolis'),
-            ('philippi', 'Philippi: Lydia, the jailer', 'Acts 16:12', 'Philippi'),
+            ('philippi', 'Philippi: the chief city of that part of Macedonia', 'Acts 16:12', 'Philippi'),
+            ('philippi', 'Philippi: Lydia “was baptized, and her household”; the jailer “was baptized, he and all his”', 'Acts 16:15', 'was baptized, and her household', {'also': ['Acts 16:33']}),
             ('amphipolis', 'Amphipolis', 'Acts 17:1', 'Amphipolis'),
             ('apollonia', 'Apollonia', 'Acts 17:1', 'Apollonia'),
             ('thessalonica', 'Thessalonica: three sabbath days', 'Acts 17:1', 'Thessalonica'),
@@ -345,6 +353,7 @@ J = [
             ('galatia', 'Galatia and Phrygia (route not stated)', 'Acts 18:23', 'Galatia', {'unc': True}),
             ('phrygia', 'Phrygia: strengthening all the disciples', 'Acts 18:23', 'Phrygia', {'unc': True}),
             ('ephesus', 'Ephesus: two years; the uproar', 'Acts 19:1', 'Ephesus'),
+            ('ephesus', 'Ephesus: “they were baptized in the name of the Lord Jesus”; “the Holy Ghost came on them”', 'Acts 19:5', 'baptized in the name of the Lord Jesus', {'also': ['Acts 19:6']}),
             ('macedonia', 'Macedonia (cities not named)', 'Acts 20:1', 'Macedonia', {'lat': 40.9, 'lng': 23.5, 'caption': 'illustrative point near Philippi and Thessalonica', 'unc': True}),
             ('corinth', 'Greece: three months (probably Corinth)', 'Acts 20:2', 'Greece', {'unc': True}),
             ('philippi', 'Philippi: after the days of unleavened bread', 'Acts 20:6', 'Philippi'),
@@ -407,8 +416,17 @@ for j in J:
         unc = bool(ex.get('unc')) or lvl == 'low'
         stop = {'place': pid, 'name': p.get('name') if pid is None else p['name'], 'title': title, 'ref': ref, 'text': t,
                 'lat': ex.get('lat', p['lat']), 'lng': ex.get('lng', p['lng']), 'unc': unc,
-                'certainty': 'uncertain' if unc else 'probable' if lvl == 'medium' else 'secure'}
+                'certainty': 'uncertain' if unc else ex.get('certainty') or ('probable' if lvl == 'medium' else 'secure')}
         if ex.get('caption'): stop['caption'] = ex['caption']
+        if ex.get('also'):   # further verses shown with the stop, verbatim KJV
+            stop['also'] = [{'ref': r, 'text': K.get(parse_ref(r)) or ''} for r in ex['also']]
+            for a_ in stop['also']:
+                if not a_['text']: bad += 1; print('ALSO REF MISSING', j['id'], a_['ref'])
+        # quotations in a stop title should be verbatim in the cited verse or its "also" verses
+        for qt in re.findall(r'“([^”]+)”', title):
+            if not any(qt in v for v in [t] + [a_['text'] for a_ in stop.get('also', [])]):
+                if ex.get('also'): bad += 1; print('TITLE QUOTE NOT IN VERSE', j['id'], ref, qt)   # strict for the Acts emphasis stops
+                else: print('info: title quote not verbatim in the cited verse (gloss or neighbouring verse):', j['id'], ref, qt)
         if ex.get('break'): stop['breakBefore'] = True     # no line is drawn into this stop (separate trip)
         stops.append(stop)
     for k in range(1, len(stops)):
@@ -417,7 +435,11 @@ for j in J:
             vr = SEA[key]; vt = K.get(parse_ref(vr)) or ''
             if not SAIL.search(vt): bad += 1; print('SEA LEG NOT SUPPORTED', key, vr, vt[:80])
             stops[k]['via'] = 'sea'; stops[k]['viaRef'] = vr; used_sea.add(key)
-    journeys.append({**{k: v for k, v in j.items() if k != 'stops'}, 'stops': stops})
+    jj = {**{k: v for k, v in j.items() if k != 'stops'}, 'stops': stops}
+    # v0.4.1 (Valentin): the apostles' journeys are emphasized in the New Testament era. Derived, not asserted:
+    # a journey is "apostolic" when every stop cites the Acts of the Apostles.
+    if all(st['ref'].startswith('Acts ') for st in stops): jj['apostles'] = True
+    journeys.append(jj)
 for key in set(SEA) - used_sea: bad += 1; print('SEA LEG UNUSED', key)
 # v0.4: "judges" era tag (Joshua, Judges, Ruth) derived from each place's KJV mentions; era list gains Judges and Between the Testaments
 JBOOKS = ('Joshua', 'Judges', 'Ruth'); ORDER = ['patriarchs', 'exodus', 'judges', 'kingdoms', 'prophets', 'nt']
@@ -430,6 +452,27 @@ for l in loc['locations']:
 loc['eras'] = [{'id': 'patriarchs', 'label': 'Patriarchs'}, {'id': 'exodus', 'label': 'Exodus'}, {'id': 'judges', 'label': 'Judges'},
                {'id': 'kingdoms', 'label': 'Kingdoms'}, {'id': 'prophets', 'label': 'Prophets'}, {'id': 'between', 'label': 'Between the Testaments'},
                {'id': 'nt', 'label': 'New Testament'}]
+for l in loc['locations']:
+    m = re.fullmatch(r'Identified with ([^,;]+)', l['site'])
+    if m and l['kind'] in ('region', 'water') and m.group(1).split(' (')[0].replace(' River', '') in l['name']:
+        l['site'] = ('The whole river; the pin marks a representative point on it, not a single site' if l['kind'] == 'water'
+                     else 'The whole region (no single site); the pin marks a representative point')
+ACTS_NOTE = {
+ 'jerusalem': ' At Pentecost “they were all filled with the Holy Ghost, and began to speak with other tongues” (Acts 2:4), and Peter said, “Repent, and be baptized every one of you in the name of Jesus Christ for the remission of sins, and ye shall receive the gift of the Holy Ghost” (Acts 2:38).',
+ 'samaria': ' When they believed Philip, “they were baptized, both men and women” (Acts 8:12); “only they were baptized in the name of the Lord Jesus” (8:16). Then Peter and John “laid they their hands on them, and they received the Holy Ghost” (8:17).',
+ 'caesarea': ' While Peter spoke, “the Holy Ghost fell on all them which heard the word” (Acts 10:44); “they heard them speak with tongues” (10:46), and he “commanded them to be baptized in the name of the Lord” (10:48).',
+ 'ephesus': ' Paul found disciples who knew only John’s baptism (Acts 19:3); “they were baptized in the name of the Lord Jesus” (19:5), and “the Holy Ghost came on them; and they spake with tongues, and prophesied” (19:6).',
+}
+for pid, note in ACTS_NOTE.items():
+    l = byid[pid]
+    if note.strip() not in l['description']: l['description'] = l['description'].rstrip() + note
+    # verbatim check: each quotation must appear in the verse cited right after it (chapter carried over from the last full ref)
+    book_ch = None
+    for qt, rf in re.findall(r'“([^”]+)”\s*\(((?:Acts )?\d+:\d+)\)', note):
+        if rf.startswith('Acts '): book_ch = rf.split(':')[0]
+        else: rf = 'Acts ' + rf
+        if qt not in (K.get(parse_ref(rf)) or ''): bad += 1; print('ACTS NOTE QUOTE NOT VERBATIM', pid, rf, qt)
+    if len(l['description']) > 460: bad += 1; print('DESCRIPTION TOO LONG', pid, len(l['description']))
 loc['journeys'] = journeys
 (ROOT / 'data/locations.json').write_text(json.dumps(loc, ensure_ascii=False, indent=1))
 L = loc['locations']

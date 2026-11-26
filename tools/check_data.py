@@ -58,7 +58,7 @@ chk('S16', '1 Chronicles 13:5' in P['kiriath-jearim']['description'] and 'until 
 grp = lambda pid: {g['label']: g['note'] for g in json.loads((ROOT / f'data/mentions/{pid}.json').read_text())['groups']}
 chk('S17', '1 Chronicles 14:16' in grp('gibeon').get('Geba', '1 Chronicles 14:16')); chk('S17', 'Chittim (Kittim)' in grp('cyprus')); chk('S17', 'Naamah' not in grp('sheba'))
 chk('S17', 'Meribah-Kadesh' in grp('kadesh').get('Meribah', '')); chk('S17', 'possibly' in grp('sardis').get('Sepharad', 'possibly'))
-chk('S18', 'One proposed site is Tell Hesban' in P['heshbon']['description'] and 'one proposed site is Tell el-Maskhuta' in P['succoth-egypt']['description'])
+chk('S18', 'One proposed site is Tell Hesban' in P['heshbon']['description'] and 'One proposed site is Tell el-Maskhuta' in P['succoth-egypt']['description'])
 chk('S19', stop('exodus', 'Numbers 33:38', 'mount-hor') is not None and stop('paul1', 'Acts 13:1', 'antioch') is not None)
 chk('S20', J['exodus']['date'].startswith('c. 1446 BC (from 1 Kings 6:1'))
 chk('N6', P['malta']['site'].startswith('Usually identified')); chk('N10', P['ararat']['conf']['level'] == 'low')
@@ -83,6 +83,63 @@ chk('R2-S10', 'reconstruction' in J['jesus']['note']); chk('R2-S11', stop('paul2
 chk('R2-S12', 'Timothy joins' not in str(J['paul2'])); chk('R2-S13', all(s['unc'] for s in J['paul3']['stops'] if s['place'] in ('galatia', 'phrygia')) and all(s['unc'] for s in J['paul2']['stops'] if s['place'] == 'phrygia'))
 chk('R2-S14', stop('paul2', 'Acts 18:22', 'jerusalem') is not None); chk('R2-S15', stop('rome', 'Acts 28:1', 'malta')['unc'] and 'usually identified' in stop('rome', 'Acts 28:1')['title'])
 chk('R2-S16', '1930' in J['jacob']['date'] and '1900' in J['joseph']['date']); chk('R2-S17', near(stop('paul3', 'Acts 20:1', 'macedonia'), 40.9, 23.5, 0.05))
+# ---- v0.4.1: Cosmo re-check of v0.4 (/workspace/atlas-bible-review/recheck-v04.md) ----
+ARCH = json.loads((ROOT / 'data/archaeology.json').read_text())['places']; GEOG = json.loads((ROOT / 'data/geography.json').read_text())['places']
+APP = (ROOT / 'js/app.js').read_text()
+chk('RC-S15', P['malta']['conf']['level'] == 'medium' and P['malta']['conf'].get('obLevel') == 'high', P['malta']['conf'])
+for pid, a in ARCH.items():   # NEW-M1: "shown on the map" only when the candidate is at the pin; no raw OpenBible labels
+    for c in a['candidates']:
+        chk('RC-M1', not c.get('onMap') or c['pinKm'] <= 2, f"{pid}: {c['label']} {c.get('pinKm')}")
+        chk('RC-M1', 'lat' not in c or 'onMap' in c, f"{pid}: {c['label']} has no onMap flag")
+        chk('RC-M1', not re.search(r'\b\d+$|another name for|\b(within|about) [\d.]+ ?k?m\b|\bkm (of|around)\b', c['label']), f"{pid}: raw label {c['label']}")
+for pid in ('persia', 'euphrates', 'mesopotamia', 'tigris', 'pi-hahiroth', 'elam', 'judea', 'etham', 'ammon', 'goshen', 'edom', 'gilead'):
+    chk('RC-M1', not ARCH[pid]['candidates'][0].get('onMap'), pid)
+chk('RC-M1', "i === 0 ? ' <small>shown on the map" not in APP and 'c.onMap' in APP and 'The map pin was placed by hand' in APP)
+for l in L:   # NEW-S1: an adjusted level keeps OpenBible's own level, and the app labels it as adjusted
+    if (l.get('conf') or {}).get('override'): chk('RC-S1', 'obLevel' in l['conf'], l['id'])
+chk('RC-S1', P['ararat']['conf']['score'] is None and P['ararat']['conf']['obLevel'] is None and 'Adjusted for this atlas' in APP and 'No OpenBible.info score' in APP)
+chk('RC-S1', all(P[k]['conf'].get('obLevel') == 'high' for k in ('goshen', 'gethsemane', 'kadesh')))
+chk('RC-S2', 'Aram-naharaim' in P['mesopotamia']['site'] and 'wider land' in P['mesopotamia']['site'] and not P['mesopotamia']['site'].startswith('Identified with'))
+gm = json.loads((ROOT / 'data/mentions/galilee-region.json').read_text())   # NEW-S3
+chk('RC-S3', all('Gilgal' not in g['terms'] and all(r != 'Joshua 12:23' for r, _ in g['verses']) for g in gm['groups']))
+cs = stop('elijah', '1 Kings 18:38', 'carmel'); chk('RC-S4', cs is not None and 'the fire of the LORD fell' in cs['text'] and 'the fire of the LORD fell' in cs['title'])
+es = stop('paul1', 'Acts 14:23', 'antioch-pisidia'); chk('RC-S5', es is not None and 'elders' in es['text'] and 'elders' in es['title'])
+for pid in ('engedi', 'sodom', 'gomorrah'):   # NEW-S6: the Jordan stops at the Dead Sea
+    chk('RC-S6', all(r['km'] > 30 for r in GEOG[pid]['rivers'] if r['name'] == 'Jordan'), f"{pid} {GEOG[pid]['rivers']}")
+for pid, g in GEOG.items():   # NEW-S7: no Wikidata elevation for rivers and seas; regions say it is one point
+    if g['kind'] == 'water': chk('RC-S7', 'wikidataElevation' not in g, pid)
+    if g['kind'] == 'region' and g.get('wikidataElevation'): chk('RC-S7', 'not the whole region' in g['wikidataElevation'].get('note', ''), pid)
+sm = json.loads((ROOT / 'data/mentions/sheba.json').read_text())   # NEW-N1
+chk('RC-N1', any(g['label'] == 'Seba' and 'Psalm 72:10 names both' in g['note'] for g in sm['groups']) and all('Seba' not in g['terms'] or g['label'] == 'Seba' or 'Sheba' in g['terms'] for g in sm['groups']))
+chk('RC-N2', 'Exodus 12:37). One proposed site' in P['succoth-egypt']['description'])
+chk('RC-N4', 'John 19:17' in (ARCH['golgotha']['candidates'][0].get('note') or ''))
+chk('RC-N5', J['abraham']['stops'][0]['certainty'] == 'probable')
+for l in L:   # NEW-N6 / round-1 N1: no region or river says it is "identified with" itself
+    m = re.fullmatch(r'Identified with ([^,;]+)', l['site'])
+    chk('RC-N6', not (m and l['kind'] in ('region', 'water') and m.group(1).replace(' River', '') in l['name']), f"{l['id']}: {l['site']}")
+# Valentin v0.4.1: the apostles' journeys are emphasized in the NT era; the flag is derived (every stop cites Acts), never hand-set
+for j in d['journeys']:
+    chk('APOSTLES', bool(j.get('apostles')) == all(s['ref'].startswith('Acts ') for s in j['stops']), j['id'])
+chk('APOSTLES', {j['id'] for j in d['journeys'] if j.get('apostles')} == {'paul1', 'paul2', 'paul3', 'rome'} and 'updateApostleRoutes' in APP)
+# R1-N13 / R2-N10 (approved by Valentin 26 Nov 2026, 3:56 PM): Acts passages on four places and two journey stops,
+# quoted verbatim from the KJV with no commentary
+ACTS = json.loads((ROOT / 'data/engine/kjv/acts.json').read_text())
+def acts(rf):
+    c, v = rf.replace('Acts ', '').split(':'); ch = ACTS[c]; return ch[v] if isinstance(ch, dict) else ch[int(v) - 1]
+for pid, need in (('jerusalem', ('Acts 2:4', 'Acts 2:38')), ('samaria', ('Acts 8:12', '8:16', '8:17')), ('caesarea', ('Acts 10:44', '10:46', '10:48')), ('ephesus', ('Acts 19:3', '19:5', '19:6'))):
+    desc = P[pid]['description']
+    chk('R1-N13', all(r in desc for r in need) and 'Holy Ghost' in desc and 'baptized' in desc, pid)
+    for qt, rf in re.findall(r'“([^”]+)”\s*\(((?:Acts )?\d+:\d+)\)', desc):
+        if not rf.startswith('Acts '): rf = 'Acts ' + rf
+        chk('R1-N13', qt in acts(rf), f'{pid}: “{qt}” not verbatim in {rf}')
+ph = stop('paul2', 'Acts 16:15', 'philippi'); ep = stop('paul3', 'Acts 19:5', 'ephesus')
+chk('R2-N10', ph is not None and [a['ref'] for a in ph.get('also', [])] == ['Acts 16:33'] and ep is not None and [a['ref'] for a in ep.get('also', [])] == ['Acts 19:6'])
+for st in [x for x in (ph, ep) if x]:
+    chk('R2-N10', st['text'] == acts(st['ref']) and all(a['text'] == acts(a['ref']) for a in st['also']), st['ref'])
+    for qt in re.findall(r'“([^”]+)”', st['title']):
+        chk('R2-N10', any(qt in v for v in [st['text']] + [a['text'] for a in st['also']]), f'{st["ref"]}: “{qt}”')
+chk('R2-N10', 'they were baptized in the name of the Lord Jesus' in ep['text'] and 'the Holy Ghost came on them' in ep['also'][0]['text'] if ep else False)
+
 print(json.dumps({'places': len(L), 'populated': len(L) - len([b for b in bad if b[0] in P]), 'low_confidence': sum(1 for l in L if l['conf']['level'] == 'low'),
                   'medium_confidence': sum(1 for l in L if l['conf']['level'] == 'medium'), 'journeys': {j['id']: len(j['stops']) for j in d['journeys']},
                   'review_checks': 'ok' if not bad else 'FAILED', 'problems': bad}, ensure_ascii=False, indent=1, default=str))

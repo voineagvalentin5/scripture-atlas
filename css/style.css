@@ -334,7 +334,7 @@ body.panel-open.panel-wide .timeline{left:calc((100vw - 540px) / 2 + 150px);widt
 .journeys-pop .jopt small{display:block}
 @media (max-width:760px){
   .journeys-pop{left:0;right:0;max-height:calc(100vh - var(--top) - 150px)}
-  .journeys-pop .jlist{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+  .journeys-pop .jlist{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
   .journeys-pop button.jopt{margin:0;padding:7px 9px}
   .journeys-pop .jopt b{font-size:14.5px;line-height:1.15}
   .journeys-pop .jopt small{font-size:10.5px;line-height:1.3}
@@ -558,3 +558,15 @@ body.mode-codex .tlabel{font-family:var(--display);letter-spacing:.14em}
   .modes{grid-template-columns:1fr}
 }
 .j-legend li[hidden]{display:none}
+
+/* v0.4.1: the apostles' journeys emphasized in the New Testament era */
+.journeys-pop .jgrp.apostles .grp i{font-style:normal;color:var(--muted);font-size:11px;letter-spacing:.08em;margin-left:4px}
+.journeys-pop .jgrp.apostles.emph{border:1px solid rgba(232,188,101,.45);border-radius:14px;padding:6px 8px 8px;background:linear-gradient(180deg,rgba(232,188,101,.10),rgba(232,188,101,.03))}
+.journeys-pop .jgrp.apostles.emph .grp{color:#F5E3B7}
+.journeys-pop .jgrp.apostles.emph button.jopt{border-color:rgba(232,188,101,.35)}
+.journeys-pop .ap-note{margin:4px 2px 8px}
+.a-cands .a-note{color:var(--muted);font-style:italic}
+.ob-orig{color:var(--muted)}
+.j-also{margin:6px 0 0}
+@media (max-width:640px){.journeys-pop button.jopt,.journeys-pop .jopt b,.journeys-pop .jopt small{white-space:normal;overflow-wrap:anywhere;min-width:0}.journeys-pop .jgrp.apostles.emph{padding:5px 6px 7px}}
+.journeys-pop button.jopt,.journeys-pop .jopt b,.journeys-pop .jopt small{white-space:normal;overflow-wrap:anywhere;min-width:0}

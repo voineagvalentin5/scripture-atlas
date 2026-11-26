@@ -330,7 +330,7 @@ function buildChips() {
 function setEra(id, fromChip = false, fromTimeline = false) {
   activeEra = id;
   document.querySelectorAll('.chip').forEach((c) => c.setAttribute('aria-pressed', String(c.dataset.era === id)));
-  applyShown();
+  applyShown(); updateApostleRoutes();
   if (selected && !byId.get(selected.id).shown) closePanel();
   if (fromChip) setLayer(ERA_LAYER[id] || null);
   if (!fromTimeline) syncTimeline(id);
@@ -522,10 +522,21 @@ function peopleHtml(loc, d) {
       `<div class="x-refs">${p.refs.map((r) => refLink(r, 'x-ref')).join('')}<button class="x-more" data-q="${esc(q)}">${p.count > p.refs.length ? `All ${p.count} →` : 'In context →'}</button></div></li>`;
   }).join('') + '</ul><p class="x-fine">Found by matching personal names in the verse text, so it shows who is named alongside the place, not that they were there. People who share a name are only told apart where noted.</p>';
 }
+// the confidence badge, and the line that credits OpenBible.info with its OWN level and score; where this atlas changed the level
+// after review, it says so (Cosmo recheck NEW-S1)
+function confHtml(c) {
+  const badge = c.level === 'low' ? '<span class="badge">Location uncertain</span>' : c.level === 'medium' ? '<span class="badge medium">Probable location</span>' : '<span class="badge high">Location confident</span>';
+  const pct = (sc) => (sc == null ? '' : ` (${Math.round(sc / 10)}%)`);
+  if (c.override) {
+    const ob = c.obLevel && c.score != null ? `OpenBible.info: ${c.obLevel}${pct(c.score)}` : 'No OpenBible.info score';
+    return `${badge}Adjusted for this atlas: ${c.level}. <span class="ob-orig">${ob}.</span>`;
+  }
+  return `${badge}OpenBible.info confidence: ${c.level}${c.level === 'high' ? '' : pct(c.score)}`;
+}
 function sourcesHtml(loc, d) {
   const s = d.sources, c = s.conf, link = (u, t, sub) => `<li><a href="${u}" target="_blank" rel="noopener">${esc(t)} <span aria-hidden="true">↗</span></a><small>${esc(sub)}</small></li>`;
   let x = '<h4 class="x-h">Location confidence</h4>';
-  x += c ? `<p class="p-conf"><span class="badge${c.level === 'low' ? '' : ' ' + c.level}">${c.level === 'low' ? 'Location uncertain' : c.level === 'medium' ? 'Probable location' : 'Location confident'}</span>OpenBible.info confidence: ${c.level} (${Math.round(c.score / 10)}%)</p>`
+  x += c ? `<p class="p-conf">${confHtml(loc.conf || c)}</p>`
     : '<p class="x-lead">No OpenBible.info record is matched to this place.</p>';
   x += `<h4 class="x-h">Modern site</h4><p class="x-lead">${esc(s.site)}</p><p class="x-coord">${fmtCoord(s.lat, 'N', 'S')} · ${fmtCoord(s.lng, 'E', 'W')} <small>marker position</small></p>`;
   x += '<h4 class="x-h">Links</h4><ul class="x-links">';
@@ -635,9 +646,7 @@ function openPanel(loc) {
   const pc = $('#p-conf'), c = loc.conf;
   if (c) {
     pc.hidden = false;
-    pc.innerHTML = c.level === 'low' ? `<span class="badge">Location uncertain</span>OpenBible.info confidence: low (${Math.round(c.score / 10)}%)`
-      : c.level === 'medium' ? `<span class="badge medium">Probable location</span>OpenBible.info confidence: medium (${Math.round(c.score / 10)}%)`
-      : `<span class="badge high">Location confident</span>OpenBible.info confidence: high`;
+    pc.innerHTML = confHtml(c);
   } else pc.hidden = true;
   const t = territoryOf(loc), tb = $('#p-terr');
   if (t) { tb.hidden = false; tb.querySelector('span').textContent = `In ${t.f.sub && t.lay.id === 'rome' ? 'the Roman province of ' + t.f.name : /^(Egypt|Canaan|Elam|Urartu|Assyria|Babylonia|Sumer)/.test(t.f.name) ? t.f.name : 'the ' + t.f.name}, ${t.lay.date} (approximate)`; tb.onclick = () => setLayer(t.lay.id, { highlight: t.f.name }); }
@@ -750,16 +759,38 @@ function legMode(a, b) {
 function renderJourneysPop() {
   const pop = $('#journeys-pop'); if (!DATA.journeys) return;
   const opt = (j) => `<button class="jopt" data-j="${j.id}" aria-pressed="${!!JR && JR.j.id === j.id}"><b>${esc(j.name)}</b><small>${esc(j.date)} · ${j.stops.length} stops</small></button>`;
-  pop.innerHTML = '<h4>Journeys</h4>' + [['OT', 'Old Testament'], ['NT', 'New Testament']].map(([k, label]) => {
-    const js = DATA.journeys.filter((j) => (j.testament || 'OT') === k);
-    return js.length ? `<div class="jgrp" data-t="${k}"><div class="grp">${label} <small>${js.length}</small></div><div class="jlist">${js.map(opt).join('')}</div></div>` : '';
-  }).join('') +
+  // New Testament era: the apostles' journeys (every stop cites Acts) come first and are emphasized (Valentin, v0.4.1)
+  const nt = activeEra === 'nt', grp = (k, label, js, cls = '') => (js.length ? `<div class="jgrp${cls}" data-t="${k}"><div class="grp">${label} <small>${js.length}</small></div><div class="jlist">${js.map(opt).join('')}</div></div>` : '');
+  const ot = DATA.journeys.filter((j) => (j.testament || 'OT') === 'OT'), ntj = DATA.journeys.filter((j) => j.testament === 'NT');
+  const ap = ntj.filter((j) => j.apostles), rest = ntj.filter((j) => !j.apostles);
+  const ntHtml = grp('AP', 'The apostles’ journeys <i>Acts</i>', ap, ' apostles' + (nt ? ' emph' : '')) + (nt && ap.length ? '<p class="fine ap-note">In the New Testament era these routes are traced faintly on the globe.</p>' : '') + grp('NT', ap.length ? 'Gospels' : 'New Testament', rest);
+  pop.innerHTML = '<h4>Journeys</h4>' + (nt ? ntHtml + grp('OT', 'Old Testament', ot) : grp('OT', 'Old Testament', ot) + ntHtml) +
     '<p class="fine">Routes connect the stopping places named in scripture; paths between them are drawn as simple arcs.</p>';
   pop.querySelectorAll('.jopt').forEach((b) => b.addEventListener('click', () => { pop.hidden = true; $('#journeys-btn').setAttribute('aria-expanded', 'false'); startJourney(b.dataset.j); }));
 }
 $('#journeys-btn').addEventListener('click', (e) => { e.stopPropagation(); const pop = $('#journeys-pop'); pop.hidden = !pop.hidden; $('#journeys-btn').setAttribute('aria-expanded', String(!pop.hidden)); if (!pop.hidden) { $('#layers-pop').hidden = true; renderJourneysPop(); } });
 document.addEventListener('pointerdown', (e) => { if (!e.target.closest('#journeys-pop') && !e.target.closest('#journeys-btn')) { $('#journeys-pop').hidden = true; $('#journeys-btn').setAttribute('aria-expanded', 'false'); } });
 
+let APR = null;   // faint routes of the apostles' journeys, shown in the New Testament era when no journey is running
+function updateApostleRoutes() {
+  const want = activeEra === 'nt' && !JR && !FOCUS && !ENT;
+  if (want && !APR) {
+    APR = new THREE.Group();
+    for (const j of (DATA.journeys || []).filter((x) => x.apostles)) {
+      for (let i = 1; i < j.stops.length; i++) {
+        const A = j.stops[i - 1], B = j.stops[i]; if (B.breakBefore) continue;
+        const a = toVec(A.lat, A.lng, 1).normalize(), b = toVec(B.lat, B.lng, 1).normalize(), ang = a.angleTo(b); if (ang < 1e-6) continue;
+        const pts = [], n = Math.max(6, Math.ceil(ang * 180 / 0.8));
+        for (let k = 0; k <= n; k++) { const f = k / n; pts.push(a.clone().multiplyScalar(Math.sin((1 - f) * ang)).add(b.clone().multiplyScalar(Math.sin(f * ang))).divideScalar(Math.sin(ang) || 1).normalize().multiplyScalar(R * 1.0045)); }
+        const line = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), Math.min(200, pts.length * 2), 0.24, 5, false), new THREE.MeshBasicMaterial({ color: B.via === "sea" ? 0x9fd2f2 : 0xE8BC65, transparent: true, opacity: 0.6, depthWrite: false }));
+        line.renderOrder = 4; APR.add(line);
+      }
+    }
+    scene.add(APR);
+  }
+  if (APR) APR.visible = want;
+  document.body.classList.toggle('apostles-era', want);
+}
 function startJourney(id, step = 0) {
   const j = (DATA.journeys || []).find((x) => x.id === id); if (!j) return;
   endJourney(true); closeEntity();
@@ -809,7 +840,7 @@ function startJourney(id, step = 0) {
     const obj = new CSS2DObject(el); obj.position.copy(toVec(st.lat, st.lng, R * 1.012)); scene.add(obj);
     stops.push({ el, obj, idx });
   }
-  JR = { j, step: -1, meshes, comet, curve, stops, t0: performance.now(), dur: 2200 + j.stops.length * 220 };
+  JR = { j, step: -1, meshes, comet, curve, stops, t0: performance.now(), dur: 2200 + j.stops.length * 220 }; updateApostleRoutes();
   // panel in journey mode
   $('#p-name').textContent = j.name;
   $('#j-meta').innerHTML = `<span class="pill">${eraLabel(j.era)}</span><span class="pill">${esc(j.date)}</span>`;
@@ -817,6 +848,7 @@ function startJourney(id, step = 0) {
   const used = new Set(legs.map((L) => L.mode)); $('#j-legend').querySelectorAll('li').forEach((li) => { li.hidden = !used.has(li.className.slice(2).replace('gap', 'none').replace('unc', 'uncertain')); });
   const prof = (GEOG && GEOG.profiles[j.id]) || [];
   $('#j-steps').innerHTML = j.stops.map((st, i) => `<li data-i="${i}" class="${st.unc ? 'unc' : ''}${st.breakBefore ? ' brk' : ''}"><button data-n="${i + 1}">${esc(st.title)}${st.certainty === 'uncertain' ? ' <span class="j-unc">uncertain</span>' : st.certainty === 'probable' ? ' <span class="j-unc prob">probable</span>' : ''}</button><div class="j-body">${refLink(st.ref, 'j-ref')}“${esc(st.text)}”` +
+    (st.also || []).map((v) => `<p class="j-also">${refLink(v.ref, 'j-ref')}“${esc(v.text)}”</p>`).join('') +
     (st.caption ? `<p class="j-cap">${esc(st.caption)}</p>` : '') + (st.via === 'sea' && st.viaRef ? `<p class="j-cap">By sea: ${refLink(st.viaRef, 'j-ref')}</p>` : '') +
     profileSvg(prof.find((L) => L.to === i)) +
     (st.place && byId.has(st.place) ? `<button class="j-open" data-p="${st.place}">Open ${esc(byId.get(st.place).loc.name)} →</button>` : '') + '</div></li>').join('');
@@ -848,7 +880,7 @@ function endJourney(silent = false) {
   for (const o of JR.meshes) { scene.remove(o); o.geometry.dispose(); o.material.dispose(); }
   scene.remove(JR.comet); JR.comet.material.dispose();
   for (const s of JR.stops) { scene.remove(s.obj); s.el.remove(); }
-  JR = null; $('#view-journey').hidden = true; panel.classList.remove('journey');
+  JR = null; $('#view-journey').hidden = true; panel.classList.remove('journey'); updateApostleRoutes();
   if (!silent) { panel.classList.remove('open'); panel.setAttribute('aria-hidden', 'true'); document.body.classList.remove('panel-open', 'panel-wide'); panelOpen = false; }
 }
 function stepJourney(t) {
@@ -886,7 +918,7 @@ function setFocus(ids) {
   FOCUS = ids && ids.length ? new Set(ids.filter((i) => byId.has(i))) : null;
   if (FOCUS && !FOCUS.size) FOCUS = null;
   document.body.classList.toggle('focus', !!FOCUS);
-  applyShown();
+  applyShown(); updateApostleRoutes();
 }
 function frameFocus() {
   if (!FOCUS) return;
@@ -1062,7 +1094,11 @@ function archaeologyHtml(loc) {
   let x = '';
   const cands = a.candidates || [];
   x += '<h4 class="x-h">Proposed identifications <small>OpenBible.info</small></h4>';
-  x += cands.length ? `<ul class="e-list a-cands">${cands.slice(0, 8).map((c, i) => `<li><b>${/^[a-z]/.test(c.label) ? `“${esc(c.label)}”` : esc(c.label)}</b> <span class="badge ${c.level === 'high' ? 'high' : c.level === 'medium' ? 'medium' : ''}">${esc(c.level)}</span>${i === 0 ? ' <small>shown on the map</small>' : ''}<br><small>${esc([c.types && c.types.join(', '), c.score != null ? 'score ' + Math.round(c.score / 10) + '%' : '', c.precision, c.coordSource ? 'coordinates: ' + c.coordSource.type : ''].filter(Boolean).join(' · '))}${typeof c.lat === 'number' ? ` · ${fmtCoord(c.lat, 'N', 'S')}, ${fmtCoord(c.lng, 'E', 'W')}` : ' · no coordinates'}</small></li>`).join('')}</ul>`
+  if (cands.length && typeof cands[0].pinKm === 'number' && !cands.some((c) => c.onMap)) {
+    const top = cands[0];
+    x += `<p class="x-fine a-hand">The map pin was placed by hand (see the location note in Overview); OpenBible.info's top candidate, ${esc(top.label)}, is ${Math.round(top.pinKm).toLocaleString('en-US')} km from it.</p>`;
+  }
+  x += cands.length ? `<ul class="e-list a-cands">${cands.slice(0, 8).map((c, i) => `<li><b>${/^[a-z]/.test(c.label) ? `“${esc(c.label)}”` : esc(c.label)}</b> <span class="badge ${c.level === 'high' ? 'high' : c.level === 'medium' ? 'medium' : ''}">${esc(c.level)}</span>${c.onMap ? ' <small class="a-onmap">shown on the map</small>' : ''}<br>${c.note ? `<small class="a-note">${esc(c.note)}</small><br>` : ''}<small>${esc([c.types && c.types.join(', '), c.score != null ? 'score ' + Math.round(c.score / 10) + '%' : '', c.precision, c.coordSource ? 'coordinates: ' + c.coordSource.type : ''].filter(Boolean).join(' · '))}${typeof c.lat === 'number' ? ` · ${fmtCoord(c.lat, 'N', 'S')}, ${fmtCoord(c.lng, 'E', 'W')}` : ' · no coordinates'}</small></li>`).join('')}</ul>`
     : '<p class="x-lead">No reliable data: OpenBible.info lists no identified site for this name.</p>';
   if (a.pleiades) {
     const p = a.pleiades;
@@ -1092,7 +1128,7 @@ function geographyHtml(loc) {
   } else x += `<p class="x-lead">${esc(g.elevationNote || 'No reliable data.')}</p>`;
   if (g.wikidataElevation) {
     const d = g.elevation ? Math.abs(g.elevation.m - g.wikidataElevation.m) : 0;
-    x += `<p class="x-fine">Wikidata gives ${g.wikidataElevation.m.toLocaleString('en-US')} m (${esc(g.wikidataElevation.qid)}).${d > 150 ? ' The two sources disagree; they probably refer to different points (for example a summit or a town centre), so neither should be read as the elevation of the biblical site.' : ''}</p>`;
+    x += `<p class="x-fine">Wikidata gives ${g.wikidataElevation.m.toLocaleString('en-US')} m (${esc(g.wikidataElevation.qid)})${g.wikidataElevation.note ? `: ${esc(g.wikidataElevation.note)}` : ''}.${d > 150 ? ' The two sources disagree; they probably refer to different points (for example a summit or a town centre), so neither should be read as the elevation of the biblical site.' : ''}</p>`;
   }
   x += '<h4 class="x-h">Rivers nearby <small>Natural Earth lines</small></h4>' + (g.rivers.length ? `<ul class="e-list">${g.rivers.map((r) => `<li>${esc(r.name)} <small>${r.km < 1 ? 'under 1' : r.km} km from the marker</small></li>`).join('')}</ul>` : '<p class="x-fine">No major mapped river within 40 km.</p>');
   if (loc.id !== 'jerusalem') x += `<h4 class="x-h">Distance</h4><p class="x-lead">${g.toJerusalemKm.toLocaleString('en-US')} km from Jerusalem <small>straight line</small></p>`;
@@ -1362,7 +1398,7 @@ async function boot() {
   setTimeout(routeHash, 400);
   window.__atlas = { openReader, closeReader, get readerOpen() { return readerOpen(); }, stateHash, zoomBy, resetView, get clusters() { return CL.list.map((c) => ({ lead: c.lead.loc.id, n: c.mem.length })); }, getSaved, copyLink, select, setEra, setLayer, setYear, closePanel, showTab, startJourney, goStep, endJourney, markers, camera, controls, get panelOpen() { return panelOpen; }, get selected() { return selected && { id: selected.id }; }, get layer() { return activeLayer; }, get hl() { return hlFeature; },
     get era() { return activeEra; }, get year() { return TL.year; }, get engine() { return ENG; }, loadEngine, openEntity, setMode, get mode() { return MODE; },
-    get entity() { return ENT && { ...ENT }; }, get focus() { return FOCUS ? [...FOCUS] : null; }, get geog() { return GEOG; }, get journeyMeshes() { return JR ? JR.meshes.length : 0; }, get journey() { return JR && { id: JR.j.id, step: JR.step, stops: JR.j.stops.length }; }, M, lowFx: LOW_FX, big: BIG };
+    get entity() { return ENT && { ...ENT }; }, get focus() { return FOCUS ? [...FOCUS] : null; }, get geog() { return GEOG; }, get journeyMeshes() { return JR ? JR.meshes.length : 0; }, get apostleRoutes() { return APR && APR.visible ? APR.children.length : 0; }, get journey() { return JR && { id: JR.j.id, step: JR.step, stops: JR.j.stops.length }; }, M, lowFx: LOW_FX, big: BIG };
 }
 // ---------- URLs carry the full state ----------
 // #place-babylon[&tab=people][&era=prophets|&year=-600]   #journey-paul2[&step=3]   #era-kingdoms[&year=-850][&layer=divided][&cam=lat,lng,dist]

@@ -24,7 +24,8 @@
 | — | Blueprint palette and fonts | ✅ | css/style.css, vendor/fonts |
 | — | Territory fills: organic edges, gradient, feather, dashed uncertain borders | ✅ | preview/territories/before-*/after-* |
 | — | Keep branding, places (202), 13 journeys, attribution, Scribe links, standalone | ✅ | |
-| — | Cosmo review rounds 1 and 2 | ✅ must-fix; ◐ optional | docs/REVIEW_FIXES.md |
+| — | Cosmo review rounds 1 and 2 + v0.4 re-check | ✅ must/should-fix; ◐ optional; N13/R2-N10 on hold | docs/REVIEW_FIXES.md |
+| — | Apostles' journeys emphasized in the NT era (visual) | ✅ | v0.4.1 |
 | — | Tests: desktop, tablet 1024 / 768, phone 390; accessibility; performance | ✅ (perf on software GL only) | tools/browser_test_v04.py |
 | — | Docs: decisions, provenance, limitations, checklists | ✅ | docs/ |
 | — | Offline; no trackers; no paid dependencies | ✅ | standalone test blocks the network |

@@ -1,7 +1,7 @@
 """v0.4 browser checks (engine search, entity pages, passage demo + lesson export, time, journey legs, modes,
 Archaeology/Geography tabs, a11y basics, no external requests) on desktop, tablet (768, 1024) and phone.
 Serve the folder (python3 -m http.server 8080) and run: python3 tools/browser_test_v04.py [url]. Exit code 1 on any failure."""
-import asyncio, json, sys, pathlib
+import re, asyncio, json, sys, pathlib
 from playwright.async_api import async_playwright
 URL = sys.argv[1] if len(sys.argv) > 1 else 'http://localhost:8080/'
 OUT = pathlib.Path(__file__).resolve().parent.parent / 'preview' / 'v04'
@@ -85,6 +85,53 @@ async def run(p, dev, vp, mobile):
     await pg.evaluate("() => __atlas.showTab('geography')"); await pg.wait_for_timeout(600)
     t = await pg.inner_text('#x-geography')
     check(dev, 'Geography tab says when there is no elevation (region)', 'no single elevation' in t, t[:100])
+    # v0.4.1: Cosmo re-check fixes in the panel
+    await pg.evaluate("() => __atlas.select('malta')"); await pg.wait_for_timeout(1500)
+    t = await pg.inner_text('#p-conf')
+    check(dev, 'Melita: "Probable location", adjusted level with OpenBible\'s own level', 'probable location' in t.lower() and 'Adjusted for this atlas: medium' in t and 'OpenBible.info: high' in t, t)
+    await pg.evaluate("() => __atlas.select('ararat')"); await pg.wait_for_timeout(1500)
+    t = await pg.inner_text('#p-conf')
+    check(dev, 'Ararat: no OpenBible score shown', 'No OpenBible.info score' in t and '0%' not in t, t)
+    await pg.evaluate("() => __atlas.select('persia')"); await pg.wait_for_timeout(1500)
+    await pg.evaluate("() => __atlas.showTab('archaeology')"); await pg.wait_for_timeout(800)
+    t = await pg.inner_text('#x-archaeology')
+    check(dev, 'Persia archaeology: hand-placed pin explained, candidate not "shown on the map"', 'placed by hand' in t and 'shown on the map' not in t, t[:200])
+    await pg.evaluate("() => __atlas.select('pi-hahiroth')"); await pg.wait_for_timeout(1500)
+    await pg.evaluate("() => __atlas.showTab('archaeology')"); await pg.wait_for_timeout(800)
+    t = await pg.inner_text('#x-archaeology')
+    check(dev, 'archaeology labels are cleaned (no "within 1 km of", "another name for")', 'near Baal-zephon' in t and 'within' not in t and 'another name for' not in t, t[:200])
+    await pg.evaluate("() => __atlas.select('jordan')"); await pg.wait_for_timeout(1500)
+    await pg.evaluate("() => __atlas.showTab('geography')"); await pg.wait_for_timeout(600)
+    t = await pg.inner_text('#x-geography')
+    check(dev, 'Jordan: no 2,814 m Wikidata figure', '2,814' not in t and 'Wikidata gives' not in t, t[:160])
+    await pg.evaluate("() => __atlas.select('engedi')"); await pg.wait_for_timeout(1500)
+    await pg.evaluate("() => __atlas.showTab('geography')"); await pg.wait_for_timeout(600)
+    t = await pg.inner_text('#x-geography')
+    check(dev, 'En-gedi: Jordan not measured down the Dead Sea', not re.search(r'Jordan\s+[0-9](\.[0-9])? km', t), t[:200])
+    # v0.4.1: the apostles' journeys are emphasized in the New Testament era (menu first + faint routes on the globe)
+    await pg.evaluate("() => __atlas.closePanel()"); await pg.click('.chip[data-era=nt]'); await pg.wait_for_timeout(900)
+    n = await pg.evaluate("() => __atlas.apostleRoutes")
+    check(dev, 'NT era: faint routes of the apostles\' journeys on the globe', n > 20, n)
+    await pg.click('#journeys-btn'); await pg.wait_for_timeout(400)
+    first = await pg.evaluate("() => { const g = document.querySelector('#journeys-pop .jgrp'); return g && {cls: g.className, ids: [...g.querySelectorAll('.jopt')].map(b => b.dataset.j)}; }")
+    check(dev, 'NT era: journeys menu leads with the apostles\' journeys (emphasized)', first and 'apostles' in first['cls'] and 'emph' in first['cls'] and first['ids'] == ['paul1', 'paul2', 'paul3', 'rome'], first)
+    if dev in ('desktop', 'phone'): await pg.screenshot(path=str(OUT / f'{dev}-nt-apostles.png'))
+    cut = await pg.evaluate("() => { const r = document.querySelector('#journeys-pop').getBoundingClientRect(); return [...document.querySelectorAll('#journeys-pop .jopt')].filter(b => b.getBoundingClientRect().right > r.right + 1 || [...b.children].some(c => c.scrollWidth > c.clientWidth + 1 || c.getBoundingClientRect().right > b.getBoundingClientRect().right + 1)).map(b => b.dataset.j); }")
+    check(dev, 'journeys menu: no journey button or its text cut off', not cut, cut)
+    await pg.keyboard.press('Escape'); await pg.mouse.click(5, vp['height'] // 2); await pg.wait_for_timeout(300)
+    await pg.evaluate("() => __atlas.startJourney('paul2')"); await pg.wait_for_timeout(1200)
+    n2 = await pg.evaluate("() => __atlas.apostleRoutes")
+    check(dev, 'faint routes hide while a journey runs', n2 == 0, n2)
+    t = await pg.evaluate("() => document.querySelector('#j-steps').textContent")
+    check(dev, 'Philippi stop quotes Acts 16:15 and 16:33 verbatim', 'was baptized, and her household' in t and 'was baptized, he and all his' in t and 'Acts 16:33' in t, None)
+    await pg.evaluate("() => __atlas.endJourney()"); await pg.evaluate("() => __atlas.select('ephesus')"); await pg.wait_for_timeout(1500)
+    t = await pg.inner_text('#p-desc')
+    check(dev, 'Ephesus description quotes Acts 19:5-6', 'they were baptized in the name of the Lord Jesus' in t and 'the Holy Ghost came on them' in t, t[-200:])
+    await pg.evaluate("() => __atlas.closePanel()")
+    await pg.evaluate("() => { __atlas.endJourney(); document.querySelector('.chip[data-era=all]').parentElement.scrollLeft = 0; }"); await pg.wait_for_timeout(300)   # a user swipes the chip row back
+    await pg.evaluate("() => document.querySelector('.chip[data-era=all]').click()"); await pg.wait_for_timeout(500)   # DOM click: Playwright's scroll-into-view fights the chip row's smooth scroll on phones
+    n3 = await pg.evaluate("() => __atlas.apostleRoutes")
+    check(dev, 'faint routes hide outside the NT era', n3 == 0, n3)
     # modes
     for m in ('historical', 'archaeological', 'codex', 'geographic'):
         await pg.evaluate(f"() => __atlas.setMode('{m}')"); await pg.wait_for_timeout(500)
