@@ -1,0 +1,1038 @@
+// Scripture Atlas v0.4 — interactive 3D globe of biblical places (Codex Hive Labs)
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { CSS2DRenderer, CSS2DObject } from 'three/addons/renderers/CSS2DRenderer.js';
+
+const R = 100, MIN_D = 102.5, MAX_D = 620, FLY_D = 146, IDLE_MS = 6000, STEM = 3.4;
+const HONEY = new THREE.Color('#F2A900');
+const $ = (s) => document.querySelector(s);
+const isMobile = () => innerWidth <= 760;
+// the single-file build inlines images as data: URLs; the folder build loads them from assets/
+const asset = (p) => (window.__SA_ASSETS && window.__SA_ASSETS[p]) || p;
+const LOW_FX = isMobile() || (navigator.deviceMemory && navigator.deviceMemory <= 4) || (navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 4);
+const ERA_LAYER = { patriarchs: 'patriarchs', exodus: 'exodus', kingdoms: 'divided', prophets: 'assyria', nt: 'rome' };
+const ICONS = {
+  all: '<circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c3 3.2 3 13.8 0 17M12 3.5c-3 3.2-3 13.8 0 17"/>',
+  patriarchs: '<path d="M3 19h18M5 19l7-13 7 13M12 6v13M9.5 19l2.5-5 2.5 5"/>',
+  exodus: '<path d="M2.5 19l6.5-11 3.5 5.5 2.5-3.5 6.5 9z"/><path d="M8 4.5l1 1.5 1-1.5"/>',
+  kingdoms: '<path d="M4 17.5h16M4.5 15.5l-1-8 5 4 3.5-6 3.5 6 5-4-1 8z"/>',
+  prophets: '<path d="M7 4h11a2 2 0 0 1 2 2v1.5h-4M7 4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h9a2 2 0 0 0 2-2V7.5M8.5 9.5h6M8.5 13h6M8.5 16.5h4"/>',
+  nt: '<path d="M12 3v18M6.5 8.5h11"/>',
+};
+const icon = (k) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[k] || ''}</svg>`;
+const BOOK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true"><path d="M12 6.5C10 5 7 4.5 3.5 5v13c3.5-.5 6.5 0 8.5 1.5 2-1.5 5-2 8.5-1.5V5C17 4.5 14 5 12 6.5zM12 6.5v13"/></svg>';
+const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+// ---------- renderer / scene ----------
+const stage = $('#stage');
+const renderer = new THREE.WebGLRenderer({ antialias: !LOW_FX, alpha: true, powerPreference: 'high-performance' });
+renderer.setPixelRatio(Math.min(devicePixelRatio, LOW_FX ? 1.5 : 2));
+renderer.setSize(innerWidth, innerHeight);
+renderer.setClearColor(0x000000, 0);
+stage.appendChild(renderer.domElement);
+const labelRenderer = new CSS2DRenderer();
+labelRenderer.setSize(innerWidth, innerHeight);
+Object.assign(labelRenderer.domElement.style, { position: 'fixed', inset: '0', pointerEvents: 'none' });
+stage.appendChild(labelRenderer.domElement);
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(45, innerWidth / innerHeight, 0.1, 6000);
+const controls = new OrbitControls(camera, renderer.domElement);
+Object.assign(controls, { enableDamping: true, dampingFactor: 0.07, enablePan: false, minDistance: MIN_D, maxDistance: MAX_D, rotateSpeed: 0.55, zoomSpeed: 0.8, autoRotate: true, autoRotateSpeed: 0.4 });
+const BIG = !LOW_FX && renderer.capabilities.maxTextureSize >= 8192;
+
+function fromVec(v) {   // inverse of toVec -> [lat, lng]
+  const n = v.clone().normalize(), lat = 90 - THREE.MathUtils.radToDeg(Math.acos(THREE.MathUtils.clamp(n.y, -1, 1)));
+  let lng = THREE.MathUtils.radToDeg(Math.atan2(n.z, -n.x)) - 180; if (lng < -180) lng += 360;
+  return [lat, lng];
+}
+function toVec(lat, lng, r = R) {   // matches THREE.SphereGeometry equirectangular UVs
+  const phi = THREE.MathUtils.degToRad(90 - lat), theta = THREE.MathUtils.degToRad(lng + 180);
+  return new THREE.Vector3(-r * Math.sin(phi) * Math.cos(theta), r * Math.cos(phi), r * Math.sin(phi) * Math.sin(theta));
+}
+
+// ---------- globe: Blue Marble topo-bathy, relief shading from GEBCO elevation, warm sun from upper left ----------
+const SUN = new THREE.Vector3(-0.62, 0.55, 0.56).normalize();   // view space
+const globeMat = new THREE.ShaderMaterial({
+  uniforms: { map: { value: null }, relief: { value: null }, texel: { value: new THREE.Vector2(1 / 8192, 1 / 4096) }, sun: { value: SUN }, bumpK: { value: 7.0 } },
+  vertexShader: /* glsl */`
+    varying vec2 vUv; varying vec3 vObjN; varying vec3 vV;
+    void main(){ vUv = uv; vObjN = normalize(position); vec4 mv = modelViewMatrix * vec4(position,1.0); vV = normalize(-mv.xyz); gl_Position = projectionMatrix * mv; }`,
+  fragmentShader: /* glsl */`
+    uniform sampler2D map; uniform sampler2D relief; uniform vec2 texel; uniform vec3 sun; uniform float bumpK;
+    varying vec2 vUv; varying vec3 vObjN; varying vec3 vV;
+    void main(){
+      vec3 tex = texture2D(map, vUv).rgb;
+      float water = smoothstep(0.02, 0.10, tex.b - max(tex.r, tex.g * 0.92));
+      // relief: perturb the sphere normal by the elevation gradient (east / north)
+      vec3 n = normalize(vObjN);
+      vec3 east = normalize(vec3(n.z, 0.0, -n.x) + 1e-5);
+      vec3 north = cross(n, east);
+      float hx = texture2D(relief, vUv + vec2(texel.x, 0.0)).r - texture2D(relief, vUv - vec2(texel.x, 0.0)).r;
+      float hy = texture2D(relief, vUv + vec2(0.0, texel.y)).r - texture2D(relief, vUv - vec2(0.0, texel.y)).r;
+      vec3 pn = normalize(n - bumpK * (1.0 - water) * (hx * east + hy * north));
+      vec3 N = normalize(mat3(viewMatrix) * pn), N0 = normalize(mat3(viewMatrix) * n);
+      float ndl = dot(N, sun);
+      float diff = smoothstep(-0.25, 1.0, ndl);
+      vec3 sunCol = vec3(1.08, 0.94, 0.74);
+      vec3 col = pow(tex, vec3(1.05)) * 1.18;
+      col = mix(col, col * vec3(0.80, 0.95, 1.12), water * 0.5);
+      vec3 lit = col * (vec3(0.13, 0.16, 0.24) + sunCol * diff * 1.05);
+      vec3 H = normalize(sun + vV);
+      lit += vec3(1.0, 0.82, 0.5) * pow(max(dot(N0, H), 0.0), 55.0) * 0.55 * water;   // golden glint on water
+      float fres = pow(1.0 - max(dot(N0, vV), 0.0), 2.6);
+      lit += vec3(0.25, 0.55, 1.0) * fres * 0.65;
+      gl_FragColor = vec4(lit, 1.0);
+    }`,
+});
+const globe = new THREE.Mesh(new THREE.SphereGeometry(R, LOW_FX ? 128 : 192, LOW_FX ? 96 : 144), globeMat);
+scene.add(globe);
+
+const atmo = new THREE.Mesh(new THREE.SphereGeometry(R * 1.17, 96, 64), new THREE.ShaderMaterial({
+  side: THREE.BackSide, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+  vertexShader: `varying vec3 vN; void main(){ vN = normalize(normalMatrix*normal); gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.0);} `,
+  fragmentShader: `varying vec3 vN; void main(){ float i = pow(max(0.0, 0.68 - dot(vN, vec3(0,0,1.0))), 3.0); gl_FragColor = vec4(0.30,0.56,1.0,1.0)*i*1.6; }`,
+}));
+scene.add(atmo);
+
+// soft clouds, mostly toward the limb so the lands stay clear
+let clouds = null;
+if (!LOW_FX) {
+  clouds = new THREE.Mesh(new THREE.SphereGeometry(R * 1.011, 96, 64), new THREE.ShaderMaterial({
+    transparent: true, depthWrite: false, uniforms: { map: { value: null }, sun: { value: SUN } },
+    vertexShader: `varying vec2 vUv; varying vec3 vN; varying vec3 vV; void main(){ vUv=uv; vN=normalize(normalMatrix*normal); vec4 mv=modelViewMatrix*vec4(position,1.0); vV=normalize(-mv.xyz); gl_Position=projectionMatrix*mv; }`,
+    fragmentShader: `uniform sampler2D map; uniform vec3 sun; varying vec2 vUv; varying vec3 vN; varying vec3 vV;
+      void main(){ float c = texture2D(map, vUv).r; float rim = 1.0 - max(dot(vN, vV), 0.0);
+        float a = c * (0.06 + 0.7 * smoothstep(0.25, 0.85, rim)); float d = 0.35 + 0.75 * max(dot(vN, sun), 0.0);
+        gl_FragColor = vec4(vec3(1.0, 0.97, 0.92) * d, a * 0.85); }`,
+  }));
+  scene.add(clouds);
+}
+{ // stars
+  const n = 2400, pos = new Float32Array(n * 3), v = new THREE.Vector3();
+  for (let i = 0; i < n; i++) { v.randomDirection().multiplyScalar(1700 + Math.random() * 1700); pos.set([v.x, v.y, v.z], i * 3); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  scene.add(new THREE.Points(g, new THREE.PointsMaterial({ color: 0xf3e6c6, size: 1.3, sizeAttenuation: false, transparent: true, opacity: 0.55, depthWrite: false })));
+}
+
+// ---------- overlay: rivers + historical territories, painted into a canvas over the region ----------
+let GEO = null, overlay = null, ovCanvas = null, ovCtx = null, ovTex = null, showRivers = true;
+let activeLayer = null, hlFeature = null;
+const terrLabels = [];
+function buildOverlay(geo) {
+  GEO = geo;
+  const [x0, y0, x1, y1] = geo.region;
+  ovCanvas = document.createElement('canvas');
+  ovCanvas.width = LOW_FX ? 2048 : 4096; ovCanvas.height = Math.round(ovCanvas.width * (y1 - y0) / (x1 - x0));
+  ovCtx = ovCanvas.getContext('2d');
+  ovTex = new THREE.CanvasTexture(ovCanvas); ovTex.anisotropy = 4;
+  const D = THREE.MathUtils.degToRad;
+  const geom = new THREE.SphereGeometry(R * 1.0016, 160, 96, D(x0 + 180), D(x1 - x0), D(90 - y1), D(y1 - y0));
+  overlay = new THREE.Mesh(geom, new THREE.MeshBasicMaterial({ map: ovTex, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 }));
+  overlay.renderOrder = 2; scene.add(overlay);
+  paintOverlay();
+}
+function paintOverlay() {
+  const c = ovCtx, W = ovCanvas.width, H = ovCanvas.height, [x0, y0, x1, y1] = GEO.region;
+  const px = (lng) => (lng - x0) / (x1 - x0) * W, py = (lat) => (y1 - lat) / (y1 - y0) * H;
+  const k = W / 4096;
+  c.clearRect(0, 0, W, H);
+  c.lineJoin = c.lineCap = 'round';
+  const path = (polys) => { c.beginPath(); for (const p of polys) for (const ring of p) { ring.forEach(([x, y], i) => (i ? c.lineTo(px(x), py(y)) : c.moveTo(px(x), py(y)))); c.closePath(); } };
+  const lay = GEO.layers.find((l) => l.id === activeLayer);
+  if (lay) {
+    const feats = [...lay.features].sort((a, b) => a.sub - b.sub);   // provinces on top of the empire
+    for (const f of feats) {
+      const hl = hlFeature === f.name, dim = hlFeature && !hl;
+      path(f.polys);
+      c.fillStyle = hexA(f.color, hl ? 0.20 : dim ? 0.06 : f.sub ? 0.12 : 0.10); c.fill('evenodd');
+      c.save(); c.shadowColor = f.color; c.shadowBlur = (hl ? 22 : 12) * k;
+      c.strokeStyle = hexA(f.color, hl ? 1 : dim ? 0.45 : 0.85); c.lineWidth = (hl ? 4.5 : f.sub ? 2.2 : 3) * k;
+      if (f.source === 'approx') c.setLineDash([10 * k, 6 * k]);
+      c.stroke(); c.restore();
+      c.strokeStyle = hexA('#fff3d0', hl ? 0.9 : 0.35); c.lineWidth = (hl ? 1.6 : 0.9) * k; c.setLineDash([]); c.stroke();
+    }
+  }
+  if (showRivers) for (const r of GEO.rivers) {
+    for (const pass of [[8, 'rgba(90,180,255,.30)', 10], [2.4, 'rgba(120,205,255,.95)', 0]]) {
+      c.save(); c.strokeStyle = pass[1]; c.lineWidth = pass[0] * k; if (pass[2]) { c.shadowColor = '#5ab4ff'; c.shadowBlur = pass[2] * k; }
+      for (const l of r.lines) { c.beginPath(); l.forEach(([x, y], i) => (i ? c.lineTo(px(x), py(y)) : c.moveTo(px(x), py(y)))); c.stroke(); }
+      c.restore();
+    }
+  }
+  ovTex.needsUpdate = true;
+  // territory labels
+  for (const t of terrLabels) t.obj.parent && t.obj.parent.remove(t.obj);
+  terrLabels.length = 0;
+  if (lay) for (const f of lay.features) {
+    const el = document.createElement('div'); el.className = 'tlabel'; el.textContent = f.name; el.style.color = f.color;
+    const obj = new CSS2DObject(el); obj.position.copy(toVec(f.label[1], f.label[0], R * 1.003)); scene.add(obj);
+    terrLabels.push({ obj, el, f, w: f.name.length * 8.2 + 20 });
+  }
+}
+function hexA(hex, a) { const n = parseInt(hex.slice(1), 16); return `rgba(${n >> 16},${(n >> 8) & 255},${n & 255},${a})`; }
+function inRing(x, y, ring) { let ins = false; for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) { const [xi, yi] = ring[i], [xj, yj] = ring[j]; if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) ins = !ins; } return ins; }
+function territoryOf(loc) {
+  const lay = GEO && GEO.layers.find((l) => l.id === loc.layer); if (!lay) return null;
+  const hit = (f) => f.polys.some((p) => inRing(loc.lng, loc.lat, p[0]) && !p.slice(1).some((h) => inRing(loc.lng, loc.lat, h)));
+  const f = lay.features.find((f) => f.sub && hit(f)) || lay.features.find((f) => !f.sub && hit(f));
+  return f ? { lay, f } : null;
+}
+function territoryAt(loc, lay) {
+  const hit = (f) => f.polys.some((p) => inRing(loc.lng, loc.lat, p[0]) && !p.slice(1).some((h) => inRing(loc.lng, loc.lat, h)));
+  return lay.features.find((f) => f.sub && hit(f)) || lay.features.find((f) => !f.sub && hit(f)) || null;
+}
+function setLayer(id, { highlight = null, keepPop = false } = {}) {
+  activeLayer = id || null; hlFeature = highlight;
+  if (GEO) paintOverlay();
+  renderLegend(); if (!keepPop) renderLayersPop();
+  document.querySelectorAll('#layers-pop input[name=layer]').forEach((i) => { i.checked = (i.value || null) === activeLayer; });
+  if ($('#tl-range')) renderTimelineLabel();
+}
+
+// ---------- markers ----------
+function canvasTex(draw, size = 256) { const c = document.createElement('canvas'); c.width = c.height = size; draw(c.getContext('2d'), size); return new THREE.CanvasTexture(c); }
+const GLOW = canvasTex((g, s) => { const r = g.createRadialGradient(s / 2, s / 2, 0, s / 2, s / 2, s / 2); r.addColorStop(0, 'rgba(255,255,255,1)'); r.addColorStop(0.18, 'rgba(255,255,255,.85)'); r.addColorStop(0.45, 'rgba(255,255,255,.22)'); r.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = r; g.fillRect(0, 0, s, s); }, 128);
+// selected "target": concentric rings, crosshair and lens-flare rays
+const TARGET = canvasTex((g, s) => {
+  const c = s / 2; g.translate(c, c);
+  const rays = g.createRadialGradient(0, 0, 0, 0, 0, c);
+  rays.addColorStop(0, 'rgba(255,230,160,.9)'); rays.addColorStop(1, 'rgba(255,200,80,0)');
+  g.fillStyle = rays;
+  for (let i = 0; i < 8; i++) { g.save(); g.rotate(i * Math.PI / 4 + Math.PI / 8); g.beginPath(); g.moveTo(0, -3); g.lineTo(c * (i % 2 ? 0.62 : 0.98), 0); g.lineTo(0, 3); g.fill(); g.restore(); }
+  g.strokeStyle = 'rgba(255,215,120,.9)'; g.shadowColor = '#F2A900'; g.shadowBlur = 10;
+  [[0.13, 3], [0.22, 2], [0.31, 1.2]].forEach(([r, w]) => { g.lineWidth = w; g.beginPath(); g.arc(0, 0, c * r, 0, Math.PI * 2); g.stroke(); });
+  g.lineWidth = 1; g.strokeStyle = 'rgba(255,225,150,.75)';
+  [[-0.9, -0.36], [0.36, 0.9]].forEach(([a, b]) => { g.beginPath(); g.moveTo(c * a, 0); g.lineTo(c * b, 0); g.stroke(); g.beginPath(); g.moveTo(0, c * a); g.lineTo(0, c * b); g.stroke(); });
+}, 512);
+const RING_TEX = canvasTex((g, s) => { g.strokeStyle = '#fff'; g.lineWidth = s * 0.07; g.setLineDash([s * 0.12, s * 0.08]); g.beginPath(); g.arc(s / 2, s / 2, s * 0.4, 0, Math.PI * 2); g.stroke(); }, 64);
+const markers = [], hitTargets = [], byId = new Map();
+const markerRoot = new THREE.Group(); scene.add(markerRoot);
+const selRing = new THREE.Group();
+const haloRings = [0, 1, 2].map(() => { const m = new THREE.Mesh(new THREE.RingGeometry(1.0, 1.2, 64), new THREE.MeshBasicMaterial({ color: 0xffc94a, transparent: true, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending })); m.position.z = 0.15; selRing.add(m); return m; });
+const target = new THREE.Sprite(new THREE.SpriteMaterial({ map: TARGET, color: 0xffd36b, transparent: true, opacity: 0.6, blending: THREE.AdditiveBlending, depthWrite: false, depthTest: false }));
+target.position.z = STEM; target.renderOrder = 5; selRing.add(target);
+const haloGlow = new THREE.Sprite(new THREE.SpriteMaterial({ map: GLOW, color: 0xffc23a, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }));
+haloGlow.position.z = STEM; selRing.add(haloGlow);
+selRing.visible = false;
+
+// shared geometries / materials keep 170+ markers cheap
+const SH = {
+  stemG: new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0, 0, 0), new THREE.Vector3(0, 0, STEM)]),
+  stemM: new THREE.LineBasicMaterial({ color: 0xffc94a, transparent: true, opacity: 0.8 }),
+  stemU: new THREE.LineBasicMaterial({ color: 0xcfc4a8, transparent: true, opacity: 0.55 }),
+  footG: new THREE.CircleGeometry(0.35, 16), footM: new THREE.MeshBasicMaterial({ color: 0xffc94a, transparent: true, opacity: 0.6, depthWrite: false }),
+  shadeM: new THREE.SpriteMaterial({ map: GLOW, color: 0x03060c, transparent: true, opacity: 0.5, depthWrite: false }),
+  coreG: new THREE.SphereGeometry(0.62, 14, 10), coreM: new THREE.MeshBasicMaterial({ color: new THREE.Color('#ffe9a8') }),
+  coreU: new THREE.MeshBasicMaterial({ color: new THREE.Color('#d9d0bb') }),
+  ringG: new THREE.RingGeometry(0.75, 0.95, 24), ringM: new THREE.MeshBasicMaterial({ color: 0xe8dfc8, transparent: true, opacity: 0.8, side: THREE.DoubleSide, depthWrite: false }),
+  hitG: new THREE.SphereGeometry(2.6, 8, 6), hitM: new THREE.MeshBasicMaterial({ visible: false }),
+  // a few shared glow materials with different pulse phases (glow toned down ~50% in v0.3)
+  glowM: [0, 1, 2, 3].map(() => new THREE.SpriteMaterial({ map: GLOW, color: HONEY, transparent: true, opacity: 0.4, blending: THREE.AdditiveBlending, depthWrite: false })),
+  glowU: new THREE.SpriteMaterial({ map: GLOW, color: 0xbfb7a2, transparent: true, opacity: 0.25, blending: THREE.AdditiveBlending, depthWrite: false }),
+};
+function makeMarker(loc) {
+  const group = new THREE.Group(), p = toVec(loc.lat, loc.lng, R);
+  group.position.copy(p); group.lookAt(p.clone().multiplyScalar(2));
+  const unc = loc.conf && loc.conf.level === 'low', minor = loc.tier === 2;
+  const parts = [new THREE.Line(SH.stemG, unc ? SH.stemU : SH.stemM)];
+  if (!minor) { const foot = new THREE.Mesh(SH.footG, SH.footM); foot.position.z = 0.08; const shade = new THREE.Sprite(SH.shadeM); shade.position.z = STEM - 0.05; shade.scale.setScalar(3.2); parts.push(foot, shade); }
+  const core = new THREE.Mesh(SH.coreG, unc ? SH.coreU : SH.coreM); core.position.z = STEM; parts.push(core);
+  if (unc) { const ring = new THREE.Sprite(new THREE.SpriteMaterial({ map: RING_TEX, color: 0xe8dfc8, transparent: true, opacity: 0.9, depthWrite: false })); ring.position.z = STEM; ring.scale.setScalar(2.4); parts.push(ring); }
+  const gi = Math.floor(Math.random() * 4);
+  const glow = new THREE.Sprite(unc ? SH.glowU : SH.glowM[gi]); glow.position.z = STEM; glow.scale.setScalar(minor ? 3.0 : 3.8);
+  if (!(LOW_FX && minor)) parts.push(glow);
+  const hit = new THREE.Mesh(SH.hitG, SH.hitM); hit.position.z = STEM * 0.75; hit.userData.id = loc.id; parts.push(hit);
+  const el = document.createElement('div'); el.className = 'label' + (unc ? ' unc' : '') + (minor ? ' minor' : '') + (loc.kind === 'region' ? ' region' : '');
+  el.textContent = loc.name; if (unc) el.title = 'Location uncertain';
+  const label = new CSS2DObject(el); label.position.z = STEM + 0.8; parts.push(label);
+  group.add(...parts);
+  markerRoot.add(group); hitTargets.push(hit);
+  return { loc, group, glow, hit, label, el, minor, unc, phase: gi * 1.57, shown: true, w: 0 };
+}
+
+// ---------- state & UI ----------
+let DATA = null, activeEra = 'all', selected = null, hovered = null, panelOpen = false, lastInteraction = 0, flight = null;
+const panel = $('#panel'), search = $('#search'), results = $('#results');
+const eraLabel = (id) => DATA.eras.find((e) => e.id === id)?.label || id;
+const RANK = ['jerusalem','babylon','rome','sinai','nineveh','ur','athens','ephesus','galilee','bethlehem','damascus','antioch','corinth','nazareth','samaria','haran','susa','tarsus','jericho','patmos','hebron','bethel','goshen','carmel','ararat'];
+
+function scribeUrl(ref) {
+  const m = /^(.*\S)\s+(\d+):(\d+)/.exec(ref); if (!m) return null;
+  const id = DATA.scribe[m[1]]; return id ? `https://scribe.codex-hive.com/#${id}.${m[2]}.${m[3]}` : null;
+}
+const refLink = (ref, cls) => { const u = scribeUrl(ref); return u ? `<a class="${cls}" href="${u}" target="_blank" rel="noopener" title="Open ${esc(ref)} in Hive Scribe">${esc(ref)}</a>` : `<span class="${cls}">${esc(ref)}</span>`; };
+
+function buildChips() {
+  const nav = $('#eras'); nav.innerHTML = '';
+  for (const e of [{ id: 'all', label: 'All' }, ...DATA.eras]) {
+    const b = document.createElement('button');
+    b.className = 'chip'; b.dataset.era = e.id; b.setAttribute('aria-pressed', String(e.id === activeEra));
+    b.innerHTML = icon(e.id) + `<span>${e.label}</span>`;
+    b.addEventListener('click', () => setEra(e.id, true));
+    nav.appendChild(b);
+  }
+}
+function setEra(id, fromChip = false, fromTimeline = false) {
+  activeEra = id;
+  document.querySelectorAll('.chip').forEach((c) => c.setAttribute('aria-pressed', String(c.dataset.era === id)));
+  const all = id === 'all' || id === 'between';
+  for (const m of markers) { m.shown = all || m.loc.eras.includes(id); m.group.visible = m.shown; }
+  if (selected && !byId.get(selected.id).shown) closePanel();
+  if (fromChip) setLayer(ERA_LAYER[id] || null);
+  if (!fromTimeline) syncTimeline(id === 'between' ? 'all' : id);
+  if (!results.hidden) renderResults();
+  poke(); scheduleHash();
+}
+
+// ---------- timeline (c. 2100 BC – AD 100), synced with the era chips ----------
+const TL = { min: -2100, max: 100, year: null };
+const ERA_RANGES = [['patriarchs', -2100, -1550], ['exodus', -1550, -1200], ['kingdoms', -1200, -800], ['prophets', -800, -400], ['between', -400, -5], ['nt', -5, 101]];
+const ERA_YEAR = { patriarchs: -1900, exodus: -1400, kingdoms: -850, prophets: -700, nt: 30 };
+const yearEra = (y) => (ERA_RANGES.find(([, a, b]) => y >= a && y < b) || ['nt'])[0];
+function yearLayer(y) {
+  return y < -1600 ? 'patriarchs' : y < -1150 ? 'exodus' : y < -930 ? 'united' : y < -745 ? 'divided' : y < -612 ? 'assyria' : y < -539 ? 'babylonia' : y < -332 ? 'persia' : y < -63 ? null : 'rome';
+}
+const fmtYear = (y) => (y < 0 ? `c. ${-y} BC` : y === 0 ? 'c. 1 BC' : `AD ${y}`);
+function buildTimeline() {
+  const pct = (y) => ((y - TL.min) / (TL.max - TL.min)) * 100;
+  const ticks = [[-2000, '2000 BC'], [-1500, '1500 BC'], [-1000, '1000 BC'], [-500, '500 BC'], [1, 'AD 1']];
+  $('#tl-ticks').innerHTML = ticks.map(([y, t], i) => `<span class="${i % 2 ? 'minor' : ''}" style="left:${pct(y)}%">${t}</span>`).join('');
+  const r = $('#tl-range');
+  r.addEventListener('input', () => setYear(+r.value));
+  $('#tl-reset').addEventListener('click', () => setEra('all', true));
+  syncTimeline('all');
+}
+function setYear(y) {
+  TL.year = y; const era = yearEra(y), lay = yearLayer(y);
+  setEra(era, false, true); setLayer(lay);
+  renderTimelineLabel(); scheduleHash();
+}
+function renderTimelineLabel() {
+  const tl = $('#timeline'), r = $('#tl-range');
+  if (TL.year == null) { tl.classList.add('off'); $('#tl-label').innerHTML = 'Timeline · <b>all eras</b> · drag to travel in time'; $('#tl-reset').hidden = true; r.setAttribute('aria-valuetext', 'All eras'); return; }
+  const era = yearEra(TL.year), lay = GEO && GEO.layers.find((l) => l.id === activeLayer);
+  const eraName = era === 'between' ? 'Between the Testaments' : eraLabel(era);
+  const txt = `${fmtYear(TL.year)} · ${eraName}` + (lay ? ` · map: ${lay.name}` : era === 'between' ? ' · all places shown' : '');
+  tl.classList.remove('off'); $('#tl-label').innerHTML = `<b>${esc(fmtYear(TL.year))}</b> · ${esc(txt.split(' · ').slice(1).join(' · '))}`;
+  $('#tl-reset').hidden = false; r.setAttribute('aria-valuetext', txt);
+}
+function syncTimeline(id) {
+  const r = $('#tl-range'); if (!r) return;
+  if (id === 'all') { TL.year = null; r.value = TL.min; }
+  else if (ERA_YEAR[id] != null && (TL.year == null || yearEra(TL.year) !== id)) { TL.year = ERA_YEAR[id]; r.value = TL.year; }
+  renderTimelineLabel();
+}
+
+// layers popover + legend
+function renderLayersPop() {
+  if (!GEO) return;
+  const pop = $('#layers-pop');
+  let h = `<h4>Map layers</h4><label><input type="radio" name="layer" value="" ${!activeLayer ? 'checked' : ''}> None</label>`;
+  for (const e of DATA.eras) {
+    const ls = GEO.layers.filter((l) => l.era === e.id); if (!ls.length) continue;
+    h += `<div class="grp">${e.label}</div>` + ls.map((l) => `<label><input type="radio" name="layer" value="${l.id}" ${activeLayer === l.id ? 'checked' : ''}> ${esc(l.name)}<small>${l.date}</small></label>`).join('');
+  }
+  h += `<div class="grp">Features</div><label><input type="checkbox" id="rivers-cb" ${showRivers ? 'checked' : ''}> Rivers (Nile, Jordan, Tigris, Euphrates)</label>
+        <p class="fine">Boundaries are approximate and simplified. Sources: historical-basemaps by A. Ourednik (GPL-3.0) and hand-drawn approximations (dashed outlines). Rivers: Natural Earth (public domain).</p>`;
+  pop.innerHTML = h;
+  pop.querySelectorAll('input[name=layer]').forEach((i) => i.addEventListener('change', () => setLayer(i.value || null, { keepPop: true })));
+  $('#rivers-cb').addEventListener('change', (e) => { showRivers = e.target.checked; paintOverlay(); });
+}
+function renderLegend() {
+  const lg = $('#legend'), lay = GEO && GEO.layers.find((l) => l.id === activeLayer);
+  if (!lay) { lg.hidden = true; return; }
+  const sibs = GEO.layers.filter((l) => l.era === lay.era);
+  lg.innerHTML = `<button class="x" aria-label="Hide map layer">✕</button><h4>${esc(lay.name)}</h4><div class="date">${lay.date}</div>` +
+    (sibs.length > 1 ? `<div class="sib">${sibs.map((s) => `<button data-l="${s.id}" aria-pressed="${s.id === lay.id}">${esc(s.name.replace(/ (Empire|Kingdom of Israel)$/, '').replace('Kingdoms of ', '').replace('Persian (Achaemenid)', 'Persian'))}</button>`).join('')}</div>` : '') +
+    `<ul>${lay.features.map((f) => `<li style="color:${f.color}"><i></i><span>${esc(f.name)}</span></li>`).join('')}</ul>
+     <p class="fine">Approximate boundaries${lay.features.some((f) => f.source === 'approx') ? ' (dashed = hand-drawn estimate)' : ''}. Sources: historical-basemaps (GPL-3.0)${lay.features.some((f) => f.source === 'approx') ? ', Scripture Atlas approximations' : ''}.</p>`;
+  lg.hidden = false;
+  lg.querySelector('.x').addEventListener('click', () => setLayer(null));
+  lg.querySelectorAll('.sib button').forEach((b) => b.addEventListener('click', () => setLayer(b.dataset.l)));
+}
+$('#layers-btn').addEventListener('click', (e) => { e.stopPropagation(); const pop = $('#layers-pop'); pop.hidden = !pop.hidden; $('#layers-btn').setAttribute('aria-expanded', String(!pop.hidden)); if (!pop.hidden) renderLayersPop(); });
+document.addEventListener('pointerdown', (e) => {
+  if (!e.target.closest('#layers-pop') && !e.target.closest('#layers-btn')) { $('#layers-pop').hidden = true; $('#layers-btn').setAttribute('aria-expanded', 'false'); }
+  if (!e.target.closest('.search')) { results.hidden = true; search.setAttribute('aria-expanded', 'false'); }
+});
+$('#filter-btn').addEventListener('click', () => {
+  const nav = $('#eras'), hide = !nav.classList.contains('hidden');
+  nav.classList.toggle('hidden', hide); $('#filter-btn').setAttribute('aria-expanded', String(!hide));
+});
+
+// search (places, people, events)
+function matches(q) {
+  q = q.trim().toLowerCase(); if (!q) return [];
+  const rx = new RegExp('\\b' + q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
+  const scored = [];
+  for (const m of markers) {
+    const n = m.loc.name.toLowerCase();
+    const hay = m.hay || (m.hay = [n, m.loc.site, m.loc.id, m.loc.description, ...m.loc.verses, ...(m.loc.quotes || []).map((x) => x.text)].join(' ').toLowerCase());
+    let s = n.startsWith(q) ? 0 : n.split(/[\s(]+/).some((w) => w.startsWith(q)) ? 1 : rx.test(hay) ? 2 : -1;
+    if (s < 0) continue; if (!m.shown) s += 3; scored.push([s, m]);
+  }
+  return scored.sort((a, b) => a[0] - b[0] || a[1].loc.name.localeCompare(b[1].loc.name)).map((x) => x[1]);
+}
+let activeIdx = 0, resultList = [];
+function renderResults() {
+  resultList = matches(search.value); activeIdx = 0;
+  if (!search.value.trim()) { results.hidden = true; search.setAttribute('aria-expanded', 'false'); return; }
+  results.innerHTML = resultList.length ? resultList.slice(0, 8).map((m, i) => `<li role="option" data-id="${m.loc.id}" aria-selected="${i === 0}"><span class="dot"></span>${esc(m.loc.name)}<small>${m.loc.eras.map(eraLabel).join(' · ')}</small></li>`).join('') : '<li class="empty">No matching place</li>';
+  results.hidden = false; search.setAttribute('aria-expanded', 'true');
+}
+function chooseResult(m) { if (!m) return; if (!m.shown) setEra('all'); results.hidden = true; search.setAttribute('aria-expanded', 'false'); search.blur(); select(m.loc.id); }
+search.addEventListener('input', renderResults);
+search.addEventListener('focus', () => search.value && renderResults());
+search.addEventListener('keydown', (e) => {
+  const items = [...results.querySelectorAll('li[data-id]')];
+  if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); if (!items.length) return; activeIdx = (activeIdx + (e.key === 'ArrowDown' ? 1 : -1) + items.length) % items.length; items.forEach((li, i) => li.setAttribute('aria-selected', String(i === activeIdx))); }
+  else if (e.key === 'Enter') { e.preventDefault(); chooseResult(resultList[activeIdx] || resultList[0]); }
+  else if (e.key === 'Escape') { search.value = ''; renderResults(); search.blur(); e.stopPropagation(); }
+});
+results.addEventListener('pointerdown', (e) => { const li = e.target.closest('li[data-id]'); if (!li) return; e.preventDefault(); e.stopPropagation(); chooseResult(byId.get(li.dataset.id)); });
+
+// ---------- panel ----------
+const TABS = ['overview', 'history', 'people', 'sources', 'mentions'];
+function showTab(which) {
+  if (!TABS.includes(which)) which = 'overview';
+  for (const t of TABS) { $('#tab-' + t).setAttribute('aria-selected', String(t === which)); $('#view-' + t).hidden = t !== which; }
+  const ment = which === 'mentions';
+  panel.classList.toggle('wide', ment); panel.classList.toggle('tall', ment); document.body.classList.toggle('panel-wide', ment);
+  if (selected) { if (ment) loadMentions(selected); else if (which !== 'overview') renderExtra(which, selected); }
+  $('#tab-' + which).scrollIntoView({ block: 'nearest', inline: 'nearest' }); scheduleHash();
+  panel.scrollTop = 0;
+}
+for (const t of TABS) $('#tab-' + t).addEventListener('click', () => showTab(t));
+
+// ---------- History / People / Sources (derived at build time, see tools/build_extras.py) ----------
+const shortName = (n) => n.replace(/\s*\(.*\)$/, '');
+const clip = (t, n = 200) => (t.length > n ? t.slice(0, n).replace(/\s+\S*$/, '') + '…' : t);
+const quoteHtml = ([ref, t]) => `<blockquote class="x-q">${refLink(ref, 'v-ref')}<span>“${esc(clip(t))}”</span></blockquote>`;
+const fmtCoord = (v, p, n) => `${Math.abs(v).toFixed(3)}° ${v >= 0 ? p : n}`;
+async function placeData(id) {
+  let d = mentionCache.get(id);
+  if (!d) { d = await fetch(`data/mentions/${id}.json`).then((r) => r.json()); mentionCache.set(id, d); }
+  return d;
+}
+async function renderExtra(which, loc) {
+  const box = $('#x-' + which); box.innerHTML = '<p class="m-status">Loading…</p>';
+  const d = await placeData(loc.id); if (!selected || selected.id !== loc.id) return;
+  box.innerHTML = which === 'history' ? historyHtml(loc, d) : which === 'people' ? peopleHtml(loc, d) : sourcesHtml(loc, d);
+  box.querySelectorAll('[data-l]').forEach((b) => b.onclick = () => setLayer(b.dataset.l, { highlight: b.dataset.f }));
+  box.querySelectorAll('[data-j]').forEach((b) => b.onclick = () => { const i = +b.dataset.i; startJourney(b.dataset.j); setTimeout(() => goStep(i), 700); });
+  box.querySelectorAll('[data-q]').forEach((b) => b.onclick = () => {
+    const q = b.dataset.q, id = loc.id; showTab('mentions');
+    const go = (n) => { if (M.loc === id && M.data) { $('#m-q').value = q; M.q = q; M.limit = 120; renderMentions(); } else if (n < 60) setTimeout(() => go(n + 1), 50); };
+    go(0);
+  });
+}
+function historyHtml(loc, d) {
+  const h = d.history, nm = esc(shortName(loc.name)), max = Math.max(1, ...h.sections.map((x) => x[1]));
+  let x = `<p class="x-lead">${nm} is named in <b>${h.total}</b> KJV verse${h.total === 1 ? '' : 's'} in ${h.books} book${h.books === 1 ? '' : 's'}` +
+    (h.ot && h.nt ? ` (${h.ot} in the Old Testament, ${h.nt} in the New).` : h.nt ? ', all in the New Testament.' : ', all in the Old Testament.') + '</p>';
+  x += '<h4 class="x-h">Where it appears</h4><ul class="x-bars">' + h.sections.map(([s, n]) => `<li><span>${s}</span><i><em style="width:${Math.max(3, Math.round((n / max) * 100))}%"></em></i><b>${n}</b></li>`).join('') + '</ul>';
+  if (h.first) x += '<h4 class="x-h">First mention</h4>' + quoteHtml(h.first);
+  if (h.last) x += '<h4 class="x-h">Last mention</h4>' + quoteHtml(h.last);
+  const rows = GEO ? GEO.layers.map((l) => ({ l, f: territoryAt(loc, l) })).filter((r) => r.f) : [];
+  if (rows.length) x += '<h4 class="x-h">On the period maps <small>approximate boundaries</small></h4><ul class="x-terr">' +
+    rows.map((r) => `<li><button data-l="${r.l.id}" data-f="${esc(r.f.name)}"><b>${esc(r.l.date)}</b><span>${esc(r.f.name)}</span><small>${esc(r.l.name)}</small></button></li>`).join('') + '</ul>';
+  const js = (DATA.journeys || []).map((j) => [j, j.stops.findIndex((st) => st.place === loc.id)]).filter(([, i]) => i >= 0);
+  if (js.length) x += `<h4 class="x-h">Journeys through ${nm}</h4><ul class="x-terr">` + js.map(([j, i]) => `<li><button data-j="${j.id}" data-i="${i}"><b>Stop ${i + 1}</b><span>${esc(j.name)}</span><small>${esc(j.date)}</small></button></li>`).join('') + '</ul>';
+  return x + '<p class="x-fine">Counts come from this place’s KJV concordance (its other spellings included). Period maps are simplified; a place inside a shaded area was not necessarily under that power for the whole period.</p>';
+}
+function peopleHtml(loc, d) {
+  const nm = esc(shortName(loc.name));
+  if (!d.people.length) return `<p class="x-lead">No well-known biblical figure is named in the same KJV verse as ${nm}.</p><p class="x-fine">See All mentions for every verse about ${nm}.</p>`;
+  return `<p class="x-lead">Biblical figures named in the same KJV verse as ${nm}, most often first.</p><ul class="x-people">` + d.people.map((p) => {
+    const q = p.q || p.name.split(' (')[0].split(',')[0];
+    return `<li><div class="x-pn">${esc(p.name)} <small>${p.count} verse${p.count === 1 ? '' : 's'}</small></div>${p.note ? `<div class="x-note">${esc(p.note)}</div>` : ''}` +
+      `<div class="x-refs">${p.refs.map((r) => refLink(r, 'x-ref')).join('')}<button class="x-more" data-q="${esc(q)}">${p.count > p.refs.length ? `All ${p.count} →` : 'In context →'}</button></div></li>`;
+  }).join('') + '</ul><p class="x-fine">Found by matching personal names in the verse text, so it shows who is named alongside the place, not that they were there. People who share a name are only told apart where noted.</p>';
+}
+function sourcesHtml(loc, d) {
+  const s = d.sources, c = s.conf, link = (u, t, sub) => `<li><a href="${u}" target="_blank" rel="noopener">${esc(t)} <span aria-hidden="true">↗</span></a><small>${esc(sub)}</small></li>`;
+  let x = '<h4 class="x-h">Location confidence</h4>';
+  x += c ? `<p class="p-conf"><span class="badge${c.level === 'low' ? '' : ' ' + c.level}">${c.level === 'low' ? 'Location uncertain' : c.level === 'medium' ? 'Probable location' : 'Location confident'}</span>OpenBible.info confidence: ${c.level} (${Math.round(c.score / 10)}%)</p>`
+    : '<p class="x-lead">No OpenBible.info record is matched to this place.</p>';
+  x += `<h4 class="x-h">Modern site</h4><p class="x-lead">${esc(s.site)}</p><p class="x-coord">${fmtCoord(s.lat, 'N', 'S')} · ${fmtCoord(s.lng, 'E', 'W')} <small>marker position</small></p>`;
+  x += '<h4 class="x-h">Links</h4><ul class="x-links">';
+  if (s.ob) x += link(`https://www.openbible.info/geo/ancient/${s.ob}`, `OpenBible.info: ${s.obName}`, 'proposed identifications, scores and their sources');
+  if (d.history.first) { const u = scribeUrl(d.history.first[0]); if (u) x += link(u, `Hive Scribe: ${d.history.first[0]}`, 'first mention, KJV'); }
+  x += link(`https://www.openstreetmap.org/?mlat=${s.lat}&mlon=${s.lng}#map=11/${s.lat}/${s.lng}`, 'OpenStreetMap', 'the marker position on a modern map');
+  x += '</ul><h4 class="x-h">Where this page comes from</h4><ul class="x-how">' +
+    '<li>Scripture: King James Version (public domain). Every reference is checked against a local KJV text when the data is built.</li>' +
+    `<li>${loc.ob ? 'Coordinates and confidence: OpenBible.info Bible Geocoding Data (CC BY 4.0).' : 'Coordinates: placed by hand for the first 25 places; confidence: OpenBible.info (CC BY 4.0).'}</li>` +
+    '<li>All mentions, History and People are generated from the KJV text; nothing is added from outside it.</li>' +
+    '<li>Period maps: historical-basemaps (GPL-3.0, modified) and hand-drawn approximations.</li></ul>';
+  return x;
+}
+
+// ---------- Hive Scribe reader: verses open inside the Atlas, map state untouched ----------
+// Scribe (scribe.codex-hive.com) sends no X-Frame-Options or CSP frame-ancestors (checked 2026-11-26),
+// so it can be framed. If that ever changes, set SCRIBE_EMBED = false and every verse opens in a new tab.
+const SCRIBE_ORIGIN = 'https://scribe.codex-hive.com', SCRIBE_EMBED = true;
+let readerN = 0, readerT = 0, readerFrom = null;
+function refFromUrl(u) {
+  const m = /#([a-z0-9]+)\.(\d+)\.(\d+)/i.exec(u); if (!m) return 'Hive Scribe';
+  const book = Object.keys(DATA.scribe).find((k) => DATA.scribe[k] === m[1]); return book ? `${book} ${m[2]}:${m[3]}` : 'Hive Scribe';
+}
+function openReader(url, label) {
+  if (!SCRIBE_EMBED) { window.open(url, '_blank', 'noopener'); return; }
+  const r = $('#reader'), f = $('#r-frame'), msg = $('#r-msg');
+  readerFrom = document.activeElement;
+  $('#r-ref').textContent = label || refFromUrl(url);
+  $('#r-open').href = url; msg.hidden = true; clearTimeout(readerT);
+  if (navigator.onLine === false) {
+    f.removeAttribute('src'); f.hidden = true; msg.hidden = false;
+    msg.innerHTML = `Hive Scribe needs an internet connection, and this device looks offline. The map keeps working.<br><a href="${esc(url)}" target="_blank" rel="noopener">Try opening it in a new tab ↗</a>`;
+  } else {
+    // Scribe reads its #book.chapter.verse route when the page loads, so each verse gets a fresh load
+    const u = new URL(url); u.searchParams.set('from', 'atlas'); u.searchParams.set('n', String(++readerN));
+    f.hidden = false; f.dataset.loaded = ''; f.src = u.href;
+    readerT = setTimeout(() => { if (!f.dataset.loaded) { msg.hidden = false; msg.innerHTML = `Hive Scribe is taking a while to load. <a href="${esc(url)}" target="_blank" rel="noopener">Open it in a new tab ↗</a>`; } }, 15000);
+  }
+  r.hidden = false; r.setAttribute('aria-hidden', 'false'); requestAnimationFrame(() => r.classList.add('open'));
+  document.body.classList.add('reader-open'); $('#r-back').focus({ preventScroll: true });
+}
+function closeReader() {
+  const r = $('#reader'); if (r.hidden) return;
+  r.classList.remove('open'); r.setAttribute('aria-hidden', 'true'); document.body.classList.remove('reader-open'); clearTimeout(readerT);
+  setTimeout(() => { if (!r.classList.contains('open')) r.hidden = true; }, 300);
+  if (readerFrom && readerFrom.focus) readerFrom.focus({ preventScroll: true });
+}
+const readerOpen = () => !$('#reader').hidden && $('#reader').classList.contains('open');
+$('#r-frame').addEventListener('load', (e) => { if (e.target.getAttribute('src')) { e.target.dataset.loaded = '1'; $('#r-msg').hidden = true; } });
+$('#r-back').addEventListener('click', closeReader);
+// every verse link (overview, all mentions, people, journeys, history…) opens the reader; Ctrl/⌘/Shift/middle-click still opens a real tab
+document.addEventListener('click', (e) => {
+  const a = e.target.closest && e.target.closest(`a[href^="${SCRIBE_ORIGIN}/#"]`);
+  if (!a || a.id === 'r-open' || a.closest('#r-msg')) return;
+  if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+  e.preventDefault(); openReader(a.href, a.dataset.ref || refFromUrl(a.href));
+});
+// Scribe -> Atlas: if Scribe (framed or in another tab of this window) posts {type:'hive-atlas:open', place|journey}, show it on the map
+addEventListener('message', (e) => {
+  if (e.origin !== SCRIBE_ORIGIN || !e.data || e.data.type !== 'hive-atlas:open' || !DATA) return;
+  closeReader();
+  if (e.data.journey && (DATA.journeys || []).some((j) => j.id === e.data.journey)) startJourney(String(e.data.journey));
+  else if (e.data.place && byId.has(e.data.place)) { if (!byId.get(e.data.place).shown) setEra('all', true); select(String(e.data.place)); }
+});
+
+// ---------- save place (localStorage) + copy place link ----------
+const SAVE_KEY = 'scriptureAtlas.saved';
+const getSaved = () => { try { const a = JSON.parse(localStorage.getItem(SAVE_KEY) || '[]'); return Array.isArray(a) ? a : []; } catch { return []; } };
+function setSaved(a) { try { localStorage.setItem(SAVE_KEY, JSON.stringify(a)); } catch { /* private mode */ } renderSaveBtn(); if (!$('#menu-pop').hidden) renderMenu(); }
+function toggleSave(id) { const a = getSaved(), i = a.indexOf(id); if (i >= 0) a.splice(i, 1); else a.unshift(id); setSaved(a); toast(i >= 0 ? 'Removed from saved places' : `Saved ${shortName(byId.get(id).loc.name)}`); }
+function renderSaveBtn() { if (!selected) return; const on = getSaved().includes(selected.id); $('#p-save').setAttribute('aria-pressed', String(on)); $('#p-save span').textContent = on ? 'Saved' : 'Save place'; }
+const placeLink = (id) => location.href.split('#')[0] + '#place-' + id;
+async function copyLink(id) {
+  const u = placeLink(id); let ok = false;
+  try { await navigator.clipboard.writeText(u); ok = true; } catch {
+    const ta = document.createElement('textarea'); ta.value = u; ta.setAttribute('readonly', ''); ta.style.cssText = 'position:fixed;top:0;left:0;opacity:0';
+    document.body.appendChild(ta); ta.select(); try { ok = document.execCommand('copy'); } catch { ok = false; } ta.remove();
+  }
+  window.__lastCopied = u; toast(ok ? 'Link copied' : 'Copy this link: ' + u);
+}
+let toastT = 0;
+function toast(msg) { const t = $('#toast'); t.textContent = msg; t.hidden = false; requestAnimationFrame(() => t.classList.add('on')); clearTimeout(toastT); toastT = setTimeout(() => { t.classList.remove('on'); setTimeout(() => { t.hidden = true; }, 300); }, 2400); }
+$('#p-save').addEventListener('click', () => selected && toggleSave(selected.id));
+$('#p-copy').addEventListener('click', () => selected && copyLink(selected.id));
+function renderMenu() {
+  const a = getSaved().filter((id) => byId.has(id)), pop = $('#menu-pop');
+  pop.innerHTML = `<h4>Saved places <small>${a.length}</small></h4>` + (a.length
+    ? `<ul class="saved">${a.map((id) => { const l = byId.get(id).loc; return `<li><button class="s-go" data-id="${id}"><b>${esc(l.name)}</b><small>${esc(l.eras.map(eraLabel).join(' · '))}</small></button><button class="s-del" data-id="${id}" aria-label="Remove ${esc(l.name)} from saved places">✕</button></li>`; }).join('')}</ul>`
+    : '<p class="fine">Nothing saved yet. Open a place and choose “Save place”. Saved places stay in this browser only.</p>') +
+    `<div class="grp">View</div><button class="m-act" id="menu-reset">Reset view</button>${selected ? `<button class="m-act" id="menu-copy">Copy link to ${esc(shortName(selected.name))}</button>` : ''}` +
+    '<p class="fine"><a href="NOTICE.txt" target="_blank" data-notice>Credits &amp; licenses</a></p>';
+  pop.querySelectorAll('.s-go').forEach((b) => b.onclick = () => { closePops(); chooseResult(byId.get(b.dataset.id)); });
+  pop.querySelectorAll('.s-del').forEach((b) => b.onclick = (e) => { e.stopPropagation(); setSaved(getSaved().filter((x) => x !== b.dataset.id)); });
+  $('#menu-reset').onclick = () => { closePops(); resetView(); };
+  if ($('#menu-copy')) $('#menu-copy').onclick = () => copyLink(selected.id);
+}
+function closePops() { for (const [p, b] of [['#menu-pop', '#menu-btn'], ['#journeys-pop', '#journeys-btn'], ['#layers-pop', '#layers-btn']]) { $(p).hidden = true; $(b).setAttribute('aria-expanded', 'false'); } }
+$('#menu-btn').addEventListener('click', (e) => { e.stopPropagation(); const open = $('#menu-pop').hidden; closePops(); if (open) { renderMenu(); $('#menu-pop').hidden = false; $('#menu-btn').setAttribute('aria-expanded', 'true'); } });
+document.addEventListener('pointerdown', (e) => { if (!e.target.closest('#menu-pop') && !e.target.closest('#menu-btn')) { $('#menu-pop').hidden = true; $('#menu-btn').setAttribute('aria-expanded', 'false'); } });
+$('#p-explore').addEventListener('click', () => showTab('mentions'));
+
+function openPanel(loc) {
+  $('#p-name').textContent = loc.name;
+  $('#p-eras').innerHTML = loc.eras.map((e) => `<span class="pill">${eraLabel(e)}</span>`).join('');
+  $('#p-desc').textContent = loc.description;
+  $('#p-site span').textContent = loc.site;
+  const pc = $('#p-conf'), c = loc.conf;
+  if (c) {
+    pc.hidden = false;
+    pc.innerHTML = c.level === 'low' ? `<span class="badge">Location uncertain</span>OpenBible.info confidence: low (${Math.round(c.score / 10)}%)`
+      : c.level === 'medium' ? `<span class="badge medium">Probable location</span>OpenBible.info confidence: medium (${Math.round(c.score / 10)}%)`
+      : `<span class="badge high">Location confident</span>OpenBible.info confidence: high`;
+  } else pc.hidden = true;
+  const t = territoryOf(loc), tb = $('#p-terr');
+  if (t) { tb.hidden = false; tb.querySelector('span').textContent = `In ${t.f.sub && t.lay.id === 'rome' ? 'the Roman province of ' + t.f.name : /^(Egypt|Canaan|Elam|Urartu|Assyria|Babylonia|Sumer)/.test(t.f.name) ? t.f.name : 'the ' + t.f.name}, ${t.lay.date} (approximate)`; tb.onclick = () => setLayer(t.lay.id, { highlight: t.f.name }); }
+  else tb.hidden = true;
+  const qs = loc.quotes || loc.verses.map((v) => ({ ref: v, snippet: '' }));
+  $('#p-verses').innerHTML = qs.map((q) => { const u = scribeUrl(q.ref); return `<li>${BOOK}<div>${refLink(q.ref, 'v-ref')}<span class="v-snip">${q.snippet ? '“' + esc(q.snippet) + '”' : ''}</span>${u ? `<a class="v-ch" href="${u}" target="_blank" rel="noopener" data-ref="${esc(q.ref)}">Read full chapter</a>` : ''}</div></li>`; }).join('');
+  $('#p-explore-label').textContent = 'Explore ' + loc.name.replace(/\s*\(.*\)$/, '');
+  $("#tab-count").textContent = loc.mentions;
+  showTab('overview'); renderSaveBtn();
+  endJourney(true);
+  panel.classList.add('open'); panel.setAttribute('aria-hidden', 'false'); document.body.classList.add('panel-open');
+  panelOpen = true; $('#help').classList.add('fade');
+  if (t) setLayer(t.lay.id, { highlight: t.f.name });
+}
+function closePanel() {
+  endJourney(true);
+  panel.classList.remove('open', 'wide', 'tall', 'journey'); panel.setAttribute('aria-hidden', 'true'); document.body.classList.remove('panel-open', 'panel-wide');
+  panelOpen = false; selected = null; selRing.visible = false; if (selRing.parent) selRing.parent.remove(selRing);
+  if (hlFeature) setLayer(activeLayer);
+  scheduleHash();
+  poke();
+}
+$('#p-close').addEventListener('click', closePanel);
+addEventListener('keydown', (e) => {
+  if (JR && document.activeElement.tagName !== 'INPUT' && (e.key === 'ArrowRight' || e.key === 'ArrowLeft')) { goStep(Math.max(0, Math.min(JR.j.stops.length - 1, JR.step + (e.key === 'ArrowRight' ? 1 : -1)))); return; }
+  if (e.key === 'Escape' && readerOpen()) { closeReader(); return; }
+  if (e.key === 'Escape') { if (!$('#menu-pop').hidden) { closePops(); return; } if (!$('#journeys-pop').hidden) { $('#journeys-pop').hidden = true; return; } if (!$('#layers-pop').hidden) { $('#layers-pop').hidden = true; return; } if (panelOpen && document.activeElement !== $('#m-q')) closePanel(); }
+  if (e.key === '/' && document.activeElement.tagName !== 'INPUT') { e.preventDefault(); search.focus(); }
+});
+{ let y0 = null;
+  panel.addEventListener('touchstart', (e) => { y0 = panel.scrollTop <= 0 ? e.touches[0].clientY : null; }, { passive: true });
+  panel.addEventListener('touchend', (e) => { if (y0 != null && isMobile() && e.changedTouches[0].clientY - y0 > 80) closePanel(); y0 = null; }); }
+
+// ---------- all mentions (lazy-loaded concordance) ----------
+const mentionCache = new Map();
+const M = { loc: null, data: null, group: 'main', q: '', book: null, limit: 120, closed: new Set() };
+async function loadMentions(loc) {
+  if (M.loc === loc.id && M.data) return;
+  M.loc = loc.id; M.data = null; M.group = 'main'; M.q = ''; M.book = null; M.limit = 120; M.closed = new Set();
+  $('#m-q').value = ''; $('#m-list').innerHTML = ''; $('#m-status').textContent = 'Loading verses…';
+  const d = await placeData(loc.id);
+  if (M.loc !== loc.id) return;
+  M.data = d; renderMentions();
+}
+function termRx(terms) { return new RegExp('(?<![A-Za-zÀ-ÿ\\-])(' + [...terms].sort((a, b) => b.length - a.length).map((t) => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|') + ')(?![A-Za-zÀ-ÿ\\-])', 'g'); }
+function renderMentions() {
+  const d = M.data, loc = byId.get(M.loc).loc, g = d.groups.find((x) => x.id === M.group) || d.groups[0];
+  $('#m-title').textContent = g.id === 'main' ? `Verses that mention ${loc.name.replace(/\s*\(.*\)$/, '')} (${g.count})` : `Verses that mention ${g.label} (${g.count})`;
+  $('#m-note').textContent = g.note || '';
+  $('#m-groups').innerHTML = d.groups.length > 1 ? d.groups.map((x) => `<button data-g="${x.id}" aria-pressed="${x.id === g.id}">${esc(x.id === 'main' ? loc.name.replace(/\s*\(.*\)$/, '') : x.label)} <small>${x.count}</small></button>`).join('') : '';
+  $('#m-groups').querySelectorAll('button').forEach((b) => b.onclick = () => { M.group = b.dataset.g; M.book = null; M.limit = 120; renderMentions(); });
+  const bookOf = (ref) => ref.replace(/\s+\d+:\d+$/, '');
+  const counts = new Map(); for (const [ref] of g.verses) { const b = bookOf(ref); counts.set(b, (counts.get(b) || 0) + 1); }
+  $('#m-books').innerHTML = [...counts].map(([b, n]) => `<button data-b="${esc(b)}" aria-pressed="${M.book === b}">${esc(b)}<b>${n}</b></button>`).join('');
+  $('#m-books').querySelectorAll('button').forEach((b) => b.onclick = () => { M.book = M.book === b.dataset.b ? null : b.dataset.b; M.limit = 120; renderMentions(); });
+  const q = M.q.trim().toLowerCase(), alts = q.split(/\s+or\s+/).filter(Boolean);   // "Nebuchadnezzar or Nebuchadrezzar"
+  const list = g.verses.filter(([ref, t]) => (!M.book || bookOf(ref) === M.book) && (!q || alts.some((a) => ref.toLowerCase().includes(a) || t.toLowerCase().includes(a))));
+  const shown = list.slice(0, M.limit), rx = termRx(g.terms);
+  let html = '', cur = null;
+  for (const [ref, t] of shown) {
+    const b = bookOf(ref);
+    if (b !== cur) { if (cur) html += '</ul></div>'; cur = b; html += `<div class="m-book${M.closed.has(b) ? ' closed' : ''}" data-b="${esc(b)}"><button aria-expanded="${!M.closed.has(b)}">${esc(b)}<small>${list.filter((x) => bookOf(x[0]) === b).length}</small></button><ul class="m-verses">`; }
+    html += `<li>${refLink(ref, 'mv-ref')}${esc(t).replace(rx, '<mark>$1</mark>')}</li>`;
+  }
+  if (cur) html += '</ul></div>';
+  $('#m-list').innerHTML = html;
+  $('#m-list').querySelectorAll('.m-book>button').forEach((b) => b.onclick = () => { const box = b.parentElement, k = box.dataset.b; box.classList.toggle('closed'); box.classList.contains('closed') ? M.closed.add(k) : M.closed.delete(k); b.setAttribute('aria-expanded', String(!box.classList.contains('closed'))); });
+  $('#m-status').textContent = list.length === g.count ? `${g.count} verse${g.count === 1 ? '' : 's'} in ${counts.size} book${counts.size === 1 ? '' : 's'} (KJV)` : `Showing ${list.length} of ${g.count}`;
+  const more = $('#m-more'), rest = list.length - shown.length;
+  more.hidden = rest <= 0; more.textContent = `Show more (${rest} remaining)`;
+}
+$('#m-more').addEventListener('click', () => { M.limit += 150; renderMentions(); });
+{ let t; $('#m-q').addEventListener('input', (e) => { clearTimeout(t); t = setTimeout(() => { M.q = e.target.value; M.limit = 120; if (M.data) renderMentions(); }, 120); }); }
+
+function select(id) {
+  const m = byId.get(id); if (!m) return;
+  selected = m.loc;
+  m.group.add(selRing); selRing.visible = true;
+  openPanel(m.loc); flyTo(m.loc);
+  scheduleHash(0);
+}
+
+
+// ---------- journeys: animated routes with a step list ----------
+let JR = null;
+const routeMat = (color, op, dash, add) => new THREE.ShaderMaterial({
+  transparent: true, depthWrite: false, blending: add ? THREE.AdditiveBlending : THREE.NormalBlending,
+  uniforms: { prog: { value: 0 }, dash: { value: dash }, dashN: { value: 60 }, color: { value: new THREE.Color(color) }, op: { value: op } },
+  vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }',
+  fragmentShader: `uniform float prog; uniform float dash; uniform float dashN; uniform vec3 color; uniform float op; varying vec2 vUv;
+    void main(){ if (vUv.x > prog) discard; if (dash > 0.5 && fract(vUv.x * dashN) > 0.6) discard;
+      float head = smoothstep(prog - 0.04, prog, vUv.x) * step(prog, 0.999);
+      gl_FragColor = vec4(mix(color, vec3(1.0, 0.95, 0.8), head), op); }`,
+});
+function renderJourneysPop() {
+  const pop = $('#journeys-pop'); if (!DATA.journeys) return;
+  const opt = (j) => `<button class="jopt" data-j="${j.id}" aria-pressed="${!!JR && JR.j.id === j.id}"><b>${esc(j.name)}</b><small>${esc(j.date)} · ${j.stops.length} stops</small></button>`;
+  pop.innerHTML = '<h4>Journeys</h4>' + [['OT', 'Old Testament'], ['NT', 'New Testament']].map(([k, label]) => {
+    const js = DATA.journeys.filter((j) => (j.testament || 'OT') === k);
+    return js.length ? `<div class="jgrp" data-t="${k}"><div class="grp">${label} <small>${js.length}</small></div><div class="jlist">${js.map(opt).join('')}</div></div>` : '';
+  }).join('') +
+    '<p class="fine">Routes connect the stopping places named in scripture; paths between them are drawn as simple arcs.</p>';
+  pop.querySelectorAll('.jopt').forEach((b) => b.addEventListener('click', () => { pop.hidden = true; $('#journeys-btn').setAttribute('aria-expanded', 'false'); startJourney(b.dataset.j); }));
+}
+$('#journeys-btn').addEventListener('click', (e) => { e.stopPropagation(); const pop = $('#journeys-pop'); pop.hidden = !pop.hidden; $('#journeys-btn').setAttribute('aria-expanded', String(!pop.hidden)); if (!pop.hidden) { $('#layers-pop').hidden = true; renderJourneysPop(); } });
+document.addEventListener('pointerdown', (e) => { if (!e.target.closest('#journeys-pop') && !e.target.closest('#journeys-btn')) { $('#journeys-pop').hidden = true; $('#journeys-btn').setAttribute('aria-expanded', 'false'); } });
+
+function startJourney(id, step = 0) {
+  const j = (DATA.journeys || []).find((x) => x.id === id); if (!j) return;
+  endJourney(true);
+  if (panelOpen) { selected = null; selRing.visible = false; if (selRing.parent) selRing.parent.remove(selRing); }
+  // era, timeline and overlay follow the journey
+  setEra(j.era, false, true);
+  if (j.year != null) { TL.year = j.year; $('#tl-range').value = j.year; }
+  setLayer(j.layer || ERA_LAYER[j.era] || null);
+  // route: great-circle arcs between consecutive distinct stops, slightly raised
+  const pts = [], uniq = [];
+  j.stops.forEach((st, i) => { if (!uniq.length || uniq[uniq.length - 1].place !== st.place) uniq.push(st); });
+  let total = 0;
+  for (let i = 0; i < uniq.length - 1; i++) {
+    const a = toVec(uniq[i].lat, uniq[i].lng, 1).normalize(), b = toVec(uniq[i + 1].lat, uniq[i + 1].lng, 1).normalize();
+    const ang = a.angleTo(b), n = Math.max(8, Math.ceil(ang * 180 / 0.6)); total += ang;
+    for (let k = i ? 1 : 0; k <= n; k++) {
+      const f = k / n, v = new THREE.Vector3().copy(a).multiplyScalar(Math.sin((1 - f) * ang)).add(b.clone().multiplyScalar(Math.sin(f * ang))).divideScalar(Math.sin(ang) || 1);
+      if (ang < 1e-6) v.copy(a);
+      pts.push(v.normalize().multiplyScalar(R * (1.004 + 0.03 * Math.sin(Math.PI * f) * Math.min(1, ang * 5))));
+    }
+  }
+  const curve = new THREE.CatmullRomCurve3(pts, false, 'centripetal');
+  const segs = Math.min(1600, pts.length * 3), dash = j.id === 'exodus' ? 1 : 0;
+  const core = new THREE.Mesh(new THREE.TubeGeometry(curve, segs, 0.17, 6, false), routeMat('#ffd36b', 0.95, dash, false));
+  const glow = new THREE.Mesh(new THREE.TubeGeometry(curve, segs, 0.55, 8, false), routeMat('#F2A900', 0.16, dash, true));
+  const dn = Math.max(20, total * 260); core.material.uniforms.dashN.value = glow.material.uniforms.dashN.value = dn;
+  core.renderOrder = 6; glow.renderOrder = 5;
+  const comet = new THREE.Sprite(new THREE.SpriteMaterial({ map: GLOW, color: 0xffe2a0, transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending, depthWrite: false }));
+  comet.scale.setScalar(3.2);
+  scene.add(core, glow, comet);
+  // numbered stop markers (clickable)
+  const stops = [], seen = new Map();
+  j.stops.forEach((st, i) => { const k = st.place || `@${st.lat},${st.lng}`; if (!seen.has(k)) seen.set(k, []); seen.get(k).push(i); });
+  for (const [place, idx] of seen) {
+    const st = j.stops[idx[0]], el = document.createElement('button');
+    el.className = 'jstop' + (idx.some((i) => j.stops[i].unc) ? ' unc' : ''); el.textContent = idx.map((i) => i + 1).join('·'); el.title = st.title; el.dataset.idx = idx.join(',');
+    el.addEventListener('pointerdown', (e) => e.stopPropagation());
+    el.addEventListener('click', (e) => { e.stopPropagation(); const cur = idx.indexOf(JR.step); goStep(idx[(cur + 1) % idx.length]); });
+    const obj = new CSS2DObject(el); obj.position.copy(toVec(st.lat, st.lng, R * 1.012)); scene.add(obj);
+    stops.push({ el, obj, idx });
+  }
+  JR = { j, step: -1, core, glow, comet, curve, stops, t0: performance.now(), dur: 2200 + j.stops.length * 220 };
+  // panel in journey mode
+  $('#p-name').textContent = j.name;
+  $('#j-meta').innerHTML = `<span class="pill">${eraLabel(j.era)}</span><span class="pill">${esc(j.date)}</span>`;
+  $('#j-note').innerHTML = esc(j.note).replace('One traditional reconstruction', '<em>One traditional reconstruction</em>') + (j.id === 'exodus' ? ' The route is drawn dashed.' : '');
+  $('#j-steps').innerHTML = j.stops.map((st, i) => `<li data-i="${i}" class="${st.unc ? 'unc' : ''}"><button data-n="${i + 1}">${esc(st.title)}${st.unc ? ' <span class="j-unc">uncertain</span>' : ''}</button><div class="j-body">${refLink(st.ref, 'j-ref')}“${esc(st.text)}”` +
+    (st.place && byId.has(st.place) ? `<br><button class="j-open" data-p="${st.place}">Open ${esc(byId.get(st.place).loc.name)} →</button>` : '') + '</div></li>').join('');
+  $('#j-steps').querySelectorAll('li>button').forEach((b) => b.addEventListener('click', () => goStep(+b.parentElement.dataset.i)));
+  $('#j-steps').querySelectorAll('.j-open').forEach((b) => b.addEventListener('click', () => { const pid = b.dataset.p; endJourney(); select(pid); }));
+  $('#view-journey').hidden = false;
+  panel.classList.remove('wide', 'tall'); document.body.classList.remove('panel-wide');
+  panel.classList.add('open', 'journey'); panel.setAttribute('aria-hidden', 'false'); document.body.classList.add('panel-open');
+  panelOpen = true; $('#help').classList.add('fade'); panel.scrollTop = 0;
+  // frame the whole route
+  const c = new THREE.Vector3(); uniq.forEach((st) => c.add(toVec(st.lat, st.lng, 1).normalize())); c.normalize();
+  let spread = 0; uniq.forEach((st) => { spread = Math.max(spread, c.angleTo(toVec(st.lat, st.lng, 1).normalize())); });
+  const lat = 90 - THREE.MathUtils.radToDeg(Math.acos(c.y)), lng = THREE.MathUtils.radToDeg(Math.atan2(c.z, -c.x)) - 180;
+  flyTo({ lat, lng }, THREE.MathUtils.clamp(R + 32 + spread * 600, 138, 300) + (isMobile() ? 60 : 0));
+  if (parseHash(location.hash.slice(1)).journey !== j.id) history.pushState(null, '', '#journey-' + j.id + (TL.year != null ? '' : '')); scheduleHash();
+  renderJourneysPop();
+}
+function goStep(i) {
+  if (!JR) return; const st = JR.j.stops[i]; if (!st) return;
+  JR.step = i; scheduleHash();
+  $('#j-steps').querySelectorAll('li').forEach((li) => li.classList.toggle('on', +li.dataset.i === i));
+  JR.stops.forEach((s) => s.el.classList.toggle('on', s.idx.includes(i)));
+  const li = $(`#j-steps li[data-i="${i}"]`); if (li) li.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  flyTo({ lat: st.lat, lng: st.lng }, Math.max(MIN_D + 40, Math.min(camera.position.length(), isMobile() ? 240 : 210)));
+}
+function endJourney(silent = false) {
+  if (!JR) return;
+  for (const o of [JR.core, JR.glow]) { scene.remove(o); o.geometry.dispose(); o.material.dispose(); }
+  scene.remove(JR.comet); JR.comet.material.dispose();
+  for (const s of JR.stops) { scene.remove(s.obj); s.el.remove(); }
+  JR = null; $('#view-journey').hidden = true; panel.classList.remove('journey');
+  if (!silent) { panel.classList.remove('open'); panel.setAttribute('aria-hidden', 'true'); document.body.classList.remove('panel-open', 'panel-wide'); panelOpen = false; }
+}
+function stepJourney(t) {
+  if (!JR) return;
+  const p = Math.min(1, (performance.now() - JR.t0) / JR.dur);
+  JR.core.material.uniforms.prog.value = JR.glow.material.uniforms.prog.value = p;
+  const u = p < 1 ? p : (t * 0.08) % 1;
+  JR.comet.position.copy(JR.curve.getPointAt(Math.min(u, 0.9999)));
+  JR.comet.material.opacity = p < 1 ? 0.9 : 0.55;
+  for (const s of JR.stops) s.obj.visible = facing(s.obj);
+}
+$('#j-play').addEventListener('click', () => { if (JR) JR.t0 = performance.now(); });
+$('#j-prev').addEventListener('click', () => JR && goStep(Math.max(0, JR.step - 1)));
+$('#j-next').addEventListener('click', () => JR && goStep(Math.min(JR.j.stops.length - 1, JR.step + 1)));
+
+// ---------- camera flight ----------
+const ease = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
+function flyTo(loc, dist = null) {
+  const from = camera.position.clone(), d0 = from.length();
+  const dirTo = loc.dir ? loc.dir.clone().normalize() : toVec(loc.lat, loc.lng, 1).normalize(), dirFrom = from.clone().normalize();
+  const fd = isMobile() ? FLY_D + 25 : FLY_D, d1 = dist != null ? dist : d0 < fd ? Math.max(d0, MIN_D + 6) : fd;
+  const ang = dirFrom.angleTo(dirTo);
+  flight = { dirFrom, dirTo, d0, d1, ang, t0: performance.now(), dur: loc.dur || 900 + ang * 700 };
+  controls.enabled = false; controls.autoRotate = false;
+}
+const qa = new THREE.Quaternion(), qb = new THREE.Quaternion(), qt = new THREE.Quaternion(), base = new THREE.Vector3(0, 0, 1);
+function stepFlight(now) {
+  const f = flight, t = Math.min(1, (now - f.t0) / f.dur), e = ease(t);
+  qa.setFromUnitVectors(base, f.dirFrom); qb.setFromUnitVectors(base, f.dirTo); qt.slerpQuaternions(qa, qb, e);
+  const dir = base.clone().applyQuaternion(qt), lift = Math.sin(Math.PI * e) * Math.min(f.ang, 1.6) * 70;
+  camera.position.copy(dir.multiplyScalar(THREE.MathUtils.lerp(f.d0, f.d1, e) + lift)); camera.lookAt(0, 0, 0);
+  if (t >= 1) { flight = null; controls.enabled = true; controls.update(); poke(); scheduleHash(); }
+}
+
+// ---------- on-screen zoom + reset ----------
+function zoomBy(f) { poke(); const d = THREE.MathUtils.clamp(camera.position.length() * f, MIN_D + 1.5, MAX_D); flyTo({ dir: camera.position.clone(), dur: 420 }, d); }
+function resetView() { poke(); flyTo({ dir: toVec(31, 38, 1) }, startDistance()); }
+$('#zoom-in').addEventListener('click', () => zoomBy(0.72));
+$('#zoom-out').addEventListener('click', () => zoomBy(1.38));
+$('#zoom-reset').addEventListener('click', resetView);
+
+// ---------- clusters: nearby places merge into numbered bubbles when zoomed out ----------
+const CL = { t: 0, list: [], els: [], member: new Set() };
+const clusterOn = () => !JR && camera.position.length() > (isMobile() ? 235 : 205);
+function computeClusters() {
+  CL.member.clear(); CL.list = [];
+  if (!clusterOn()) return;
+  const rad = isMobile() ? 30 : 27, pts = [];
+  for (const m of markers) {
+    if (!m.shown || (selected && selected.id === m.loc.id) || !facing(m.group)) continue;
+    m.group.getWorldPosition(sp).project(camera);
+    pts.push({ m, x: (sp.x + 1) / 2 * innerWidth, y: (1 - sp.y) / 2 * innerHeight, p: prio(m) });
+  }
+  pts.sort((a, b) => b.p - a.p);
+  const used = new Set();
+  for (const a of pts) {
+    if (used.has(a)) continue;
+    const mem = pts.filter((b) => !used.has(b) && (b === a || Math.hypot(a.x - b.x, a.y - b.y) < rad));
+    if (mem.length < 2) continue;
+    mem.forEach((x) => { used.add(x); CL.member.add(x.m); });
+    CL.list.push({ lead: a.m, mem: mem.map((x) => x.m) });
+  }
+}
+function zoomCluster(c) {
+  poke(); const v = new THREE.Vector3(); c.mem.forEach((m) => v.add(toVec(m.loc.lat, m.loc.lng, 1).normalize()));
+  flyTo({ dir: v }, THREE.MathUtils.clamp(camera.position.length() * 0.52, MIN_D + 22, 180));
+}
+function drawClusters(placed, free) {
+  const host = $('#clusters'); let i = 0;
+  for (const c of CL.list) {
+    c.lead.group.getWorldPosition(sp).project(camera);
+    const x = (sp.x + 1) / 2 * innerWidth, y = (1 - sp.y) / 2 * innerHeight;
+    let el = CL.els[i];
+    if (!el) { el = document.createElement('button'); el.className = 'cluster'; el.innerHTML = '<b></b><span></span>'; el.addEventListener('click', (e) => { e.stopPropagation(); zoomCluster(el._c); }); host.appendChild(el); CL.els[i] = el; }
+    el._c = c; el.hidden = false; el.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`;
+    const n = String(c.mem.length), nm = shortName(c.lead.loc.name);
+    if (el.firstChild.textContent !== n) el.firstChild.textContent = n;
+    if (el.lastChild.textContent !== nm) { el.lastChild.textContent = nm; el.setAttribute('aria-label', `${n} places around ${nm}. Zoom in`); }
+    const b = [x - 15, y - 15, x + 15, y + 15]; placed.push(b);
+    const w = nm.length * 7.6 + 8, cb = [x - w / 2, y + 16, x + w / 2, y + 34], cap = free(cb); if (cap) placed.push(cb);
+    el.classList.toggle('cap', cap); i++;
+  }
+  for (; i < CL.els.length; i++) if (!CL.els[i].hidden) CL.els[i].hidden = true;
+}
+
+// keep the selected place centred in the free area beside / above the panel
+let offX = 0, offY = 0;
+function targetOffset() {
+  if (!panelOpen) return [0, 0];
+  const eras = $('#eras'), top = Math.max($('.searchwrap').getBoundingClientRect().bottom, eras.classList.contains('hidden') ? 0 : eras.getBoundingClientRect().bottom);
+  if (isMobile()) { const sheetTop = innerHeight - Math.min(panel.offsetHeight, innerHeight * 0.56); return [0, innerHeight / 2 - (top + sheetTop) / 2]; }
+  const left = innerWidth - panel.offsetWidth - 22;
+  return [innerWidth / 2 - left / 2, innerHeight / 2 - (top + innerHeight - 30) / 2];
+}
+function applyOffset() {
+  const [tx, ty] = targetOffset();
+  offX += (tx - offX) * 0.12; offY += (ty - offY) * 0.12;
+  if (Math.abs(offX) < 0.5 && Math.abs(offY) < 0.5 && tx === 0 && ty === 0) { offX = offY = 0; camera.clearViewOffset(); }
+  else camera.setViewOffset(innerWidth, innerHeight, offX, offY, innerWidth, innerHeight);
+}
+
+// ---------- picking ----------
+const ray = new THREE.Raycaster(), ndc = new THREE.Vector2(), camDir = new THREE.Vector3(), mp = new THREE.Vector3();
+function facing(obj) { obj.getWorldPosition(mp); camDir.copy(camera.position).sub(mp).normalize(); return mp.normalize().dot(camDir) > 0.08; }
+function pick(cx, cy) {
+  const r = renderer.domElement.getBoundingClientRect();
+  ndc.set(((cx - r.left) / r.width) * 2 - 1, -((cy - r.top) / r.height) * 2 + 1);
+  ray.setFromCamera(ndc, camera);
+  const hits = ray.intersectObjects(hitTargets.filter((h) => { const m = byId.get(h.userData.id); return m.shown && !CL.member.has(m) && facing(m.group); }), false);
+  let best = null, bd = Infinity; const wp = new THREE.Vector3();
+  for (const h of hits) { h.object.getWorldPosition(wp); const d = ray.ray.distanceSqToPoint(wp); if (d < bd) { bd = d; best = h.object.userData.id; } }
+  return best;
+}
+let down = null;
+renderer.domElement.addEventListener('pointerdown', (e) => { down = { x: e.clientX, y: e.clientY }; poke(); });
+renderer.domElement.addEventListener('pointerup', (e) => {
+  if (!down) return; const moved = Math.hypot(e.clientX - down.x, e.clientY - down.y); down = null;
+  if (moved > 7) return; const id = pick(e.clientX, e.clientY); if (id) select(id);
+});
+renderer.domElement.addEventListener('pointermove', (e) => {
+  if (e.pointerType !== 'mouse' || e.buttons) return;
+  hovered = pick(e.clientX, e.clientY); renderer.domElement.style.cursor = hovered ? 'pointer' : 'grab';
+});
+controls.addEventListener('start', () => { poke(); $('#help').classList.add('fade'); });
+controls.addEventListener('end', () => { poke(); scheduleHash(); });
+renderer.domElement.addEventListener('wheel', poke, { passive: true });
+function poke() { lastInteraction = performance.now(); controls.autoRotate = false; }
+
+function startDistance() { const a = innerWidth / innerHeight; return a < 0.8 ? 400 : a < 1.2 ? 340 : 290; }
+// longest placeholder that fits the search box (phones get a shorter one instead of a cut-off one)
+function fitPlaceholder() {
+  const el = $('#search'), cs = getComputedStyle(el), c = fitPlaceholder.c || (fitPlaceholder.c = document.createElement('canvas').getContext('2d'));
+  c.font = `${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
+  const room = el.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight) - 4;
+  el.placeholder = ['Search places, people, events...', 'Search places, people…', 'Search places…', 'Search…'].find((t) => c.measureText(t).width <= room) || 'Search…';
+}
+fitPlaceholder();
+function measureFoot() { fitPlaceholder(); document.documentElement.style.setProperty('--foot-h', $('.foot').offsetHeight + 'px'); }
+addEventListener('resize', () => { measureFoot(); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); labelRenderer.setSize(innerWidth, innerHeight); });
+
+// ---------- loop ----------
+const clock = new THREE.Clock(), sp = new THREE.Vector3();
+function prio(m) { if (selected && selected.id === m.loc.id) return 1000; if (hovered === m.loc.id) return 900; const r = RANK.indexOf(m.loc.id); return r >= 0 ? 100 - r : (m.minor ? 0 : 20) + Math.min(9, (m.loc.mentions || 0) / 60); }
+function frame() {
+  const now = performance.now(), t = clock.getElapsedTime();
+  if (flight) stepFlight(now); else { controls.autoRotate = !panelOpen && now - lastInteraction > IDLE_MS; controls.update(); }
+  applyOffset();
+  if (clouds) clouds.rotation.y = t * 0.004;
+  const dist = camera.position.length();
+  const s = THREE.MathUtils.clamp((dist - R) / 125, 0.05, 1.8);
+  const placed = [];
+  const boxAt = (obj, w, h, dy) => { obj.getWorldPosition(sp).project(camera); const x = (sp.x + 1) / 2 * innerWidth, y = (1 - sp.y) / 2 * innerHeight + dy; return [x - w / 2, y - h / 2, x + w / 2, y + h / 2]; };
+  const free = (b) => !placed.some((p) => b[0] < p[2] && b[2] > p[0] && b[1] < p[3] && b[3] > p[1]);
+  if (now - CL.t > 140) { CL.t = now; computeClusters(); }
+  drawClusters(placed, free);
+  for (const m of markers.slice().sort((a, b) => prio(b) - prio(a))) {
+    if (!m.shown) { m.label.visible = false; continue; }
+    if (CL.member.has(m)) { m.group.visible = false; m.label.visible = false; m.el.classList.remove('on'); continue; }
+    const isSel = selected && selected.id === m.loc.id;
+    const face = facing(m.group); m.label.visible = face; m.group.visible = face || isSel;   // cull the far side (fewer draw calls)
+    if (!m.group.visible) continue;
+    // minor places shrink when zoomed out ("decluttered"), and only get labels when close
+    const far = m.minor && !isSel ? THREE.MathUtils.clamp((dist - 170) / 160, 0, 1) : 0;
+    m.group.scale.setScalar(s * (isSel ? 1.2 : m.minor ? 0.8 - 0.35 * far : 1));
+    m.glow.scale.setScalar((m.minor ? 3.0 : 3.8) * (1 + 0.18 * Math.sin(t * 2.2 + m.phase)));
+    let on = false;
+    if (face) {
+      if (!m.w && m.el.offsetWidth) m.w = m.el.offsetWidth;      // real rendered width (fixes phone collisions)
+      const w = (isSel ? (m.w || 120) * 1.3 : (m.w || m.loc.name.length * 8.4)) + 10;
+      const b = boxAt(m.label, w, isSel ? 28 : 22, isSel ? -58 : -20);
+      if (isSel || hovered === m.loc.id || (dist < (m.minor ? 140 : 175) && free(b))) { on = true; placed.push(b); }
+    }
+    m.el.classList.toggle('on', on); m.el.classList.toggle('sel', !!isSel);
+  }
+  for (const tl of terrLabels) {
+    const face = facing(tl.obj); tl.obj.visible = face;
+    const b = face ? boxAt(tl.obj, tl.w, 18, 0) : null;
+    const on = face && free(b) && dist < 420; if (on) placed.push(b);
+    tl.el.classList.toggle('on', on); tl.el.classList.toggle('hl', hlFeature === tl.f.name);
+  }
+  for (const mt of SH.glowM.map((g, i) => [g, i])) mt[0].opacity = 0.32 + 0.1 * Math.sin(t * 2.2 + mt[1] * 1.57);
+  stepJourney(t);
+  if (selRing.visible) {
+    haloRings.forEach((r, i) => { const f = ((t * 0.5 + i / 3) % 1); r.scale.setScalar(0.8 + f * 5); r.material.opacity = 0.45 * (1 - f); });
+    target.scale.setScalar(15 + 1.2 * Math.sin(t * 2.4)); target.material.rotation = t * 0.12;
+    haloGlow.scale.setScalar(7 + 1.2 * Math.sin(t * 2.6)); haloGlow.material.opacity = 0.4 + 0.1 * Math.sin(t * 2.6);
+  }
+  renderer.render(scene, camera); labelRenderer.render(scene, camera);
+  requestAnimationFrame(frame);
+}
+
+// ---------- boot ----------
+async function boot() {
+  const L = new THREE.TextureLoader();
+  const [data, geo, map, relief, cl] = await Promise.all([
+    fetch('data/locations.json').then((r) => { if (!r.ok) throw new Error('data ' + r.status); return r.json(); }),
+    fetch('data/geo.json').then((r) => r.json()),
+    L.loadAsync(asset(BIG ? 'assets/earth-8k.jpg' : 'assets/earth-4k.jpg')),
+    L.loadAsync(asset(BIG ? 'assets/relief-8k.jpg' : 'assets/relief-4k.jpg')),
+    clouds ? L.loadAsync(asset('assets/clouds-2k.jpg')) : Promise.resolve(null),
+  ]);
+  map.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+  globeMat.uniforms.map.value = map; globeMat.uniforms.relief.value = relief;
+  globeMat.uniforms.texel.value.set(1 / relief.image.width, 1 / relief.image.height);
+  if (clouds && cl) clouds.material.uniforms.map.value = cl;
+  DATA = data;
+  for (const loc of data.locations) { const m = makeMarker(loc); markers.push(m); byId.set(loc.id, m); }
+  buildChips(); buildOverlay(geo); renderLayersPop(); buildTimeline(); measureFoot();
+  camera.position.copy(toVec(31, 38, 1).normalize().multiplyScalar(startDistance())); camera.lookAt(0, 0, 0); controls.update();
+  lastInteraction = performance.now() - IDLE_MS + 2500;
+  frame();
+  $('#loader').classList.add('done');
+  setTimeout(() => $('#help').classList.add('fade'), 9000);
+  setTimeout(routeHash, 400);
+  window.__atlas = { openReader, closeReader, get readerOpen() { return readerOpen(); }, stateHash, zoomBy, resetView, get clusters() { return CL.list.map((c) => ({ lead: c.lead.loc.id, n: c.mem.length })); }, getSaved, copyLink, select, setEra, setLayer, setYear, closePanel, showTab, startJourney, goStep, endJourney, markers, camera, controls, get panelOpen() { return panelOpen; }, get selected() { return selected && { id: selected.id }; }, get layer() { return activeLayer; }, get hl() { return hlFeature; },
+    get era() { return activeEra; }, get year() { return TL.year; }, get journey() { return JR && { id: JR.j.id, step: JR.step, stops: JR.j.stops.length }; }, M, lowFx: LOW_FX, big: BIG };
+}
+// ---------- URLs carry the full state ----------
+// #place-babylon[&tab=people][&era=prophets|&year=-600]   #journey-paul2[&step=3]   #era-kingdoms[&year=-850][&layer=divided][&cam=lat,lng,dist]
+// (older #babylon links still work). Back/forward and pasted links are routed the same way as on first load.
+function parseHash(h) {
+  const o = {};
+  for (const tok of decodeURIComponent(h || '').split('&')) {
+    if (!tok) continue; const i = tok.indexOf('=');
+    if (i > 0) { o[tok.slice(0, i)] = tok.slice(i + 1); continue; }
+    if (tok.startsWith('place-')) o.place = tok.slice(6); else if (tok.startsWith('journey-')) o.journey = tok.slice(8);
+    else if (tok.startsWith('era-')) o.era = tok.slice(4); else o.place = tok;
+  }
+  return o;
+}
+function stateHash() {
+  const p = [];
+  if (JR) { p.push('journey-' + JR.j.id); if (JR.step >= 0) p.push('step=' + (JR.step + 1)); return '#' + p.join('&'); }
+  if (selected) {
+    p.push('place-' + selected.id);
+    const tab = TABS.find((t) => $('#tab-' + t).getAttribute('aria-selected') === 'true'); if (tab && tab !== 'overview') p.push('tab=' + tab);
+    if (TL.year != null) p.push('year=' + TL.year); else if (activeEra !== 'all') p.push('era=' + activeEra);
+    return '#' + p.join('&');
+  }
+  if (activeEra !== 'all') p.push('era-' + activeEra);
+  if (TL.year != null) p.push('year=' + TL.year);
+  if (activeLayer && activeLayer !== (TL.year != null ? yearLayer(TL.year) : ERA_LAYER[activeEra])) p.push('layer=' + activeLayer);
+  if (!flight) { const [la, ln] = fromVec(camera.position); p.push(`cam=${la.toFixed(2)},${ln.toFixed(2)},${Math.round(camera.position.length())}`); }
+  return '#' + p.join('&');
+}
+let hashT = 0, routing = false;
+function scheduleHash(ms = 250) {
+  if (!DATA || routing) return; clearTimeout(hashT);
+  hashT = setTimeout(() => { const h = stateHash(); if (h !== location.hash) history.replaceState(history.state, '', h || location.pathname + location.search); }, ms);
+}
+function routeHash() {
+  if (!DATA) return;
+  const o = parseHash(location.hash.slice(1));
+  routing = true;
+  try {
+    if (!o.place && !o.journey && !o.era && o.year == null && !o.cam && !o.layer) { if (JR || panelOpen) closePanel(); return; }
+    if (o.journey) {
+      if ((DATA.journeys || []).some((j) => j.id === o.journey)) {
+        if (!JR || JR.j.id !== o.journey) startJourney(o.journey);
+        const st = parseInt(o.step, 10); if (st > 0) setTimeout(() => goStep(st - 1), 700);
+      }
+      return;
+    }
+    const yr = o.year != null ? parseInt(o.year, 10) : NaN;
+    if (!isNaN(yr)) { const y = Math.max(TL.min, Math.min(TL.max, yr)); $('#tl-range').value = y; setYear(y); }
+    else if (o.era && (o.era === 'all' || DATA.eras.some((e) => e.id === o.era))) { if (o.era !== activeEra) setEra(o.era, true); }
+    else if (o.place && activeEra !== 'all' && !byId.get(o.place)?.shown) setEra('all', true);
+    if (o.place && byId.has(o.place)) {
+      if (!byId.get(o.place).shown) setEra('all', true);
+      if (!selected || selected.id !== o.place) select(o.place);
+      if (o.tab && TABS.includes(o.tab)) setTimeout(() => showTab(o.tab), 60);
+      return;
+    }
+    if (JR || panelOpen) closePanel();
+    if (o.layer) setLayer(o.layer === 'none' ? null : o.layer);
+    if (o.cam) {
+      const [la, ln, d] = o.cam.split(',').map(Number);
+      if ([la, ln, d].every(Number.isFinite)) { flight = null; camera.position.copy(toVec(la, ln, 1).normalize().multiplyScalar(THREE.MathUtils.clamp(d, MIN_D + 1, MAX_D))); camera.lookAt(0, 0, 0); controls.update(); poke(); }
+    }
+  } finally { routing = false; scheduleHash(); }
+}
+addEventListener('hashchange', routeHash);
+boot().catch((err) => {
+  console.error(err);
+  const p = document.createElement('p'); p.className = 'err';
+  p.textContent = location.protocol === 'file:' && !window.__SA_INLINE ? 'Please open Scripture Atlas through a local web server (see README), not as a file.' : 'Scripture Atlas could not start: ' + err.message;
+  document.body.appendChild(p); $('#loader').classList.add('done');
+});

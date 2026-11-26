@@ -1,0 +1,24 @@
+Scripture Atlas
+Copyright (c) 2026 Codex Hive Labs / Valentin Voineag
+
+This repository contains the Scripture Atlas application (interface, original
+code, and branding) together with third-party geographic data, Earth imagery,
+Bible texts, fonts, and libraries. Those third-party materials remain under
+their own licenses and copyright notices, which are set out in NOTICE.txt and
+the license files listed below. The third-party terms govern those materials
+and must be followed.
+
+Unless a file or directory is marked otherwise, the original Scripture Atlas
+application code and branding in this repository are Copyright (c) 2026
+Codex Hive Labs / Valentin Voineag. Permission is granted to use the hosted
+app and to study this repository. Redistribution or reuse of the original
+application code or branding should be arranged with Codex Hive Labs.
+
+data/geo.json (historical territory outlines and related map data) and
+tools/build_geo.py are a modified version of "historical-basemaps" by
+A. Ourednik and are distributed under the GNU General Public License
+v3.0 (GPL-3.0). The full licence text is in LICENSE-geo.txt. The GPL
+applies to those files, not to the rest of the app.
+
+No license granted here limits or replaces the rights or obligations that
+apply to the third-party works listed in NOTICE.txt.

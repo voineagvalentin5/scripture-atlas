@@ -1,0 +1,174 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#05080f">
+<title>Scripture Atlas · Codex Hive Labs</title>
+<meta name="description" content="An interactive 3D globe of the places of the Bible, with every verse that mentions them and the kingdoms of their time.">
+<link rel="icon" type="image/png" sizes="32x32" href="assets/brand/favicon-32.png">
+<link rel="apple-touch-icon" href="assets/brand/favicon-180.png">
+<link rel="preload" href="vendor/fonts/inter-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="vendor/fonts/cormorant-garamond-latin-600-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="css/style.css">
+<script type="importmap">
+{ "imports": {
+  "three": "./vendor/three/three.module.min.js",
+  "three/addons/": "./vendor/three/addons/"
+} }
+</script>
+</head>
+<body>
+<nav class="bc" aria-label="Breadcrumb">
+  <div class="bc__in">
+    <ol class="bc__list">
+      <li class="bc__item bc__item--home"><a href="https://codex-hive.com" aria-label="Codex Hive Labs, codex-hive.com"><picture><source type="image/webp" srcset="assets/brand/codex-hive-mark-1x.webp 1x, assets/brand/codex-hive-mark-2x.webp 2x, assets/brand/codex-hive-mark-3x.webp 3x"><img src="assets/brand/codex-hive-mark-1x.png" srcset="assets/brand/codex-hive-mark-1x.png 1x, assets/brand/codex-hive-mark-2x.png 2x, assets/brand/codex-hive-mark-3x.png 3x" width="26" height="32" alt="" decoding="async"></picture><span class="bc__t">Codex Hive <span class="bc__labs">Labs</span></span></a></li>
+      <li class="bc__item bc__item--module"><a href="./" aria-current="page">Scripture Atlas</a></li>
+    </ol>
+  </div>
+</nav>
+
+<div id="stage" aria-label="Interactive globe of biblical locations"></div>
+<div class="honeycomb hc-bl" aria-hidden="true"></div>
+
+<header class="topbar">
+  <div class="brand">
+    <picture><source type="image/webp" srcset="assets/brand/codex-hive-mark-2x.webp 1x, assets/brand/codex-hive-mark-3x.webp 2x"><img class="brand-mark" src="assets/brand/codex-hive-mark-2x.png" width="40" height="48" alt="Codex Hive Labs"></picture>
+    <div>
+      <h1>Scripture Atlas</h1>
+      <p class="tagline">Map the story <span>•</span> Discover the land</p>
+    </div>
+  </div>
+  <div class="searchwrap">
+    <div class="search" role="search">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M16 16l4.5 4.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+      <input id="search" type="search" placeholder="Search places, people, events..." autocomplete="off" spellcheck="false"
+             aria-label="Search places, people and events" aria-controls="results" aria-expanded="false" role="combobox">
+      <ul id="results" role="listbox" hidden></ul>
+    </div>
+    <button class="round-btn" id="layers-btn" aria-label="Map layers" aria-controls="layers-pop" aria-expanded="false" title="Map layers">
+      <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M12 3l9 5-9 5-9-5z"/><path d="M3 12.5l9 5 9-5"/><path d="M3 16.5l9 5 9-5" opacity=".6"/></svg>
+    </button>
+    <button class="round-btn" id="journeys-btn" aria-label="Journeys" aria-controls="journeys-pop" aria-expanded="false" title="Journeys">
+      <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="5.5" cy="18" r="2"/><circle cx="18.5" cy="6" r="2"/><path d="M7.5 18h7a3.5 3.5 0 0 0 0-7h-5a3.5 3.5 0 0 1 0-7h7" stroke-dasharray="2.2 2.2"/></svg>
+    </button>
+    <button class="round-btn" id="menu-btn" aria-label="Menu: saved places" aria-controls="menu-pop" aria-expanded="false" title="Menu · saved places">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M5 12h14M5 17h14" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" fill="none"/></svg>
+    </button>
+    <button class="round-btn" id="filter-btn" aria-label="Show or hide era filters" aria-controls="eras" aria-expanded="true" title="Era filters">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" fill="none"/></svg>
+    </button>
+    <div class="layers-pop" id="layers-pop" hidden role="dialog" aria-label="Map layers"></div>
+    <div class="layers-pop journeys-pop" id="journeys-pop" hidden role="dialog" aria-label="Journeys"></div>
+    <div class="layers-pop menu-pop" id="menu-pop" hidden role="dialog" aria-label="Menu"></div>
+  </div>
+</header>
+
+<nav class="eras" id="eras" aria-label="Filter by era"></nav>
+
+<div class="timeline" id="timeline">
+  <div class="tl-top"><span class="tl-label" id="tl-label">Timeline · all eras</span><button class="tl-reset" id="tl-reset" hidden>All eras</button></div>
+  <div class="tl-track">
+    <input id="tl-range" type="range" min="-2100" max="100" step="10" value="-2100" aria-label="Timeline, c. 2100 BC to AD 100" aria-valuetext="All eras">
+    <div class="tl-ticks" id="tl-ticks" aria-hidden="true"></div>
+  </div>
+</div>
+
+<aside id="panel" class="panel" aria-hidden="true" aria-labelledby="p-name" role="dialog">
+  <div class="honeycomb hc-panel" aria-hidden="true"></div>
+  <div class="grip" aria-hidden="true"></div>
+  <button class="close" id="p-close" aria-label="Close details">
+    <svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+  </button>
+  <div class="p-head">
+    <svg class="p-medal" viewBox="0 0 48 48" aria-hidden="true">
+      <defs><radialGradient id="mg" cx="50%" cy="45%" r="55%"><stop offset="0" stop-color="#ffd56b"/><stop offset=".55" stop-color="#F2A900"/><stop offset="1" stop-color="#C87600"/></radialGradient></defs>
+      <circle cx="24" cy="24" r="21" fill="rgba(242,169,0,.08)" stroke="url(#mg)" stroke-width="1.4"/>
+      <circle cx="24" cy="24" r="16.5" fill="none" stroke="#C87600" stroke-width=".8" opacity=".7"/>
+      <path d="M24 5l3.2 15.8L43 24l-15.8 3.2L24 43l-3.2-15.8L5 24l15.8-3.2z" fill="url(#mg)"/>
+      <path d="M24 13l1.6 9.4L35 24l-9.4 1.6L24 35l-1.6-9.4L13 24l9.4-1.6z" fill="#05080f" opacity=".35" transform="rotate(45 24 24)"/>
+      <circle cx="24" cy="24" r="2.4" fill="#fff4cf"/>
+    </svg>
+    <h2 id="p-name"></h2>
+  </div>
+  <div class="ornament" aria-hidden="true"><span></span><i></i><span></span></div>
+  <div class="p-actions" id="p-actions">
+    <button id="p-save" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z"/></svg><span>Save place</span></button>
+    <button id="p-copy"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg><span>Copy place link</span></button>
+  </div>
+  <div class="tabs" role="tablist">
+    <button role="tab" id="tab-overview" aria-selected="true" aria-controls="view-overview">Overview</button>
+    <button role="tab" id="tab-history" aria-selected="false" aria-controls="view-history">History</button>
+    <button role="tab" id="tab-people" aria-selected="false" aria-controls="view-people">People</button>
+    <button role="tab" id="tab-sources" aria-selected="false" aria-controls="view-sources">Sources</button>
+    <button role="tab" id="tab-mentions" aria-selected="false" aria-controls="view-mentions">All mentions <span id="tab-count"></span></button>
+  </div>
+  <section id="view-overview" role="tabpanel" aria-labelledby="tab-overview">
+    <div class="p-eras" id="p-eras"></div>
+    <p class="p-conf" id="p-conf" hidden></p>
+    <p class="p-desc" id="p-desc"></p>
+    <p class="p-row" id="p-site"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M12 21s-6.5-6.1-6.5-11a6.5 6.5 0 0 1 13 0c0 4.9-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.3"/></svg><span></span></p>
+    <button class="p-row p-terr" id="p-terr" hidden><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M3 6.5l6-2.5 6 2.5 6-2.5v13.5l-6 2.5-6-2.5-6 2.5z"/><path d="M9 4v13.5M15 6.5V20"/></svg><span></span></button>
+    <h3 class="v-head"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"><path d="M12 6.5C10 5 7 4.5 3.5 5v13c3.5-.5 6.5 0 8.5 1.5 2-1.5 5-2 8.5-1.5V5C17 4.5 14 5 12 6.5zM12 6.5v13"/></svg>Verses<i></i></h3>
+    <ul class="p-verses" id="p-verses"></ul>
+    <button class="explore" id="p-explore"><span id="p-explore-label">Explore</span> <span aria-hidden="true">→</span></button>
+  </section>
+  <section id="view-history" role="tabpanel" aria-labelledby="tab-history" hidden><div class="x-body" id="x-history"></div></section>
+  <section id="view-people" role="tabpanel" aria-labelledby="tab-people" hidden><div class="x-body" id="x-people"></div></section>
+  <section id="view-sources" role="tabpanel" aria-labelledby="tab-sources" hidden><div class="x-body" id="x-sources"></div></section>
+  <section id="view-mentions" role="tabpanel" aria-labelledby="tab-mentions" hidden>
+    <p class="m-title" id="m-title"></p>
+    <p class="m-note" id="m-note"></p>
+    <div class="m-groups" id="m-groups" role="group" aria-label="Search terms"></div>
+    <div class="m-filter"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M16 16l4.5 4.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg><input id="m-q" type="search" placeholder="Filter these verses…" aria-label="Filter these verses"></div>
+    <div class="m-books" id="m-books" aria-label="Books"></div>
+    <p class="m-status" id="m-status" aria-live="polite"></p>
+    <div class="m-list" id="m-list"></div>
+    <button class="m-more" id="m-more" hidden></button>
+  </section>
+  <section id="view-journey" hidden>
+    <div class="p-eras" id="j-meta"></div>
+    <p class="j-note" id="j-note"></p>
+    <div class="j-ctrl"><button id="j-prev" aria-label="Previous stop">‹ Prev</button><button id="j-play">Replay route</button><button id="j-next" aria-label="Next stop">Next ›</button></div>
+    <ol class="j-steps" id="j-steps"></ol>
+  </section>
+  <p class="p-source">Scripture: King James Version (public domain) · references open in Hive Scribe</p>
+</aside>
+
+<div class="legend" id="legend" hidden></div>
+<div class="clusters" id="clusters" aria-label="Grouped places"></div>
+<div class="zoomctl" role="group" aria-label="Zoom">
+  <button id="zoom-in" aria-label="Zoom in" title="Zoom in">+</button>
+  <button id="zoom-out" aria-label="Zoom out" title="Zoom out">−</button>
+  <button id="zoom-reset" aria-label="Reset view" title="Reset view"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="12" cy="12" r="7.5"/><path d="M12 2.5v4M12 17.5v4M2.5 12h4M17.5 12h4"/><circle cx="12" cy="12" r="1.6" fill="currentColor"/></svg></button>
+</div>
+<aside id="reader" class="reader" hidden aria-hidden="true" role="dialog" aria-label="Hive Scribe reader">
+  <header class="r-head">
+    <button id="r-back" class="r-back"><span aria-hidden="true">←</span> Back to map</button>
+    <div class="r-title"><b id="r-ref">Hive Scribe</b><small>Hive Scribe · full chapter</small></div>
+    <a id="r-open" class="r-open" href="https://scribe.codex-hive.com/" target="_blank" rel="noopener">Open in Scribe <span aria-hidden="true">↗</span></a>
+  </header>
+  <div class="r-body">
+    <iframe id="r-frame" title="Hive Scribe: the chapter around this verse" allow="clipboard-write" referrerpolicy="strict-origin-when-cross-origin"></iframe>
+    <div class="r-msg" id="r-msg" hidden></div>
+  </div>
+</aside>
+<div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+<p class="help" id="help">Drag to rotate · Scroll or pinch to zoom · Tap a light to explore</p>
+
+<footer class="foot">
+  <span class="foot-c">© <span id="year">2026</span> Codex Hive Labs LLC</span>
+  <span class="foot-apps">Hive apps:
+    <a href="https://astra.codex-hive.com/" target="_blank" rel="noopener">Hive Astra</a> ·
+    <a href="https://babble.codex-hive.com/" target="_blank" rel="noopener">Hive-Babble</a> ·
+    <a href="https://scribe.codex-hive.com/" target="_blank" rel="noopener">Hive Scribe</a> ·
+    <a href="https://newz.codex-hive.com/" target="_blank" rel="noopener">Hive Buzz Newz</a> ·
+    <a href="https://academy.codex-hive.com/" target="_blank" rel="noopener">Hive Academy</a></span>
+  <span class="foot-credit">Earth imagery: <a href="https://science.nasa.gov/earth/earth-observatory/blue-marble-next-generation/" target="_blank" rel="noopener">NASA Blue Marble</a> · Places: <a href="https://www.openbible.info/geo/" target="_blank" rel="noopener">OpenBible.info</a> (CC BY 4.0) · <a href="NOTICE.txt" target="_blank">Credits &amp; licenses</a></span>
+</footer>
+
+<div id="loader" class="loader"><div class="ring"></div><p>Unrolling the atlas…</p></div>
+<noscript><p class="noscript">Scripture Atlas needs JavaScript and WebGL.</p></noscript>
+<script type="module" src="js/app.js"></script>
+</body>
+</html>

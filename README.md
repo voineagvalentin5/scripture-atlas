@@ -1,0 +1,138 @@
+# Scripture Atlas — v0.4
+
+An interactive 3D globe of the places of the Bible, by Codex Hive Labs.
+Spin the Earth, tap a glowing marker, and the camera flies there and opens a panel
+with the place's name, era, a short description and key verse references.
+
+Everything (Three.js, fonts, Earth imagery, data) is bundled in this folder, so it runs fully offline.
+
+## How to open it
+
+**Quickest:** open the single-file build, `../scripture-atlas-standalone/Scripture_Atlas.html`, straight from disk
+(double-click it). Everything is inlined, so it works offline from `file://` with no server. It uses the 4K globe
+imagery to stay about 7 MB; the folder version below picks 8K imagery on capable desktops.
+
+**Folder version:** the app uses JavaScript modules, so browsers won't run `index.html` straight from `file://`.
+Serve the folder with any small local web server:
+
+**Mac / Linux**
+```sh
+./start.sh            # or: python3 -m http.server 8080
+```
+**Windows**: double-click `start.bat` (uses Python if installed; otherwise Node's `npx serve`).
+Or in a terminal inside this folder: `py -m http.server 8080` or `npx serve -l 8080 .`
+
+Then open **http://localhost:8080** in a browser. To try it on a phone or a Quest on the same Wi-Fi,
+open `http://<this-computer's-IP>:8080`.
+
+**URLs keep the whole view.** The address bar follows what you see, so copying it (or Back / Forward, or pasting a
+link into an open atlas) brings back the same view:
+
+| URL hash | opens |
+|---|---|
+| `#place-babylon` | Babylon's panel (add `&tab=people`, `&era=prophets` or `&year=-600`) |
+| `#journey-paul2&step=3` | Paul's second journey at stop 3 |
+| `#era-kingdoms&cam=32.00,35.50,180` | an era (and its map) with the camera at lat, lng, distance |
+| `#year=-600&layer=babylonia` | a timeline year, optionally a different map layer |
+
+The older `#jerusalem` form still works. Other apps (e.g. Hive Scribe) can link to `…/#place-<id>`.
+
+## Using it
+- **Drag** to rotate, **scroll / pinch** to zoom. The globe auto-rotates when idle (never while a panel is open).
+- **Zoom buttons** (left on desktop, right on phones): `+`, `−` and reset view.
+- **Clusters**: when zoomed out, nearby places merge into numbered gold bubbles (labelled with the main place when
+  there is room). Tap a bubble to zoom in on that group.
+- **200 places**: the original 25 plus 175 from OpenBible.info's Bible Geocoding Data. Main places have gold pins.
+  Minor places get smaller pins, which shrink when you zoom out, and their names appear only when you zoom in.
+  **Places whose location is uncertain** (OpenBible confidence below 50%) have a pale pin with a dashed ring and an
+  italic name with “?”. Their panel says **Location uncertain** and gives the confidence.
+- **Click / tap a pin**: the camera flies there and the panel opens (a bottom sheet on phones).
+  - **Overview**: eras, a short description, the modern identification, location confidence, the territory it lay in
+    at the time, and 2–3 key KJV verses (1 where the place is named only once). Every reference opens in **Hive Scribe**.
+  - **History**: how often the place is named in each part of the Bible, its first and last mention, which power
+    held it on each period map (approximate) and the journeys that pass through it.
+  - **People**: biblical figures named in the same KJV verse as the place, with verse links and “All N →” to see
+    them in context. People who share a name (John, Mary, Herod…) are only told apart where noted.
+  - **Sources**: OpenBible.info confidence, the modern site and coordinates, and links to the place's OpenBible.info
+    page, its first mention in Hive Scribe and OpenStreetMap.
+  - **Verses open Hive Scribe inside the Atlas.** Tapping any verse reference (Overview, All mentions, People,
+    History, journey steps) or **Read full chapter** slides in a Scribe reader (a full-height sheet on phones) at that
+    verse in its chapter. **Back to map** (or Esc) closes it and you are exactly where you were: same place, tab,
+    journey step, era, map and camera. **Open in Scribe ↗** opens the same verse in a new tab;
+    Ctrl/⌘/Shift-click or middle-click on any verse does too.
+  - **Save place** keeps it in this browser (localStorage). The **menu** button (☰) lists saved places, with reset
+    view and credits. **Copy place link** copies a `#place-<id>` link.
+  - **All mentions (N)**: every KJV verse naming the place, grouped by book, with the name highlighted, a filter box,
+    book chips and paging. Other names for the place are listed as separate groups.
+- **Timeline** (bottom): drag from c. 2100 BC to AD 100. It filters places by era and switches the territory map
+  (Patriarchs → Egypt & Canaan → United Kingdom → Israel & Judah → Assyria → Babylon → Persia → Rome).
+  The era chips and the slider stay in sync, and “All eras” resets it. From c. 400 BC to the birth of Christ
+  (“Between the Testaments”), all places are shown.
+- **Journeys** (route button beside search), grouped by Testament, 13 routes and 141 stops:
+  Old Testament: Abraham, Jacob, Joseph into Egypt, the Exodus (one traditional reconstruction, drawn dashed), Elijah,
+  Jonah, the exile to Babylon, the return under Zerubbabel, Ezra and Nehemiah.
+  New Testament: Jesus's ministry, Paul's first, second and third journeys, Paul's voyage to Rome.
+  The route draws itself on the globe, numbered stops are clickable, and the panel lists every step with its KJV verse
+  and a Hive Scribe link. Stops whose location is uncertain or traditional carry an “uncertain” tag. Each journey sets the
+  era, timeline and map layer, and its date is labelled as common or traditional dating.
+  Use Prev / Next (or ← →) and “Replay route”. “Open <place> →” jumps to that place.
+- **Map layers** button: pick any period map, or turn rivers on and off. Boundaries are approximate
+  (dashed = hand-drawn estimate).
+- **Search** (press `/`): places, people or events. Deep links: `#place-jerusalem`, `#journey-exodus`.
+
+## Files
+```
+index.html               page shell, breadcrumb, timeline, panel, footer
+css/style.css            Codex Hive theme (Honey #F2A900 / Amber #C87600, Inter + Cormorant), responsive
+js/app.js                globe, markers, overlays, timeline, journeys, panel, mentions, search
+data/locations.json      200 places + 13 journeys (built by the tools below)
+data/mentions/<id>.json  per place: full KJV mention list + History / People / Sources data, loaded when needed
+data/geo.json            territory layers + rivers (modified from historical-basemaps; GPL-3.0, see LICENSE-geo.txt)
+assets/, vendor/         NASA imagery, brand marks, Three.js, fonts (all local; no network calls at runtime)
+tools/build_data.py      the original 25 places: key verses + concordance, checked against the KJV
+tools/places_v3.py       the 149 OpenBible places: our descriptions and key verse references
+tools/build_v3.py        merges OpenBible data (coordinates, confidence, disambiguated verses) + journeys; verifies every ref
+tools/check_data.py      checks every place is populated (description, eras, verses, mentions)
+tools/build_extras.py    History / People / Sources data, derived from the concordance + OpenBible ids
+tools/build_standalone.py  the single-file build (needs Node + esbuild: npm i esbuild, pass its node_modules dir)
+tools/standalone_test.py   opens the single file from file:// (offline) on desktop and phone
+tools/build_geo.py       builds geo.json (downloads sources into tools/sources/)
+tools/browser_test.py    Playwright test + screenshots: python3 tools/browser_test.py http://localhost:8080/
+NOTICE.txt, LICENSE-geo.txt   credits & licenses
+```
+
+## Rebuilding data
+```sh
+git clone --depth 1 https://github.com/openbibleinfo/Bible-Geocoding-Data tools/sources/obgeo   # CC BY 4.0, build-time only
+python3 tools/build_data.py [path/to/eng-kjv_vpl.txt]
+python3 tools/build_v3.py   [path/to/eng-kjv_vpl.txt]
+python3 tools/check_data.py
+python3 tools/build_extras.py
+python3 tools/build_standalone.py [path/to/node_modules]   # optional: refresh Scripture_Atlas.html
+```
+For the new places, “All mentions” uses OpenBible’s disambiguated verse list, so Bethel 1 is kept apart from Bethel 2,
+and the place Dan from the tribe. It is limited to verses where the KJV text actually names the place.
+Key verses must be in that list, or the build fails. Every journey step’s verse is checked for its keyword.
+
+## Notes & limitations
+- Coordinates and confidence come from OpenBible.info’s top identification. Many sites are debated, and the pin
+  shows one proposal. 24 places are marked uncertain (21 more are “probable”). Site lines follow the confidence:
+  “Identified with” only for high confidence, “Often identified with” for medium, “One proposed identification”
+  or “Traditional identification” for low.
+- Descriptions are short and drawn from the KJV text, plus the modern location.
+- Territory outlines are approximate; some are hand-drawn estimates (dashed).
+- Journeys connect the named stops with simple arcs. They are not real roads or sea lanes, and the Exodus route is one
+  traditional reconstruction.
+- Regions (Egypt, Moab, Asia…) are shown as a single pin at a representative point.
+- People are found by name matching in the same verse, so the list shows who is *named with* a place, not proof they
+  were there. Names that are also tribes or places (Israel, Judah, Benjamin, Ephraim…) are left out.
+- Saved places live in this browser only (localStorage), not in an account; clearing site data removes them.
+- Clusters are recomputed as the globe turns, so a bubble's count can change while rotating.
+- No analytics or trackers. The Atlas itself makes no network requests; the Scribe reader loads
+  scribe.codex-hive.com only when you open a verse (offline, it says so and offers a new tab). Not deployed anywhere.
+- Hive Scribe itself loads Google Analytics, so opening the reader brings Scribe's analytics into that frame. The
+  Atlas page loads no analytics or trackers of its own.
+- Scribe is a cross-origin frame, so the browser stops it from navigating the Atlas away without a click. Scribe can send
+  the Atlas to a place with `postMessage({type: 'hive-atlas:open', place: 'babylon'}, '*')` (or `journey: 'exodus'`);
+  the Atlas accepts it only from https://scribe.codex-hive.com. Scribe reads its `#book.chapter.verse` route only on
+  page load, so each verse reloads the frame.
