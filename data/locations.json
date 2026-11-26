@@ -9,12 +9,20 @@
    "label": "Exodus"
   },
   {
+   "id": "judges",
+   "label": "Judges"
+  },
+  {
    "id": "kingdoms",
    "label": "Kingdoms"
   },
   {
    "id": "prophets",
    "label": "Prophets"
+  },
+  {
+   "id": "between",
+   "label": "Between the Testaments"
   },
   {
    "id": "nt",
@@ -189,6 +197,11 @@
    "layer": null,
    "tier": 1,
    "kind": "place",
+   "conf": {
+    "score": null,
+    "level": "low",
+    "override": true
+   },
    "ver": "0.2"
   },
   {
@@ -199,7 +212,7 @@
    "eras": [
     "patriarchs"
    ],
-   "site": "Commonly identified with Tell el-Muqayyar, an ancient Sumerian city near the Euphrates in southern Iraq",
+   "site": "Commonly identified with Tell el-Muqayyar, an ancient Sumerian city near the Euphrates in southern Iraq; a northern location near Haran has also been proposed",
    "description": "Named in Genesis as the city Terah and Abram set out from: “they went forth with them from Ur of the Chaldees” (Genesis 11:31).",
    "verses": [
     "Genesis 11:31",
@@ -284,6 +297,7 @@
    "lng": 35.2386,
    "eras": [
     "patriarchs",
+    "judges",
     "kingdoms"
    ],
    "site": "Usually identified with Beitin, north of Jerusalem",
@@ -328,6 +342,7 @@
    "lng": 35.0998,
    "eras": [
     "patriarchs",
+    "judges",
     "kingdoms"
    ],
    "site": "Hebron, southern Judean hills",
@@ -402,7 +417,8 @@
    "layer": "exodus",
    "conf": {
     "score": 1000,
-    "level": "high"
+    "level": "medium",
+    "override": true
    },
    "ob": "a60f092",
    "tier": 1,
@@ -418,7 +434,7 @@
     "exodus"
    ],
    "site": "Traditional site (Jebel Musa); location debated",
-   "description": "The mountain where Moses received the Law. The traditional site is Jebel Musa in the southern Sinai Peninsula, though several other locations have been proposed.",
+   "description": "The mountain where Moses received the Law. The traditional site is Jebel Musa in the southern Sinai Peninsula, though several other locations have been proposed. Paul places “mount Sinai in Arabia” (Galatians 4:25), and Moses first came to Horeb while keeping Jethro’s flock in Midian (Exodus 3:1), so some place it in north-west Arabia instead.",
    "verses": [
     "Exodus 19:1",
     "Exodus 19:20",
@@ -459,6 +475,7 @@
    "lng": 35.444,
    "eras": [
     "exodus",
+    "judges",
     "nt"
    ],
    "site": "Tell es-Sultan, near modern Jericho",
@@ -502,6 +519,7 @@
    "lat": 31.7767,
    "lng": 35.2345,
    "eras": [
+    "judges",
     "kingdoms",
     "prophets",
     "nt"
@@ -511,7 +529,7 @@
    "verses": [
     "2 Samuel 5:7",
     "2 Chronicles 3:1",
-    "Luke 19:41"
+    "Luke 19:28"
    ],
    "quotes": [
     {
@@ -525,9 +543,9 @@
      "text": "Then Solomon began to build the house of the LORD at Jerusalem in mount Moriah, where the Lord appeared unto David his father, in the place that David had prepared in the threshingfloor of Ornan the Jebusite."
     },
     {
-     "ref": "Luke 19:41",
-     "snippet": "…he beheld the city, and wept over it…",
-     "text": "And when he was come near, he beheld the city, and wept over it,"
+     "ref": "Luke 19:28",
+     "snippet": "…he went before, ascending up to Jerusalem.",
+     "text": "And when he had thus spoken, he went before, ascending up to Jerusalem."
     }
    ],
    "mentions": 767,
@@ -547,6 +565,7 @@
    "lat": 31.7054,
    "lng": 35.2024,
    "eras": [
+    "judges",
     "kingdoms",
     "prophets",
     "nt"
@@ -637,6 +656,7 @@
    "lat": 32.629,
    "lng": 35.088,
    "eras": [
+    "judges",
     "prophets"
    ],
    "site": "Traditional site of Elijah’s contest: El-Muhraqa",
@@ -896,30 +916,30 @@
     "nt"
    ],
    "site": "Lake Kinneret, northern Israel",
-   "description": "The freshwater lake and surrounding region where Jesus called his first disciples and did much of his teaching.",
+   "description": "The freshwater lake, also called the sea of Tiberias and the lake of Gennesaret, beside which Jesus called his first disciples and where he stilled the storm. The region of Galilee is a separate entry.",
    "verses": [
-    "Isaiah 9:1",
     "Matthew 4:18",
-    "Mark 1:14"
+    "John 6:1",
+    "Mark 1:16"
    ],
    "quotes": [
-    {
-     "ref": "Isaiah 9:1",
-     "snippet": "…beyond Jordan, in Galilee of the nations.",
-     "text": "Nevertheless the dimness shall not be such as was in her vexation, when at the first he lightly afflicted the land of Zebulun and the land of Naphtali, and afterward did more grievously afflict her by the way of the sea, beyond Jordan, in Galilee of the nations."
-    },
     {
      "ref": "Matthew 4:18",
      "snippet": "…walking by the sea of Galilee, saw two brethren…",
      "text": "And Jesus, walking by the sea of Galilee, saw two brethren, Simon called Peter, and Andrew his brother, casting a net into the sea: for they were fishers."
     },
     {
-     "ref": "Mark 1:14",
-     "snippet": "…Jesus came into Galilee, preaching the gospel of the kingdom of God…",
-     "text": "Now after that John was put in prison, Jesus came into Galilee, preaching the gospel of the kingdom of God,"
+     "ref": "John 6:1",
+     "snippet": "After these things Jesus went over the sea of Galilee…",
+     "text": "After these things Jesus went over the sea of Galilee, which is the sea of Tiberias."
+    },
+    {
+     "ref": "Mark 1:16",
+     "snippet": "Now as he walked by the sea of Galilee…",
+     "text": "Now as he walked by the sea of Galilee, he saw Simon and Andrew his brother casting a net into the sea: for they were fishers."
     }
    ],
-   "mentions": 75,
+   "mentions": 5,
    "layer": "rome",
    "conf": {
     "score": 1000,
@@ -927,7 +947,7 @@
    },
    "ob": "a562fcc",
    "tier": 1,
-   "kind": "place",
+   "kind": "water",
    "ver": "0.2"
   },
   {
@@ -1070,19 +1090,13 @@
    "site": "Island in the Dodecanese, Greece",
    "description": "A small Aegean island where John received the visions recorded in Revelation.",
    "verses": [
-    "Revelation 1:9",
-    "Revelation 1:11"
+    "Revelation 1:9"
    ],
    "quotes": [
     {
      "ref": "Revelation 1:9",
      "snippet": "…was in the isle that is called Patmos…",
      "text": "I John, who also am your brother, and companion in tribulation, and in the kingdom and patience of Jesus Christ, was in the isle that is called Patmos, for the word of God, and for the testimony of Jesus Christ."
-    },
-    {
-     "ref": "Revelation 1:11",
-     "snippet": "…write in a book, and send it unto the seven churches which are in Asia…",
-     "text": "Saying, I am Alpha and Omega, the first and the last: and, What thou seest, write in a book, and send it unto the seven churches which are in Asia; unto Ephesus, and unto Smyrna, and unto Pergamos, and unto Thyatira, and unto Sardis, and unto Philadelphia, and unto Laodicea."
     }
    ],
    "mentions": 1,
@@ -1233,6 +1247,7 @@
    "eras": [
     "patriarchs",
     "exodus",
+    "judges",
     "prophets",
     "nt"
    ],
@@ -1278,6 +1293,7 @@
    "lng": 35.5583,
    "eras": [
     "exodus",
+    "judges",
     "kingdoms",
     "nt"
    ],
@@ -1323,10 +1339,11 @@
    "lng": 35.7014,
    "eras": [
     "exodus",
+    "judges",
     "kingdoms",
     "prophets"
    ],
-   "site": "Identified with Moab 1",
+   "site": "The plateau east of the Dead Sea (modern Jordan)",
    "description": "The plateau east of the Dead Sea, in modern Jordan. Ruth came from Moab, and Moses died there after viewing the promised land.",
    "verses": [
     "Ruth 1:4",
@@ -1364,9 +1381,10 @@
   {
    "id": "ammon",
    "name": "Ammon",
-   "lat": 31.9547,
-   "lng": 35.9343,
+   "lat": 31.8,
+   "lng": 36.15,
    "eras": [
+    "judges",
     "kingdoms",
     "prophets"
    ],
@@ -1408,11 +1426,12 @@
   {
    "id": "edom",
    "name": "Edom",
-   "lat": 30.7458,
-   "lng": 35.6039,
+   "lat": 30.55,
+   "lng": 35.55,
    "eras": [
     "patriarchs",
     "exodus",
+    "judges",
     "kingdoms",
     "prophets"
    ],
@@ -1498,15 +1517,16 @@
   {
    "id": "gilead",
    "name": "Gilead",
-   "lat": 32.187,
-   "lng": 35.6921,
+   "lat": 32.3,
+   "lng": 35.8,
    "eras": [
     "patriarchs",
     "exodus",
+    "judges",
     "kingdoms",
     "prophets"
    ],
-   "site": "Identified with Gilead 1",
+   "site": "The hill country east of the Jordan (north-western Jordan)",
    "description": "The hill country east of the Jordan, in north-western Jordan, known for its balm. Jacob fled toward mount Gilead from Laban, and Elijah the Tishbite was “of the inhabitants of Gilead.”",
    "verses": [
     "Genesis 31:21",
@@ -1548,7 +1568,8 @@
    "lng": 35.3333,
    "eras": [
     "patriarchs",
-    "exodus"
+    "exodus",
+    "judges"
    ],
    "site": "Identified with Canaan",
    "description": "The land between the Jordan and the Mediterranean that God promised to Abram and his seed, later the land of Israel.",
@@ -1591,6 +1612,7 @@
    "lat": 33.54,
    "lng": 35.5836,
    "eras": [
+    "judges",
     "kingdoms",
     "prophets"
    ],
@@ -1636,6 +1658,7 @@
    "lng": 35.0122,
    "eras": [
     "exodus",
+    "judges",
     "kingdoms"
    ],
    "site": "Identified with Midian",
@@ -1676,12 +1699,12 @@
   {
    "id": "judea",
    "name": "Judaea",
-   "lat": 31.7767,
-   "lng": 35.2342,
+   "lat": 31.55,
+   "lng": 35.05,
    "eras": [
     "nt"
    ],
-   "site": "Identified with Judea 1",
+   "site": "The region around Jerusalem (Roman Judaea)",
    "description": "The southern region around Jerusalem in Roman times, named after Judah. Jesus was born “in Bethlehem of Judaea,” and John the Baptist preached in its wilderness.",
    "verses": [
     "Matthew 2:1",
@@ -1723,6 +1746,7 @@
    "lng": 35.9347,
    "eras": [
     "exodus",
+    "judges",
     "kingdoms"
    ],
    "site": "Identified with Bashan",
@@ -1763,12 +1787,12 @@
   {
    "id": "persia",
    "name": "Persia",
-   "lat": 34.8065,
-   "lng": 48.5162,
+   "lat": 29.935,
+   "lng": 52.891,
    "eras": [
     "prophets"
    ],
-   "site": "Identified with Persia",
+   "site": "Persis (modern Fars), south-western Iran; the pin marks Persepolis",
    "description": "The Persian Empire, whose homeland lay in south-western Iran. Cyrus king of Persia proclaimed the return of the exiles to build the house of the LORD in Jerusalem.",
    "verses": [
     "Ezra 1:1",
@@ -1849,8 +1873,8 @@
   {
    "id": "philistia",
    "name": "Philistia",
-   "lat": 31.6639,
-   "lng": 34.5458,
+   "lat": 31.55,
+   "lng": 34.62,
    "eras": [
     "kingdoms",
     "prophets"
@@ -1893,8 +1917,8 @@
   {
    "id": "euphrates",
    "name": "Euphrates River",
-   "lat": 31.0043,
-   "lng": 47.442,
+   "lat": 34.45,
+   "lng": 40.92,
    "eras": [
     "patriarchs",
     "kingdoms",
@@ -1988,7 +2012,7 @@
     "kingdoms",
     "prophets"
    ],
-   "site": "Identified with Cush 1",
+   "site": "The Nile lands south of Egypt (ancient Nubia, modern Sudan)",
    "description": "The land south of Egypt along the Nile (ancient Nubia, in modern Sudan), called Ethiopia in the KJV.",
    "verses": [
     "Psalms 68:31",
@@ -2033,7 +2057,7 @@
     "prophets"
    ],
    "site": "Identified with Sheba",
-   "description": "A kingdom in south-western Arabia (modern Yemen) known for gold and spices; its queen came to prove Solomon with hard questions.",
+   "description": "A kingdom usually placed in south-western Arabia (modern Yemen), known for gold and spices; its queen came to prove Solomon with hard questions.",
    "verses": [
     "1 Kings 10:1",
     "Psalms 72:10",
@@ -2070,8 +2094,8 @@
   {
    "id": "elam",
    "name": "Elam",
-   "lat": 32.1892,
-   "lng": 48.2578,
+   "lat": 31.9,
+   "lng": 48.7,
    "eras": [
     "patriarchs",
     "prophets"
@@ -2108,6 +2132,96 @@
    },
    "ob": "a7e3a59",
    "tier": 2,
+   "kind": "region",
+   "ver": "0.3"
+  },
+  {
+   "id": "succoth-jordan",
+   "name": "Succoth (Gad)",
+   "lat": 32.1966,
+   "lng": 35.6212,
+   "eras": [
+    "patriarchs",
+    "exodus",
+    "judges",
+    "kingdoms"
+   ],
+   "site": "Often identified with Tell Deir Alla",
+   "description": "Town east of the Jordan where Jacob “built him an house, and made booths for his cattle” (Genesis 33:17), later given to Gad (Joshua 13:27); Gideon punished its elders (Judges 8:16). Often identified with Tell Deir Alla.",
+   "verses": [
+    "Genesis 33:17",
+    "Joshua 13:27",
+    "Judges 8:16"
+   ],
+   "quotes": [
+    {
+     "ref": "Genesis 33:17",
+     "snippet": "And Jacob journeyed to Succoth, and built him an house…",
+     "text": "And Jacob journeyed to Succoth, and built him an house, and made booths for his cattle: therefore the name of the place is called Succoth."
+    },
+    {
+     "ref": "Joshua 13:27",
+     "snippet": "…and Beth-nimrah, and Succoth, and Zaphon…",
+     "text": "And in the valley, Beth-aram, and Beth-nimrah, and Succoth, and Zaphon, the rest of the kingdom of Sihon king of Heshbon, Jordan and his border, even unto the edge of the sea of Chinnereth on the other side Jordan eastward."
+    },
+    {
+     "ref": "Judges 8:16",
+     "snippet": "…and with them he taught the men of Succoth.",
+     "text": "And he took the elders of the city, and thorns of the wilderness and briers, and with them he taught the men of Succoth."
+    }
+   ],
+   "mentions": 10,
+   "layer": "united",
+   "conf": {
+    "score": 600,
+    "level": "medium"
+   },
+   "ob": "a0905b5",
+   "tier": 2,
+   "kind": "place",
+   "ver": "0.3"
+  },
+  {
+   "id": "galilee-region",
+   "name": "Galilee",
+   "lat": 32.76,
+   "lng": 35.527,
+   "eras": [
+    "prophets",
+    "nt"
+   ],
+   "site": "The northern region of the land, west and north-west of the sea of Galilee (northern Israel)",
+   "description": "The northern region west of the sea of Galilee, “Galilee of the nations” (Isaiah 9:1), where Jesus grew up at Nazareth and “went about all Galilee, teaching in their synagogues” (Matthew 4:23).",
+   "verses": [
+    "Isaiah 9:1",
+    "Mark 1:14",
+    "Matthew 4:23"
+   ],
+   "quotes": [
+    {
+     "ref": "Isaiah 9:1",
+     "snippet": "…beyond Jordan, in Galilee of the nations.",
+     "text": "Nevertheless the dimness shall not be such as was in her vexation, when at the first he lightly afflicted the land of Zebulun and the land of Naphtali, and afterward did more grievously afflict her by the way of the sea, beyond Jordan, in Galilee of the nations."
+    },
+    {
+     "ref": "Mark 1:14",
+     "snippet": "…Jesus came into Galilee, preaching the gospel of the kingdom of God…",
+     "text": "Now after that John was put in prison, Jesus came into Galilee, preaching the gospel of the kingdom of God,"
+    },
+    {
+     "ref": "Matthew 4:23",
+     "snippet": "And Jesus went about all Galilee, teaching in their synagogues…",
+     "text": "And Jesus went about all Galilee, teaching in their synagogues, and preaching the gospel of the kingdom, and healing all manner of sickness and all manner of disease among the people."
+    }
+   ],
+   "mentions": 69,
+   "layer": "rome",
+   "conf": {
+    "score": 1000,
+    "level": "high"
+   },
+   "ob": "a9cf1e8",
+   "tier": 1,
    "kind": "region",
    "ver": "0.3"
   },
@@ -2293,7 +2407,7 @@
     "nt"
    ],
    "site": "Identified with Galatia",
-   "description": "Roman province in central Turkey. Paul’s letter to the Galatians was written “unto the churches of Galatia.”",
+   "description": "Roman province in central Turkey that reached south to Iconium and Lystra, towns of Acts 14 (the pin marks the old Galatian heartland near Ankara). Paul’s letter was written “unto the churches of Galatia”; whether these were the northern or the southern churches is debated.",
    "verses": [
     "Acts 16:6",
     "Galatians 1:2",
@@ -2373,10 +2487,11 @@
   {
    "id": "mesopotamia",
    "name": "Mesopotamia",
-   "lat": 36.8644,
-   "lng": 39.0328,
+   "lat": 33.5,
+   "lng": 43.5,
    "eras": [
     "patriarchs",
+    "judges",
     "kingdoms",
     "nt"
    ],
@@ -2423,6 +2538,7 @@
    "eras": [
     "patriarchs",
     "exodus",
+    "judges",
     "prophets"
    ],
    "site": "Usually placed in the region around Jebel esh Shera",
@@ -2550,8 +2666,8 @@
   {
    "id": "tigris",
    "name": "Tigris (Hiddekel)",
-   "lat": 31.0043,
-   "lng": 47.4421,
+   "lat": 34.2,
+   "lng": 43.87,
    "eras": [
     "patriarchs",
     "prophets"
@@ -2635,11 +2751,12 @@
    "lng": 33.0,
    "eras": [
     "exodus",
+    "judges",
     "kingdoms",
     "nt"
    ],
    "site": "One traditional identification: the Gulf of Suez; the crossing point is unknown",
-   "description": "The sea Israel crossed on dry ground when the waters were divided (Exodus 14–15). The crossing point is unknown; the pin marks the Gulf of Suez, one traditional identification.",
+   "description": "The sea Israel crossed on dry ground when the waters were divided (Exodus 14–15). The crossing point is unknown; the pin marks the Gulf of Suez, one traditional identification. The Hebrew is yam suph. Scripture also uses the same name for the Gulf of Aqaba (1 Kings 9:26, Ezion-geber “on the shore of the Red sea”), and a crossing there has also been proposed.",
    "verses": [
     "Exodus 15:4",
     "Exodus 13:18",
@@ -2725,10 +2842,11 @@
    "lng": 35.3719,
    "eras": [
     "patriarchs",
+    "judges",
     "prophets",
     "nt"
    ],
-   "site": "Identified with Sandikli archaeological site in Sidon",
+   "site": "Saida, Lebanon",
    "description": "Ancient Phoenician port north of Tyre (modern Saida, Lebanon), spelled Zidon in the Old Testament. Jesus went into “the coasts of Tyre and Sidon.”",
    "verses": [
     "Genesis 10:19",
@@ -2774,7 +2892,7 @@
     "nt"
    ],
    "site": "Placed by some in the Valley of Siddim",
-   "description": "City of the plain where Lot settled, overthrown when “the LORD rained upon Sodom and upon Gomorrah brimstone and fire” (Genesis 19:24). Usually placed near the southern Dead Sea; its site is unknown.",
+   "description": "City of the plain where Lot settled, overthrown when “the LORD rained upon Sodom and upon Gomorrah brimstone and fire” (Genesis 19:24). Usually placed near the southern Dead Sea; some place it north of the Dead Sea instead, from “all the plain of Jordan” (Genesis 13:10–12). Its site is unknown.",
    "verses": [
     "Genesis 13:12",
     "Genesis 19:24",
@@ -2859,6 +2977,7 @@
    "lat": 31.8231,
    "lng": 35.2307,
    "eras": [
+    "judges",
     "kingdoms"
    ],
    "site": "Often identified with Tel el Ful",
@@ -2904,6 +3023,7 @@
    "eras": [
     "patriarchs",
     "exodus",
+    "judges",
     "kingdoms"
    ],
    "site": "Identified with Tell Balatah",
@@ -2948,10 +3068,11 @@
    "lng": 35.8091,
    "eras": [
     "exodus",
+    "judges",
     "kingdoms"
    ],
    "site": "One proposed identification: Tell Hesban",
-   "description": "City of Sihon king of the Amorites east of the Jordan, taken by Israel (Numbers 21). Often identified with Tell Hesban in Jordan.",
+   "description": "City of Sihon king of the Amorites east of the Jordan, taken by Israel (Numbers 21). One proposed site is Tell Hesban in Jordan.",
    "verses": [
     "Numbers 21:26",
     "Deuteronomy 2:24",
@@ -2992,6 +3113,7 @@
    "lng": 35.2895,
    "eras": [
     "exodus",
+    "judges",
     "kingdoms"
    ],
    "site": "Identified with Khirbet Seilun",
@@ -3036,6 +3158,7 @@
    "lng": 35.1834,
    "eras": [
     "exodus",
+    "judges",
     "kingdoms"
    ],
    "site": "Identified with El Jib",
@@ -3123,6 +3246,7 @@
    "lng": 35.46,
    "eras": [
     "exodus",
+    "judges",
     "kingdoms"
    ],
    "site": "Often identified with Khirbet el Mefjir",
@@ -3166,11 +3290,12 @@
    "lat": 31.8851,
    "lng": 35.2164,
    "eras": [
+    "judges",
     "kingdoms",
     "prophets"
    ],
    "site": "Often identified with Tell en Nasbeh",
-   "description": "Town of Benjamin where Samuel gathered Israel to pray and where Saul was chosen by lot; later the seat of Gedaliah after Jerusalem fell. Identified with Tell en-Nasbeh.",
+   "description": "Town of Benjamin where Samuel gathered Israel to pray and where Saul was chosen by lot; later the seat of Gedaliah after Jerusalem fell. Often identified with Tell en-Nasbeh (Nebi Samwil is another candidate).",
    "verses": [
     "1 Samuel 7:6",
     "1 Samuel 10:17",
@@ -3211,7 +3336,8 @@
    "lng": 35.2611,
    "eras": [
     "patriarchs",
-    "exodus"
+    "exodus",
+    "judges"
    ],
    "site": "Often identified with Et Tell",
    "description": "Canaanite city east of Bethel. Israel was defeated there after Achan’s sin and then took it (Joshua 7–8).",
@@ -3297,6 +3423,7 @@
    "lat": 33.249,
    "lng": 35.652,
    "eras": [
+    "judges",
     "kingdoms"
    ],
    "site": "Identified with Tel Dan",
@@ -3340,10 +3467,11 @@
    "lat": 30.6483,
    "lng": 34.4222,
    "eras": [
-    "exodus"
+    "exodus",
+    "judges"
    ],
-   "site": "Identified with Ain el Qudeirat",
-   "description": "Oasis in the northern Sinai where Israel camped and from which the spies were sent to search the land. Often identified with Ain el-Qudeirat.",
+   "site": "Often identified with Ain el-Qudeirat (Ain Qadeis nearby is another candidate)",
+   "description": "Oasis in the northern Sinai where Israel camped and from which the spies were sent to search the land. Often identified with Ain el-Qudeirat (Ain Qadeis nearby is another candidate).",
    "verses": [
     "Numbers 32:8",
     "Deuteronomy 1:19",
@@ -3370,7 +3498,8 @@
    "layer": "exodus",
    "conf": {
     "score": 864,
-    "level": "high"
+    "level": "medium",
+    "override": true
    },
    "ob": "ac2cef0",
    "tier": 2,
@@ -3428,6 +3557,7 @@
    "lng": 34.8492,
    "eras": [
     "exodus",
+    "judges",
     "kingdoms",
     "prophets"
    ],
@@ -3472,6 +3602,7 @@
    "lat": 31.504,
    "lng": 34.4644,
    "eras": [
+    "judges",
     "kingdoms",
     "prophets",
     "nt"
@@ -3561,6 +3692,7 @@
    "lat": 31.7572,
    "lng": 34.6578,
    "eras": [
+    "judges",
     "kingdoms",
     "prophets"
    ],
@@ -3649,6 +3781,7 @@
    "lng": 34.8519,
    "eras": [
     "exodus",
+    "judges",
     "kingdoms",
     "prophets"
    ],
@@ -3694,10 +3827,11 @@
    "lng": 35.1038,
    "eras": [
     "exodus",
+    "judges",
     "kingdoms"
    ],
    "site": "Identified with Deir el Azar",
-   "description": "Town west of Jerusalem where the ark stayed twenty years, until David brought it up.",
+   "description": "Town west of Jerusalem where the ark abode a long time (“it was twenty years,” 1 Samuel 7:2) and from which David later brought it up (1 Chronicles 13:5–6).",
    "verses": [
     "1 Samuel 7:1",
     "1 Samuel 7:2",
@@ -3737,6 +3871,7 @@
    "lat": 32.4024,
    "lng": 35.6823,
    "eras": [
+    "judges",
     "kingdoms"
    ],
    "site": "Often identified with Tell el Maqlub",
@@ -3824,6 +3959,7 @@
    "lat": 31.7506,
    "lng": 34.9747,
    "eras": [
+    "judges",
     "kingdoms"
    ],
    "site": "Identified with Tel Bet Shemesh",
@@ -3868,6 +4004,7 @@
    "lng": 35.2316,
    "eras": [
     "exodus",
+    "judges",
     "kingdoms",
     "prophets",
     "nt"
@@ -3914,6 +4051,7 @@
    "lng": 35.0036,
    "eras": [
     "exodus",
+    "judges",
     "kingdoms"
    ],
    "site": "Identified with Khirbet Qila",
@@ -4046,6 +4184,7 @@
    "lng": 34.9192,
    "eras": [
     "exodus",
+    "judges",
     "kingdoms"
    ],
    "site": "Identified with Tel Gezer",
@@ -4178,6 +4317,7 @@
    "lng": 35.6867,
    "eras": [
     "patriarchs",
+    "judges",
     "kingdoms"
    ],
    "site": "Often identified with Tell edh Dhahab el Gharbi",
@@ -4221,6 +4361,7 @@
    "lat": 31.3912,
    "lng": 34.6816,
    "eras": [
+    "judges",
     "kingdoms"
    ],
    "site": "Often identified with Tell esh Sharia",
@@ -4264,6 +4405,7 @@
    "lat": 32.5853,
    "lng": 35.1844,
    "eras": [
+    "judges",
     "kingdoms"
    ],
    "site": "Identified with Tel Megiddo",
@@ -4307,6 +4449,7 @@
    "lat": 31.6639,
    "lng": 34.5458,
    "eras": [
+    "judges",
     "kingdoms",
     "prophets"
    ],
@@ -4351,6 +4494,7 @@
    "lat": 31.774,
    "lng": 34.9853,
    "eras": [
+    "judges",
     "kingdoms"
    ],
    "site": "Identified with Tel Tzora",
@@ -4483,6 +4627,7 @@
    "lng": 35.5692,
    "eras": [
     "exodus",
+    "judges",
     "kingdoms"
    ],
    "site": "Identified with Tel Hazor",
@@ -4700,6 +4845,7 @@
    "lng": 35.0017,
    "eras": [
     "patriarchs",
+    "judges",
     "kingdoms"
    ],
    "site": "Often identified with Khirbet esh Sheikh Madhkur",
@@ -4744,6 +4890,7 @@
    "lng": 35.3343,
    "eras": [
     "exodus",
+    "judges",
     "kingdoms"
    ],
    "site": "Identified with Sulam",
@@ -4787,6 +4934,7 @@
    "lat": 32.6863,
    "lng": 35.3929,
    "eras": [
+    "judges",
     "kingdoms"
    ],
    "site": "Identified with Jebel et Tur",
@@ -4917,6 +5065,7 @@
    "lng": 35.5031,
    "eras": [
     "exodus",
+    "judges",
     "kingdoms"
    ],
    "site": "Identified with Tel Bet Shean",
@@ -5163,7 +5312,7 @@
    },
    "ob": "a51df0e",
    "tier": 2,
-   "kind": "region",
+   "kind": "place",
    "ver": "0.3"
   },
   {
@@ -5173,6 +5322,7 @@
    "lng": 35.85,
    "eras": [
     "exodus",
+    "judges",
     "kingdoms"
    ],
    "site": "Identified with Mount Hermon",
@@ -5261,6 +5411,7 @@
    "lng": 35.6921,
    "eras": [
     "patriarchs",
+    "judges",
     "kingdoms"
    ],
    "site": "Often identified with Tell edh Dhahab esh Sherqiyeh",
@@ -5305,7 +5456,8 @@
    "lng": 35.5431,
    "eras": [
     "patriarchs",
-    "exodus"
+    "exodus",
+    "judges"
    ],
    "site": "Identified with Zarqa River",
    "description": "Eastern tributary of the Jordan (the Zarqa River in Jordan); Jacob sent his family over the ford Jabbok on the night he wrestled.",
@@ -5348,7 +5500,8 @@
    "lat": 32.234,
    "lng": 35.2733,
    "eras": [
-    "exodus"
+    "exodus",
+    "judges"
    ],
    "site": "Identified with Mount Ebal",
    "description": "Mountain north of Shechem where Joshua built an altar and the curses of the law were to be pronounced.",
@@ -5392,6 +5545,7 @@
    "lng": 35.2728,
    "eras": [
     "exodus",
+    "judges",
     "kingdoms"
    ],
    "site": "Identified with Mount Gerizim",
@@ -5650,7 +5804,7 @@
     "exodus"
    ],
    "site": "One proposed identification: Tell el Maskhuta",
-   "description": "Israel’s first camp after leaving Rameses (Exodus 12:37), often identified with Tell el-Maskhuta in the Wadi Tumilat.",
+   "description": "Israel’s first camp after leaving Rameses (Exodus 12:37), one proposed site is Tell el-Maskhuta in the Wadi Tumilat.",
    "verses": [
     "Exodus 12:37",
     "Exodus 13:20",
@@ -5687,13 +5841,13 @@
   {
    "id": "etham",
    "name": "Etham",
-   "lat": 30.5475,
-   "lng": 31.9636,
+   "lat": 30.58,
+   "lng": 32.28,
    "eras": [
     "exodus"
    ],
-   "site": "Possibly the same place as Pithom",
-   "description": "Camp “in the edge of the wilderness” on the Exodus route (Exodus 13:20). Its location is unknown.",
+   "site": "Location unknown; “in the edge of the wilderness” (Exodus 13:20)",
+   "description": "Camp “in the edge of the wilderness” on the Exodus route (Exodus 13:20). Its location is unknown; the pin is illustrative only.",
    "verses": [
     "Exodus 13:20",
     "Numbers 33:6",
@@ -5730,13 +5884,13 @@
   {
    "id": "pi-hahiroth",
    "name": "Pi-hahiroth",
-   "lat": 30.8606,
-   "lng": 32.1714,
+   "lat": 30.05,
+   "lng": 32.5,
    "eras": [
     "exodus"
    ],
-   "site": "Placed by some within 1 km of Baal-zephon",
-   "description": "Where Israel encamped “between Migdol and the sea” before crossing (Exodus 14:2). Its location is unknown.",
+   "site": "Location unknown; “between Migdol and the sea, over against Baal-zephon” (Exodus 14:2)",
+   "description": "Where Israel encamped “between Migdol and the sea” before crossing (Exodus 14:2). Its location is unknown; the pin is illustrative only.",
    "verses": [
     "Exodus 14:2",
     "Exodus 14:9",
@@ -5767,7 +5921,7 @@
    },
    "ob": "ababfd2",
    "tier": 2,
-   "kind": "mountain",
+   "kind": "place",
    "ver": "0.3"
   },
   {
@@ -6408,7 +6562,7 @@
    "eras": [
     "nt"
    ],
-   "site": "Identified with Gethsemane",
+   "site": "Traditional site at the foot of the Mount of Olives, across the Kidron; the exact spot is not known",
    "description": "Garden at the foot of the Mount of Olives where Jesus prayed and was arrested.",
    "verses": [
     "Matthew 26:36",
@@ -6430,7 +6584,8 @@
    "layer": "rome",
    "conf": {
     "score": 1000,
-    "level": "high"
+    "level": "medium",
+    "override": true
    },
    "ob": "a42418f",
    "tier": 2,
@@ -6446,7 +6601,7 @@
     "nt"
    ],
    "site": "Traditional identification: the Church of the Holy Sepulchre, Jerusalem (other sites have been proposed)",
-   "description": "“The place of a skull” outside Jerusalem where Jesus was crucified. The traditional site is the Church of the Holy Sepulchre.",
+   "description": "“The place of a skull” where Jesus was crucified: “nigh to the city” (John 19:20), “without the gate” (Hebrews 13:12), with a garden and “a new sepulchre” nearby (John 19:41). The traditional site is the Church of the Holy Sepulchre; the Garden Tomb area is another proposal.",
    "verses": [
     "Matthew 27:33",
     "John 19:17",
@@ -6477,7 +6632,7 @@
    },
    "ob": "a631d35",
    "tier": 2,
-   "kind": "mountain",
+   "kind": "place",
    "ver": "0.3"
   },
   {
@@ -7007,7 +7162,7 @@
    "eras": [
     "nt"
    ],
-   "site": "Identified with Malta",
+   "site": "Usually identified with Malta; Scripture names only “Melita,” and other islands have been proposed",
    "description": "The island where Paul’s ship was wrecked on the way to Rome; there he shook off a viper into the fire (Acts 28).",
    "verses": [
     "Acts 28:1"
@@ -7241,8 +7396,8 @@
    "eras": [
     "nt"
    ],
-   "site": "Identified with Tel Lystra",
-   "description": "Town where Paul healed a lame man, the people called Barnabas and Paul gods, and Paul was later stoned; home of Timothy.",
+   "site": "Zoldera mound near Hatunsaray, Konya",
+   "description": "Town where Paul healed a lame man, the people called Barnabas and Paul gods, and Paul was later stoned; on his next journey Paul found the disciple Timotheus there (Acts 16:1–2).",
    "verses": [
     "Acts 14:6",
     "Acts 14:8",
@@ -7284,7 +7439,7 @@
    "eras": [
     "nt"
    ],
-   "site": "Identified with Kerti Hüyük",
+   "site": "Probably near Kerti Hüyük or Ekinözü, south-east of Konya",
    "description": "Town in Lycaonia, the furthest point of Paul’s first journey, where many were taught.",
    "verses": [
     "Acts 14:20",
@@ -7312,7 +7467,8 @@
    "layer": "rome",
    "conf": {
     "score": 860,
-    "level": "high"
+    "level": "medium",
+    "override": true
    },
    "ob": "aa401a9",
    "tier": 2,
@@ -7605,6 +7761,7 @@
    "lng": 35.3197,
    "eras": [
     "exodus",
+    "judges",
     "kingdoms"
    ],
    "site": "Often identified with Tel Gat Hefer",
@@ -7885,7 +8042,7 @@
    "eras": [
     "nt"
    ],
-   "site": "Located ancient theater at Mitylene",
+   "site": "Mytilene, on the island of Lesbos, Greece",
    "description": "Chief town of the island of Lesbos, where Paul’s ship came on the way to Miletus (Acts 20:14).",
    "verses": [
     "Acts 20:14"
@@ -8393,7 +8550,8 @@
      "text": "And Terah took Abram his son, and Lot the son of Haran his son’s son, and Sarai his daughter in law, his son Abram’s wife; and they went forth with them from Ur of the Chaldees, to go into the land of Canaan; and they came unto Haran, and dwelt there.",
      "lat": 30.9625,
      "lng": 46.1031,
-     "unc": false
+     "unc": false,
+     "certainty": "secure"
     },
     {
      "place": "haran",
@@ -8403,17 +8561,19 @@
      "text": "So Abram departed, as the LORD had spoken unto him; and Lot went with him: and Abram was seventy and five years old when he departed out of Haran.",
      "lat": 36.8667,
      "lng": 39.0317,
-     "unc": false
+     "unc": false,
+     "certainty": "secure"
     },
     {
      "place": "shechem",
      "name": "Shechem",
      "title": "Shechem (Sichem): first altar in Canaan",
-     "ref": "Genesis 12:6",
-     "text": "And Abram passed through the land unto the place of Sichem, unto the plain of Moreh. And the Canaanite was then in the land.",
+     "ref": "Genesis 12:7",
+     "text": "And the LORD appeared unto Abram, and said, Unto thy seed will I give this land: and there builded he an altar unto the LORD, who appeared unto him.",
      "lat": 32.2136,
      "lng": 35.2819,
-     "unc": false
+     "unc": false,
+     "certainty": "secure"
     },
     {
      "place": "bethel",
@@ -8423,7 +8583,8 @@
      "text": "And he removed from thence unto a mountain on the east of Beth-el, and pitched his tent, having Beth-el on the west, and Hai on the east: and there he builded an altar unto the LORD, and called upon the name of the LORD.",
      "lat": 31.9285,
      "lng": 35.2386,
-     "unc": false
+     "unc": false,
+     "certainty": "probable"
     },
     {
      "place": "egypt",
@@ -8433,7 +8594,8 @@
      "text": "And there was a famine in the land: and Abram went down into Egypt to sojourn there; for the famine was grievous in the land.",
      "lat": 30.1294,
      "lng": 31.3075,
-     "unc": false
+     "unc": false,
+     "certainty": "secure"
     },
     {
      "place": "bethel",
@@ -8443,7 +8605,8 @@
      "text": "And he went on his journeys from the south even to Beth-el, unto the place where his tent had been at the beginning, between Beth-el and Hai;",
      "lat": 31.9285,
      "lng": 35.2386,
-     "unc": false
+     "unc": false,
+     "certainty": "probable"
     },
     {
      "place": "hebron",
@@ -8453,7 +8616,8 @@
      "text": "Then Abram removed his tent, and came and dwelt in the plain of Mamre, which is in Hebron, and built there an altar unto the LORD.",
      "lat": 31.5326,
      "lng": 35.0998,
-     "unc": false
+     "unc": false,
+     "certainty": "secure"
     }
    ]
   },
@@ -8464,8 +8628,8 @@
    "year": -1446,
    "era": "exodus",
    "layer": "exodus",
-   "date": "c. 1446 or c. 1260 BC, dating debated",
-   "note": "One traditional reconstruction (the “southern route” via Jebel Musa). The actual route and most stopping places are uncertain and debated.",
+   "date": "c. 1446 BC (from 1 Kings 6:1’s 480 years) or c. 1260 BC (a later scholarly dating)",
+   "note": "One traditional reconstruction (the “southern route” via Jebel Musa). The actual route and most stopping places are uncertain and debated; the 38 years of wandering (Numbers 33:19–36) are not drawn.",
    "stops": [
     {
      "place": "rameses",
@@ -8475,17 +8639,19 @@
      "text": "And the children of Israel journeyed from Rameses to Succoth, about six hundred thousand on foot that were men, beside children.",
      "lat": 30.7994,
      "lng": 31.8342,
-     "unc": false
+     "unc": false,
+     "certainty": "probable"
     },
     {
      "place": "succoth-egypt",
      "name": "Succoth (Egypt)",
      "title": "Succoth: the first camp",
-     "ref": "Exodus 13:20",
-     "text": "And they took their journey from Succoth, and encamped in Etham, in the edge of the wilderness.",
+     "ref": "Numbers 33:5",
+     "text": "And the children of Israel removed from Rameses, and pitched in Succoth.",
      "lat": 30.5527,
      "lng": 32.099,
-     "unc": true
+     "unc": true,
+     "certainty": "uncertain"
     },
     {
      "place": "etham",
@@ -8493,9 +8659,11 @@
      "title": "Etham, in the edge of the wilderness",
      "ref": "Exodus 13:20",
      "text": "And they took their journey from Succoth, and encamped in Etham, in the edge of the wilderness.",
-     "lat": 30.5475,
-     "lng": 31.9636,
-     "unc": true
+     "lat": 30.58,
+     "lng": 32.28,
+     "unc": true,
+     "certainty": "uncertain",
+     "caption": "illustrative; location unknown"
     },
     {
      "place": "pi-hahiroth",
@@ -8503,9 +8671,11 @@
      "title": "Pi-hahiroth, between Migdol and the sea",
      "ref": "Exodus 14:2",
      "text": "Speak unto the children of Israel, that they turn and encamp before Pi-hahiroth, between Migdol and the sea, over against Baal-zephon: before it shall ye encamp by the sea.",
-     "lat": 30.8606,
-     "lng": 32.1714,
-     "unc": true
+     "lat": 30.05,
+     "lng": 32.5,
+     "unc": true,
+     "certainty": "uncertain",
+     "caption": "illustrative; location unknown"
     },
     {
      "place": "red-sea",
@@ -8513,9 +8683,11 @@
      "title": "Crossing the sea on dry ground",
      "ref": "Exodus 14:22",
      "text": "And the children of Israel went into the midst of the sea upon the dry ground: and the waters were a wall unto them on their right hand, and on their left.",
-     "lat": 28.75,
-     "lng": 33.0,
-     "unc": true
+     "lat": 29.93,
+     "lng": 32.57,
+     "unc": true,
+     "certainty": "uncertain",
+     "caption": "illustrative; location unknown"
     },
     {
      "place": "marah",
@@ -8525,7 +8697,8 @@
      "text": "And when they came to Marah, they could not drink of the waters of Marah, for they were bitter: therefore the name of it was called Marah.",
      "lat": 29.346,
      "lng": 32.9428,
-     "unc": true
+     "unc": true,
+     "certainty": "uncertain"
     },
     {
      "place": "elim",
@@ -8535,7 +8708,8 @@
      "text": "And they came to Elim, where were twelve wells of water, and threescore and ten palm trees: and they encamped there by the waters.",
      "lat": 29.2547,
      "lng": 32.9158,
-     "unc": false
+     "unc": false,
+     "certainty": "probable"
     },
     {
      "place": "wilderness-sin",
@@ -8545,7 +8719,8 @@
      "text": "And they took their journey from Elim, and all the congregation of the children of Israel came unto the wilderness of Sin, which is between Elim and Sinai, on the fifteenth day of the second month after their departing out of the land of Egypt.",
      "lat": 29.1478,
      "lng": 33.5367,
-     "unc": true
+     "unc": true,
+     "certainty": "uncertain"
     },
     {
      "place": "rephidim",
@@ -8555,7 +8730,8 @@
      "text": "And all the congregation of the children of Israel journeyed from the wilderness of Sin, after their journeys, according to the commandment of the LORD, and pitched in Rephidim: and there was no water for the people to drink.",
      "lat": 28.6231,
      "lng": 33.8803,
-     "unc": true
+     "unc": true,
+     "certainty": "uncertain"
     },
     {
      "place": "sinai",
@@ -8565,7 +8741,8 @@
      "text": "For they were departed from Rephidim, and were come to the desert of Sinai, and had pitched in the wilderness; and there Israel camped before the mount.",
      "lat": 28.5392,
      "lng": 33.975,
-     "unc": true
+     "unc": true,
+     "certainty": "uncertain"
     },
     {
      "place": "kadesh",
@@ -8575,17 +8752,19 @@
      "text": "And they went and came to Moses, and to Aaron, and to all the congregation of the children of Israel, unto the wilderness of Paran, to Kadesh; and brought back word unto them, and unto all the congregation, and shewed them the fruit of the land.",
      "lat": 30.6483,
      "lng": 34.4222,
-     "unc": false
+     "unc": true,
+     "certainty": "uncertain"
     },
     {
      "place": "mount-hor",
      "name": "Mount Hor",
      "title": "Mount Hor: Aaron dies",
-     "ref": "Numbers 20:28",
-     "text": "And Moses stripped Aaron of his garments, and put them upon Eleazar his son; and Aaron died there in the top of the mount: and Moses and Eleazar came down from the mount.",
+     "ref": "Numbers 33:38",
+     "text": "And Aaron the priest went up into mount Hor at the commandment of the LORD, and died there, in the fortieth year after the children of Israel were come out of the land of Egypt, in the first day of the fifth month.",
      "lat": 30.8321,
      "lng": 35.0569,
-     "unc": true
+     "unc": true,
+     "certainty": "uncertain"
     },
     {
      "place": "nebo",
@@ -8595,17 +8774,19 @@
      "text": "And Moses went up from the plains of Moab unto the mountain of Nebo, to the top of Pisgah, that is over against Jericho. And the LORD shewed him all the land of Gilead, unto Dan,",
      "lat": 31.7667,
      "lng": 35.75,
-     "unc": true
+     "unc": true,
+     "certainty": "uncertain"
     },
     {
      "place": "jordan",
      "name": "Jordan River",
-     "title": "Crossing the Jordan",
+     "title": "Crossing the Jordan under Joshua",
      "ref": "Joshua 3:17",
      "text": "And the priests that bare the ark of the covenant of the LORD stood firm on dry ground in the midst of Jordan, and all the Israelites passed over on dry ground, until all the people were passed clean over Jordan.",
      "lat": 31.7614,
      "lng": 35.5583,
-     "unc": false
+     "unc": false,
+     "certainty": "secure"
     },
     {
      "place": "jericho",
@@ -8615,7 +8796,8 @@
      "text": "So the people shouted when the priests blew with the trumpets: and it came to pass, when the people heard the sound of the trumpet, and the people shouted with a great shout, that the wall fell down flat, so that the people went up into the city, every man straight before him, and they took the city.",
      "lat": 31.871,
      "lng": 35.444,
-     "unc": false
+     "unc": false,
+     "certainty": "secure"
     }
    ]
   },
@@ -8632,12 +8814,13 @@
     {
      "place": "antioch",
      "name": "Antioch (Syria)",
-     "title": "Antioch: Barnabas and Saul sent out",
-     "ref": "Acts 13:3",
-     "text": "And when they had fasted and prayed, and laid their hands on them, they sent them away.",
+     "title": "Antioch: Barnabas and Saul sent out (Acts 13:1–3)",
+     "ref": "Acts 13:1",
+     "text": "Now there were in the church that was at Antioch certain prophets and teachers; as Barnabas, and Simeon that was called Niger, and Lucius of Cyrene, and Manaen, which had been brought up with Herod the tetrarch, and Saul.",
      "lat": 36.2021,
      "lng": 36.16,
-     "unc": false
+     "unc": false,
+     "certainty": "secure"
     },
     {
      "place": "seleucia",
@@ -8647,7 +8830,8 @@
      "text": "So they, being sent forth by the Holy Ghost, departed unto Seleucia; and from thence they sailed to Cyprus.",
      "lat": 36.124,
      "lng": 35.922,
-     "unc": false
+     "unc": false,
+     "certainty": "secure"
     },
     {
      "place": "salamis",
@@ -8657,7 +8841,10 @@
      "text": "And when they were at Salamis, they preached the word of God in the synagogues of the Jews: and they had also John to their minister.",
      "lat": 35.1849,
      "lng": 33.9019,
-     "unc": false
+     "unc": false,
+     "certainty": "secure",
+     "via": "sea",
+     "viaRef": "Acts 13:4"
     },
     {
      "place": "paphos",
@@ -8667,17 +8854,21 @@
      "text": "And when they had gone through the isle unto Paphos, they found a certain sorcerer, a false prophet, a Jew, whose name was Bar-jesus:",
      "lat": 34.7557,
      "lng": 32.4042,
-     "unc": false
+     "unc": false,
+     "certainty": "secure"
     },
     {
      "place": "perga",
      "name": "Perga",
-     "title": "Perga: John Mark returns home",
+     "title": "Perga: John returns to Jerusalem",
      "ref": "Acts 13:13",
      "text": "Now when Paul and his company loosed from Paphos, they came to Perga in Pamphylia: and John departing from them returned to Jerusalem.",
      "lat": 36.9604,
      "lng": 30.8537,
-     "unc": false
+     "unc": false,
+     "certainty": "secure",
+     "via": "sea",
+     "viaRef": "Acts 13:13"
     },
     {
      "place": "antioch-pisidia",
@@ -8687,7 +8878,8 @@
      "text": "But when they departed from Perga, they came to Antioch in Pisidia, and went into the synagogue on the sabbath day, and sat down.",
      "lat": 38.3061,
      "lng": 31.1892,
-     "unc": false
+     "unc": false,
+     "certainty": "secure"
     },
     {
      "place": "iconium",
@@ -8697,7 +8889,8 @@
      "text": "And it came to pass in Iconium, that they went both together into the synagogue of the Jews, and so spake, that a great multitude both of the Jews and also of the Greeks believed.",
      "lat": 37.8722,
      "lng": 32.4923,
-     "unc": false
+     "unc": false,
+     "certainty": "secure"
     },
     {
      "place": "lystra",
@@ -8707,7 +8900,8 @@
      "text": "And there sat a certain man at Lystra, impotent in his feet, being a cripple from his mother’s womb, who never had walked:",
      "lat": 37.6017,
      "lng": 32.3384,
-     "unc": false
+     "unc": false,
+     "certainty": "secure"
     },
     {
      "place": "derbe",
@@ -8717,17 +8911,41 @@
      "text": "Howbeit, as the disciples stood round about him, he rose up, and came into the city: and the next day he departed with Barnabas to Derbe.",
      "lat": 37.3486,
      "lng": 33.3615,
-     "unc": false
+     "unc": false,
+     "certainty": "probable"
     },
     {
      "place": "lystra",
      "name": "Lystra",
-     "title": "Back through Lystra, Iconium and Antioch",
+     "title": "Back to Lystra: confirming the disciples",
      "ref": "Acts 14:21",
      "text": "And when they had preached the gospel to that city, and had taught many, they returned again to Lystra, and to Iconium, and Antioch,",
      "lat": 37.6017,
      "lng": 32.3384,
-     "unc": false
+     "unc": false,
+     "certainty": "secure"
+    },
+    {
+     "place": "iconium",
+     "name": "Iconium",
+     "title": "Back to Iconium",
+     "ref": "Acts 14:21",
+     "text": "And when they had preached the gospel to that city, and had taught many, they returned again to Lystra, and to Iconium, and Antioch,",
+     "lat": 37.8722,
+     "lng": 32.4923,
+     "unc": false,
+     "certainty": "secure"
+    },
+    {
+     "place": "antioch-pisidia",
+     "name": "Antioch in Pisidia",
+     "title": "Back to Antioch: elders ordained in every church",
+     "ref": "Acts 14:21",
+     "text": "And when they had preached the gospel to that city, and had taught many, they returned again to Lystra, and to Iconium, and Antioch,",
+     "lat": 38.3061,
+     "lng": 31.1892,
+     "unc": false,
+     "certainty": "secure"
     },
     {
      "place": "perga",
@@ -8737,7 +8955,8 @@
      "text": "And when they had preached the word in Perga, they went down into Attalia:",
      "lat": 36.9604,
      "lng": 30.8537,
-     "unc": false
+     "unc": false,
+     "certainty": "secure"
     },
     {
      "place": "attalia",
@@ -8747,7 +8966,8 @@
      "text": "And when they had preached the word in Perga, they went down into Attalia:",
      "lat": 36.8813,
      "lng": 30.7036,
-     "unc": false
+     "unc": false,
+     "certainty": "secure"
     },
     {
      "place": "antioch",
@@ -8757,7 +8977,10 @@
      "text": "And thence sailed to Antioch, from whence they had been recommended to the grace of God for the work which they fulfilled.",
      "lat": 36.2021,
      "lng": 36.16,
-     "unc": false
+     "unc": false,
+     "certainty": "secure",
+     "via": "sea",
+     "viaRef": "Acts 14:26"
     }
    ]
   },
@@ -8765,11 +8988,11 @@
    "id": "jacob",
    "name": "Jacob’s journeys",
    "testament": "OT",
-   "year": -1900,
+   "year": -1920,
    "era": "patriarchs",
    "layer": "patriarchs",
-   "date": "c. 1900 BC, traditional dating",
-   "note": "Jacob flees from Beer-sheba to his uncle Laban in Haran, dreaming at Bethel on the way, and returns twenty years later by Gilead, Mahanaim and Peniel to Shechem, Bethel and Hebron (Genesis 28–35).",
+   "date": "c. 1930–1910 BC (from the biblical chronology; traditional)",
+   "note": "Jacob flees from Beer-sheba to his uncle Laban in Haran, dreaming at Bethel on the way, and returns twenty years later by Gilead, Mahanaim, Peniel and Succoth to Shechem, Bethel, the way to Ephrath and Hebron (Genesis 28–35).",
    "stops": [
     {
      "place": "beersheba",
@@ -8779,7 +9002,8 @@
      "text": "And Jacob went out from Beer-sheba, and went toward Haran.",
      "lat": 31.2447,
      "lng": 34.8408,
-     "unc": false
+     "unc": false,
+     "certainty": "secure"
     },
     {
      "place": "bethel",
@@ -8789,7 +9013,8 @@
      "text": "And he called the name of that place Beth-el: but the name of that city was called Luz at the first.",
      "lat": 31.9285,
      "lng": 35.2386,
-     "unc": false
+     "unc": false,
+     "certainty": "probable"
     },
     {
      "place": "haran",
@@ -8799,17 +9024,20 @@
      "text": "And Jacob said unto them, My brethren, whence be ye? And they said, Of Haran are we.",
      "lat": 36.8667,
      "lng": 39.0317,
-     "unc": false
+     "unc": false,
+     "certainty": "secure"
     },
     {
      "place": "gilead",
      "name": "Gilead",
      "title": "Mount Gilead: Laban overtakes him",
-     "ref": "Genesis 31:21",
-     "text": "So he fled with all that he had; and he rose up, and passed over the river, and set his face toward the mount Gilead.",
-     "lat": 32.187,
-     "lng": 35.6921,
-     "unc": false
+     "ref": "Genesis 31:25",
+     "text": "Then Laban overtook Jacob. Now Jacob had pitched his tent in the mount: and Laban with his brethren pitched in the mount of Gilead.",
+     "lat": 32.33,
+     "lng": 35.75,
+     "unc": true,
+     "certainty": "uncertain",
+     "caption": "illustrative; Scripture names only “the mount Gilead”"
     },
     {
      "place": "mahanaim",
@@ -8819,7 +9047,8 @@
      "text": "And when Jacob saw them, he said, This is God’s host: and he called the name of that place Mahanaim.",
      "lat": 32.1857,
      "lng": 35.6867,
-     "unc": false
+     "unc": false,
+     "certainty": "probable"
     },
     {
      "place": "penuel",
@@ -8829,27 +9058,52 @@
      "text": "And Jacob called the name of the place Peniel: for I have seen God face to face, and my life is preserved.",
      "lat": 32.187,
      "lng": 35.6921,
-     "unc": false
+     "unc": false,
+     "certainty": "probable"
+    },
+    {
+     "place": "succoth-jordan",
+     "name": "Succoth (Gad)",
+     "title": "Succoth: booths for his cattle",
+     "ref": "Genesis 33:17",
+     "text": "And Jacob journeyed to Succoth, and built him an house, and made booths for his cattle: therefore the name of the place is called Succoth.",
+     "lat": 32.1966,
+     "lng": 35.6212,
+     "unc": false,
+     "certainty": "probable"
     },
     {
      "place": "shechem",
      "name": "Shechem",
-     "title": "Shalem, a city of Shechem",
+     "title": "Shalem, a city of Shechem (the Hebrew shalem may mean “in peace”)",
      "ref": "Genesis 33:18",
      "text": "And Jacob came to Shalem, a city of Shechem, which is in the land of Canaan, when he came from Padan-aram; and pitched his tent before the city.",
      "lat": 32.2136,
      "lng": 35.2819,
-     "unc": false
+     "unc": false,
+     "certainty": "secure"
     },
     {
      "place": "bethel",
      "name": "Bethel",
-     "title": "Bethel again: the altar to God",
-     "ref": "Genesis 35:1",
-     "text": "And God said unto Jacob, Arise, go up to Beth-el, and dwell there: and make there an altar unto God, that appeared unto thee when thou fleddest from the face of Esau thy brother.",
+     "title": "Bethel again: the altar El-beth-el",
+     "ref": "Genesis 35:7",
+     "text": "And he built there an altar, and called the place El-beth-el: because there God appeared unto him, when he fled from the face of his brother.",
      "lat": 31.9285,
      "lng": 35.2386,
-     "unc": false
+     "unc": false,
+     "certainty": "probable"
+    },
+    {
+     "place": "bethlehem",
+     "name": "Bethlehem",
+     "title": "The way to Ephrath (Beth-lehem): Rachel dies",
+     "ref": "Genesis 35:19",
+     "text": "And Rachel died, and was buried in the way to Ephrath, which is Beth-lehem.",
+     "lat": 31.7054,
+     "lng": 35.2024,
+     "unc": false,
+     "certainty": "secure"
     },
     {
      "place": "hebron",
@@ -8859,7 +9113,8 @@
      "text": "And Jacob came unto Isaac his father unto Mamre, unto the city of Arbah, which is Hebron, where Abraham and Isaac sojourned.",
      "lat": 31.5326,
      "lng": 35.0998,
-     "unc": false
+     "unc": false,
+     "certainty": "secure"
     }
    ]
   },
@@ -8867,10 +9122,10 @@
    "id": "joseph",
    "name": "Joseph into Egypt",
    "testament": "OT",
-   "year": -1850,
+   "year": -1890,
    "era": "patriarchs",
    "layer": "patriarchs",
-   "date": "c. 1850 BC, traditional dating",
+   "date": "c. 1900–1875 BC (from the biblical chronology; traditional)",
    "note": "Joseph is sent from Hebron to find his brothers, is sold at Dothan and taken to Egypt, and rises to rule; later Jacob’s family goes down by Beer-sheba to Goshen (Genesis 37–46).",
    "stops": [
     {
@@ -8881,27 +9136,30 @@
      "text": "And he said to him, Go, I pray thee, see whether it be well with thy brethren, and well with the flocks; and bring me word again. So he sent him out of the vale of Hebron, and he came to Shechem.",
      "lat": 31.5326,
      "lng": 35.0998,
-     "unc": false
+     "unc": false,
+     "certainty": "secure"
     },
     {
      "place": "shechem",
      "name": "Shechem",
      "title": "Shechem: looking for his brothers",
-     "ref": "Genesis 37:13",
-     "text": "And Israel said unto Joseph, Do not thy brethren feed the flock in Shechem? come, and I will send thee unto them. And he said to him, Here am I.",
+     "ref": "Genesis 37:14",
+     "text": "And he said to him, Go, I pray thee, see whether it be well with thy brethren, and well with the flocks; and bring me word again. So he sent him out of the vale of Hebron, and he came to Shechem.",
      "lat": 32.2136,
      "lng": 35.2819,
-     "unc": false
+     "unc": false,
+     "certainty": "secure"
     },
     {
      "place": "dothan",
      "name": "Dothan",
-     "title": "Dothan: sold to the Ishmeelites",
+     "title": "Dothan: cast into a pit and sold",
      "ref": "Genesis 37:17",
      "text": "And the man said, They are departed hence; for I heard them say, Let us go to Dothan. And Joseph went after his brethren, and found them in Dothan.",
      "lat": 32.4135,
      "lng": 35.2399,
-     "unc": false
+     "unc": false,
+     "certainty": "secure"
     },
     {
      "place": "egypt",
@@ -8911,7 +9169,8 @@
      "text": "Then there passed by Midianites merchantmen; and they drew and lifted up Joseph out of the pit, and sold Joseph to the Ishmeelites for twenty pieces of silver: and they brought Joseph into Egypt.",
      "lat": 30.1294,
      "lng": 31.3075,
-     "unc": false
+     "unc": false,
+     "certainty": "secure"
     },
     {
      "place": "egypt",
@@ -8921,7 +9180,19 @@
      "text": "And Pharaoh said unto Joseph, See, I have set thee over all the land of Egypt.",
      "lat": 30.1294,
      "lng": 31.3075,
-     "unc": false
+     "unc": false,
+     "certainty": "secure"
+    },
+    {
+     "place": "hebron",
+     "name": "Hebron",
+     "title": "Canaan (probably Hebron): the brothers bring word, Joseph is alive",
+     "ref": "Genesis 45:25",
+     "text": "And they went up out of Egypt, and came into the land of Canaan unto Jacob their father,",
+     "lat": 31.5326,
+     "lng": 35.0998,
+     "unc": true,
+     "certainty": "uncertain"
     },
     {
      "place": "beersheba",
@@ -8931,7 +9202,8 @@
      "text": "And Israel took his journey with all that he had, and came to Beer-sheba, and offered sacrifices unto the God of his father Isaac.",
      "lat": 31.2447,
      "lng": 34.8408,
-     "unc": false
+     "unc": false,
+     "certainty": "secure"
     },
     {
      "place": "goshen",
@@ -8941,7 +9213,8 @@
      "text": "And he sent Judah before him unto Joseph, to direct his face unto Goshen; and they came into the land of Goshen.",
      "lat": 30.6,
      "lng": 31.9,
-     "unc": false
+     "unc": false,
+     "certainty": "probable"
     }
    ]
   },
@@ -8953,7 +9226,7 @@
    "era": "kingdoms",
    "layer": "divided",
    "date": "c. 870–850 BC, common dating",
-   "note": "Elijah’s travels in the reign of Ahab, from Gilead to the brook Cherith, Zarephath, Carmel, Jezreel, Beer-sheba and Horeb, and his taking up by Jordan (1 Kings 17 – 2 Kings 2). Tishbe’s site is unknown, so he starts in Gilead.",
+   "note": "Elijah’s travels in the reigns of Ahab and Ahaziah, from Gilead to the brook Cherith, Zarephath, Carmel, Jezreel, Beer-sheba and Horeb, and from Gilgal by Beth-el and Jericho to his taking up beyond Jordan (1 Kings 17 – 2 Kings 2). Tishbe’s site is unknown, so he starts in Gilead.",
    "stops": [
     {
      "place": "gilead",
@@ -8961,9 +9234,10 @@
      "title": "Gilead: “Elijah the Tishbite” (Tishbe’s site unknown)",
      "ref": "1 Kings 17:1",
      "text": "And Elijah the Tishbite, who was of the inhabitants of Gilead, said unto Ahab, As the LORD God of Israel liveth, before whom I stand, there shall not be dew nor rain these years, but according to my word.",
-     "lat": 32.187,
-     "lng": 35.6921,
-     "unc": true
+     "lat": 32.3,
+     "lng": 35.8,
+     "unc": true,
+     "certainty": "uncertain"
     },
     {
      "place": "cherith",
@@ -8973,27 +9247,30 @@
      "text": "Get thee hence, and turn thee eastward, and hide thyself by the brook Cherith, that is before Jordan.",
      "lat": 32.3947,
      "lng": 35.5914,
-     "unc": true
+     "unc": true,
+     "certainty": "uncertain"
     },
     {
      "place": "zarephath",
      "name": "Zarephath",
      "title": "Zarephath: the widow’s meal and oil",
-     "ref": "1 Kings 17:9",
-     "text": "Arise, get thee to Zarephath, which belongeth to Zidon, and dwell there: behold, I have commanded a widow woman there to sustain thee.",
+     "ref": "1 Kings 17:10",
+     "text": "So he arose and went to Zarephath. And when he came to the gate of the city, behold, the widow woman was there gathering of sticks: and he called to her, and said, Fetch me, I pray thee, a little water in a vessel, that I may drink.",
      "lat": 33.4642,
      "lng": 35.2951,
-     "unc": false
+     "unc": false,
+     "certainty": "secure"
     },
     {
      "place": "carmel",
      "name": "Mount Carmel",
-     "title": "Mount Carmel: fire from heaven",
+     "title": "Mount Carmel: “the fire of the LORD fell”",
      "ref": "1 Kings 18:20",
      "text": "So Ahab sent unto all the children of Israel, and gathered the prophets together unto mount Carmel.",
      "lat": 32.629,
      "lng": 35.088,
-     "unc": false
+     "unc": false,
+     "certainty": "secure"
     },
     {
      "place": "jezreel",
@@ -9003,7 +9280,8 @@
      "text": "And the hand of the LORD was on Elijah; and he girded up his loins, and ran before Ahab to the entrance of Jezreel.",
      "lat": 32.5579,
      "lng": 35.328,
-     "unc": false
+     "unc": false,
+     "certainty": "secure"
     },
     {
      "place": "beersheba",
@@ -9013,7 +9291,8 @@
      "text": "And when he saw that, he arose, and went for his life, and came to Beer-sheba, which belongeth to Judah, and left his servant there.",
      "lat": 31.2447,
      "lng": 34.8408,
-     "unc": false
+     "unc": false,
+     "certainty": "secure"
     },
     {
      "place": "sinai",
@@ -9023,17 +9302,55 @@
      "text": "And he arose, and did eat and drink, and went in the strength of that meat forty days and forty nights unto Horeb the mount of God.",
      "lat": 28.5392,
      "lng": 33.975,
-     "unc": true
+     "unc": true,
+     "certainty": "uncertain"
+    },
+    {
+     "place": "gilgal",
+     "name": "Gilgal",
+     "title": "Gilgal: Elijah and Elisha set out (which Gilgal is uncertain)",
+     "ref": "2 Kings 2:1",
+     "text": "And it came to pass, when the LORD would take up Elijah into heaven by a whirlwind, that Elijah went with Elisha from Gilgal.",
+     "lat": 31.8819,
+     "lng": 35.46,
+     "unc": true,
+     "certainty": "uncertain",
+     "caption": "they “went down to Beth-el” (2:2), so probably not the Gilgal by Jericho shown here",
+     "breakBefore": true
+    },
+    {
+     "place": "bethel",
+     "name": "Bethel",
+     "title": "Beth-el: the sons of the prophets",
+     "ref": "2 Kings 2:2",
+     "text": "And Elijah said unto Elisha, Tarry here, I pray thee; for the LORD hath sent me to Beth-el. And Elisha said unto him, As the LORD liveth, and as thy soul liveth, I will not leave thee. So they went down to Beth-el.",
+     "lat": 31.9285,
+     "lng": 35.2386,
+     "unc": false,
+     "certainty": "probable"
+    },
+    {
+     "place": "jericho",
+     "name": "Jericho",
+     "title": "Jericho",
+     "ref": "2 Kings 2:4",
+     "text": "And Elijah said unto him, Elisha, tarry here, I pray thee; for the LORD hath sent me to Jericho. And he said, As the LORD liveth, and as thy soul liveth, I will not leave thee. So they came to Jericho.",
+     "lat": 31.871,
+     "lng": 35.444,
+     "unc": false,
+     "certainty": "secure"
     },
     {
      "place": "jordan",
      "name": "Jordan River",
-     "title": "By Jordan: taken up by a whirlwind (2 Kings 2:11)",
-     "ref": "2 Kings 2:7",
-     "text": "And fifty men of the sons of the prophets went, and stood to view afar off: and they two stood by Jordan.",
-     "lat": 31.7614,
-     "lng": 35.5583,
-     "unc": false
+     "title": "Over Jordan: taken up by a whirlwind into heaven",
+     "ref": "2 Kings 2:11",
+     "text": "And it came to pass, as they still went on, and talked, that, behold, there appeared a chariot of fire, and horses of fire, and parted them both asunder; and Elijah went up by a whirlwind into heaven.",
+     "lat": 31.84,
+     "lng": 35.58,
+     "unc": true,
+     "certainty": "uncertain",
+     "caption": "east of the river: “they two went over on dry ground” (2:8); exact spot not stated"
     }
    ]
   },
@@ -9055,7 +9372,8 @@
      "text": "He restored the coast of Israel from the entering of Hamath unto the sea of the plain, according to the word of the LORD God of Israel, which he spake by the hand of his servant Jonah, the son of Amittai, the prophet, which was of Gath-hepher.",
      "lat": 32.7381,
      "lng": 35.3197,
-     "unc": false
+     "unc": false,
+     "certainty": "probable"
     },
     {
      "place": "joppa",
@@ -9065,7 +9383,8 @@
      "text": "But Jonah rose up to flee unto Tarshish from the presence of the LORD, and went down to Joppa; and he found a ship going to Tarshish: so he paid the fare thereof, and went down into it, to go with them unto Tarshish from the presence of the LORD.",
      "lat": 32.0545,
      "lng": 34.753,
-     "unc": false
+     "unc": false,
+     "certainty": "secure"
     },
     {
      "place": null,
@@ -9075,7 +9394,10 @@
      "text": "So they took up Jonah, and cast him forth into the sea: and the sea ceased from her raging.",
      "lat": 32.6,
      "lng": 33.2,
-     "unc": true
+     "unc": true,
+     "certainty": "uncertain",
+     "via": "sea",
+     "viaRef": "Jonah 1:3"
     },
     {
      "place": "nineveh",
@@ -9085,7 +9407,8 @@
      "text": "So Jonah arose, and went unto Nineveh, according to the word of the LORD. Now Nineveh was an exceeding great city of three days’ journey.",
      "lat": 36.3594,
      "lng": 43.1528,
-     "unc": false
+     "unc": false,
+     "certainty": "secure"
     }
    ]
   },
@@ -9096,8 +9419,8 @@
    "year": -586,
    "era": "prophets",
    "layer": "babylonia",
-   "date": "586 BC, common dating",
-   "note": "Nebuchadnezzar besieges Jerusalem; King Zedekiah flees, is taken in the plains of Jericho, judged at Riblah and carried to Babylon (2 Kings 25).",
+   "date": "586 BC (some date it 587), common dating",
+   "note": "Nebuchadnezzar besieges Jerusalem; King Zedekiah flees, is taken in the plains of Jericho, judged at Riblah and carried to Babylon, and the house of the LORD is burned (2 Kings 25). Earlier deportations (Daniel 1:1; 2 Kings 24:15, Jehoiachin) are not drawn. Lines are straight; the real road from Riblah to Babylon followed the Euphrates.",
    "stops": [
     {
      "place": "jerusalem",
@@ -9107,7 +9430,8 @@
      "text": "And it came to pass in the ninth year of his reign, in the tenth month, in the tenth day of the month, that Nebuchadnezzar king of Babylon came, he, and all his host, against Jerusalem, and pitched against it; and they built forts against it round about.",
      "lat": 31.7767,
      "lng": 35.2345,
-     "unc": false
+     "unc": false,
+     "certainty": "secure"
     },
     {
      "place": "jericho",
@@ -9117,7 +9441,8 @@
      "text": "And the army of the Chaldees pursued after the king, and overtook him in the plains of Jericho: and all his army were scattered from him.",
      "lat": 31.871,
      "lng": 35.444,
-     "unc": false
+     "unc": false,
+     "certainty": "secure"
     },
     {
      "place": "riblah",
@@ -9127,7 +9452,8 @@
      "text": "So they took the king, and brought him up to the king of Babylon to Riblah; and they gave judgment upon him.",
      "lat": 34.4595,
      "lng": 36.5726,
-     "unc": false
+     "unc": false,
+     "certainty": "secure"
     },
     {
      "place": "babylon",
@@ -9137,7 +9463,8 @@
      "text": "And they slew the sons of Zedekiah before his eyes, and put out the eyes of Zedekiah, and bound him with fetters of brass, and carried him to Babylon.",
      "lat": 32.5364,
      "lng": 44.4208,
-     "unc": false
+     "unc": false,
+     "certainty": "secure"
     },
     {
      "place": "babylon",
@@ -9147,7 +9474,8 @@
      "text": "And it came to pass in the seven and thirtieth year of the captivity of Jehoiachin king of Judah, in the twelfth month, on the seven and twentieth day of the month, that Evil-merodach king of Babylon in the year that he began to reign did lift up the head of Jehoiachin king of Judah out of prison;",
      "lat": 32.5364,
      "lng": 44.4208,
-     "unc": false
+     "unc": false,
+     "certainty": "secure"
     }
    ]
   },
@@ -9159,7 +9487,7 @@
    "era": "prophets",
    "layer": "persia",
    "date": "c. 538–445 BC, common dating",
-   "note": "Three returns drawn as one route: Zerubbabel’s company and the rebuilt temple, Ezra’s company, and Nehemiah from Shushan to rebuild the wall (Ezra 1–8, Nehemiah 1–6).",
+   "note": "Three separate returns (no line is drawn between them): Zerubbabel’s company and the rebuilt temple, Ezra’s company, and Nehemiah from Shushan to rebuild the wall (Ezra 1–8, Nehemiah 1–6).",
    "stops": [
     {
      "place": "babylon",
@@ -9169,7 +9497,8 @@
      "text": "Now these are the children of the province that went up out of the captivity, of those which had been carried away, whom Nebuchadnezzar the king of Babylon had carried away unto Babylon, and came again unto Jerusalem and Judah, every one unto his city;",
      "lat": 32.5364,
      "lng": 44.4208,
-     "unc": false
+     "unc": false,
+     "certainty": "secure"
     },
     {
      "place": "jerusalem",
@@ -9179,7 +9508,8 @@
      "text": "Now in the second year of their coming unto the house of God at Jerusalem, in the second month, began Zerubbabel the son of Shealtiel, and Jeshua the son of Jozadak, and the remnant of their brethren the priests and the Levites, and all they that were come out of the captivity unto Jerusalem; and appointed the Levites, from twenty years old and upward, to set forward the work of the house of the LORD.",
      "lat": 31.7767,
      "lng": 35.2345,
-     "unc": false
+     "unc": false,
+     "certainty": "secure"
     },
     {
      "place": "babylon",
@@ -9189,7 +9519,9 @@
      "text": "For upon the first day of the first month began he to go up from Babylon, and on the first day of the fifth month came he to Jerusalem, according to the good hand of his God upon him.",
      "lat": 32.5364,
      "lng": 44.4208,
-     "unc": false
+     "unc": false,
+     "certainty": "secure",
+     "breakBefore": true
     },
     {
      "place": "jerusalem",
@@ -9199,7 +9531,8 @@
      "text": "And we came to Jerusalem, and abode there three days.",
      "lat": 31.7767,
      "lng": 35.2345,
-     "unc": false
+     "unc": false,
+     "certainty": "secure"
     },
     {
      "place": "susa",
@@ -9209,7 +9542,9 @@
      "text": "The words of Nehemiah the son of Hachaliah. And it came to pass in the month Chisleu, in the twentieth year, as I was in Shushan the palace,",
      "lat": 32.1894,
      "lng": 48.2575,
-     "unc": false
+     "unc": false,
+     "certainty": "secure",
+     "breakBefore": true
     },
     {
      "place": "jerusalem",
@@ -9219,7 +9554,8 @@
      "text": "So I came to Jerusalem, and was there three days.",
      "lat": 31.7767,
      "lng": 35.2345,
-     "unc": false
+     "unc": false,
+     "certainty": "secure"
     },
     {
      "place": "jerusalem",
@@ -9229,7 +9565,8 @@
      "text": "So the wall was finished in the twenty and fifth day of the month Elul, in fifty and two days.",
      "lat": 31.7767,
      "lng": 35.2345,
-     "unc": false
+     "unc": false,
+     "certainty": "secure"
     }
    ]
   },
@@ -9240,8 +9577,8 @@
    "year": 28,
    "era": "nt",
    "layer": "rome",
-   "date": "c. 5 BC – AD 30, common dating",
-   "note": "A simplified sequence of key places from the Gospels; they do not give one complete itinerary. The baptism site and Emmaus are uncertain.",
+   "date": "c. 5 BC – AD 30 or 33, common dating",
+   "note": "A simplified order of key places, harmonized from the four Gospels. This is a reconstruction: the Gospels arrange events differently. For example, stops 1–3 follow Matthew 2, while Luke 2:39 has the family return straight to Nazareth. The baptism site, Golgotha and Emmaus are uncertain.",
    "stops": [
     {
      "place": "bethlehem",
@@ -9251,7 +9588,8 @@
      "text": "Now when Jesus was born in Bethlehem of Judaea in the days of Herod the king, behold, there came wise men from the east to Jerusalem,",
      "lat": 31.7054,
      "lng": 35.2024,
-     "unc": false
+     "unc": false,
+     "certainty": "secure"
     },
     {
      "place": "egypt",
@@ -9261,7 +9599,8 @@
      "text": "When he arose, he took the young child and his mother by night, and departed into Egypt:",
      "lat": 30.1294,
      "lng": 31.3075,
-     "unc": false
+     "unc": false,
+     "certainty": "secure"
     },
     {
      "place": "nazareth",
@@ -9271,27 +9610,30 @@
      "text": "And he came and dwelt in a city called Nazareth: that it might be fulfilled which was spoken by the prophets, He shall be called a Nazarene.",
      "lat": 32.6996,
      "lng": 35.3035,
-     "unc": false
+     "unc": false,
+     "certainty": "secure"
     },
     {
      "place": "jordan",
      "name": "Jordan River",
-     "title": "Jordan: baptized by John (exact site uncertain)",
+     "title": "Jordan: baptized by John (site uncertain; John 1:28 names “Bethabara beyond Jordan”)",
      "ref": "Matthew 3:13",
      "text": "Then cometh Jesus from Galilee to Jordan unto John, to be baptized of him.",
      "lat": 31.7614,
      "lng": 35.5583,
-     "unc": true
+     "unc": true,
+     "certainty": "uncertain"
     },
     {
      "place": "cana",
      "name": "Cana",
-     "title": "Cana: water made wine",
+     "title": "Cana: water made wine (probably Khirbet Qana; Kafr Kanna is the traditional site)",
      "ref": "John 2:1",
      "text": "And the third day there was a marriage in Cana of Galilee; and the mother of Jesus was there:",
      "lat": 32.8222,
      "lng": 35.3027,
-     "unc": false
+     "unc": true,
+     "certainty": "uncertain"
     },
     {
      "place": "capernaum",
@@ -9301,7 +9643,8 @@
      "text": "And leaving Nazareth, he came and dwelt in Capernaum, which is upon the sea coast, in the borders of Zabulon and Nephthalim:",
      "lat": 32.8811,
      "lng": 35.575,
-     "unc": false
+     "unc": false,
+     "certainty": "secure"
     },
     {
      "place": "galilee",
@@ -9311,7 +9654,8 @@
      "text": "And Jesus, walking by the sea of Galilee, saw two brethren, Simon called Peter, and Andrew his brother, casting a net into the sea: for they were fishers.",
      "lat": 32.8231,
      "lng": 35.5831,
-     "unc": false
+     "unc": false,
+     "certainty": "secure"
     },
     {
      "place": "caesarea-philippi",
@@ -9321,7 +9665,8 @@
      "text": "When Jesus came into the coasts of Caesarea Philippi, he asked his disciples, saying, Whom do men say that I the Son of man am?",
      "lat": 33.2461,
      "lng": 35.6933,
-     "unc": false
+     "unc": false,
+     "certainty": "secure"
     },
     {
      "place": "jericho",
@@ -9331,7 +9676,8 @@
      "text": "And Jesus entered and passed through Jericho.",
      "lat": 31.871,
      "lng": 35.444,
-     "unc": false
+     "unc": false,
+     "certainty": "secure"
     },
     {
      "place": "bethany",
@@ -9341,7 +9687,8 @@
      "text": "Then Jesus six days before the passover came to Bethany, where Lazarus was which had been dead, whom he raised from the dead.",
      "lat": 31.7717,
      "lng": 35.2559,
-     "unc": false
+     "unc": false,
+     "certainty": "secure"
     },
     {
      "place": "jerusalem",
@@ -9351,7 +9698,42 @@
      "text": "And when he was come into Jerusalem, all the city was moved, saying, Who is this?",
      "lat": 31.7767,
      "lng": 35.2345,
-     "unc": false
+     "unc": false,
+     "certainty": "secure"
+    },
+    {
+     "place": "gethsemane",
+     "name": "Gethsemane",
+     "title": "Gethsemane: prayer and betrayal",
+     "ref": "Matthew 26:36",
+     "text": "Then cometh Jesus with them unto a place called Gethsemane, and saith unto the disciples, Sit ye here, while I go and pray yonder.",
+     "lat": 31.7794,
+     "lng": 35.2394,
+     "unc": false,
+     "certainty": "probable"
+    },
+    {
+     "place": "golgotha",
+     "name": "Golgotha (Calvary)",
+     "title": "Golgotha: the crucifixion (traditional site; location debated)",
+     "ref": "John 19:17",
+     "text": "And he bearing his cross went forth into a place called the place of a skull, which is called in the Hebrew Golgotha:",
+     "lat": 31.7784,
+     "lng": 35.2298,
+     "unc": true,
+     "certainty": "uncertain"
+    },
+    {
+     "place": "golgotha",
+     "name": "Golgotha (Calvary)",
+     "title": "The garden sepulchre: “He is not here: for he is risen”",
+     "ref": "Matthew 28:6",
+     "text": "He is not here: for he is risen, as he said. Come, see the place where the Lord lay.",
+     "lat": 31.7784,
+     "lng": 35.2298,
+     "unc": true,
+     "certainty": "uncertain",
+     "caption": "John 19:41: “in the place where he was crucified there was a garden; and in the garden a new sepulchre”"
     },
     {
      "place": "emmaus",
@@ -9361,7 +9743,19 @@
      "text": "And, behold, two of them went that same day to a village called Emmaus, which was from Jerusalem about threescore furlongs.",
      "lat": 31.7929,
      "lng": 35.1642,
-     "unc": true
+     "unc": true,
+     "certainty": "uncertain"
+    },
+    {
+     "place": "olives",
+     "name": "Mount of Olives",
+     "title": "Mount of Olives, toward Bethany: carried up into heaven (Luke 24:50–51; Acts 1:12)",
+     "ref": "Luke 24:51",
+     "text": "And it came to pass, while he blessed them, he was parted from them, and carried up into heaven.",
+     "lat": 31.7779,
+     "lng": 35.2457,
+     "unc": false,
+     "certainty": "secure"
     }
    ]
   },
@@ -9378,12 +9772,13 @@
     {
      "place": "antioch",
      "name": "Antioch (Syria)",
-     "title": "Antioch: Paul and Barnabas continue there",
-     "ref": "Acts 15:35",
-     "text": "Paul also and Barnabas continued in Antioch, teaching and preaching the word of the Lord, with many others also.",
+     "title": "Antioch: Paul chooses Silas and departs",
+     "ref": "Acts 15:40",
+     "text": "And Paul chose Silas, and departed, being recommended by the brethren unto the grace of God.",
      "lat": 36.2021,
      "lng": 36.16,
-     "unc": false
+     "unc": false,
+     "certainty": "secure"
     },
     {
      "place": "cilicia",
@@ -9393,7 +9788,8 @@
      "text": "And he went through Syria and Cilicia, confirming the churches.",
      "lat": 36.913,
      "lng": 34.8921,
-     "unc": false
+     "unc": false,
+     "certainty": "secure"
     },
     {
      "place": "derbe",
@@ -9403,27 +9799,30 @@
      "text": "Then came he to Derbe and Lystra: and, behold, a certain disciple was there, named Timotheus, the son of a certain woman, which was a Jewess, and believed; but his father was a Greek:",
      "lat": 37.3486,
      "lng": 33.3615,
-     "unc": false
+     "unc": false,
+     "certainty": "probable"
     },
     {
      "place": "lystra",
      "name": "Lystra",
-     "title": "Lystra: Timothy joins them",
+     "title": "Lystra: Paul takes Timotheus with him (Acts 16:1–3)",
      "ref": "Acts 16:1",
      "text": "Then came he to Derbe and Lystra: and, behold, a certain disciple was there, named Timotheus, the son of a certain woman, which was a Jewess, and believed; but his father was a Greek:",
      "lat": 37.6017,
      "lng": 32.3384,
-     "unc": false
+     "unc": false,
+     "certainty": "secure"
     },
     {
      "place": "phrygia",
      "name": "Phrygia",
-     "title": "Phrygia and Galatia",
+     "title": "Phrygia and Galatia (route not stated)",
      "ref": "Acts 16:6",
      "text": "Now when they had gone throughout Phrygia and the region of Galatia, and were forbidden of the Holy Ghost to preach the word in Asia,",
      "lat": 39.0,
      "lng": 31.0,
-     "unc": false
+     "unc": true,
+     "certainty": "uncertain"
     },
     {
      "place": "mysia",
@@ -9433,7 +9832,8 @@
      "text": "After they were come to Mysia, they assayed to go into Bithynia: but the Spirit suffered them not.",
      "lat": 40.0,
      "lng": 28.5,
-     "unc": false
+     "unc": false,
+     "certainty": "secure"
     },
     {
      "place": "troas",
@@ -9443,7 +9843,8 @@
      "text": "And they passing by Mysia came down to Troas.",
      "lat": 39.7519,
      "lng": 26.1586,
-     "unc": false
+     "unc": false,
+     "certainty": "secure"
     },
     {
      "place": "samothrace",
@@ -9453,7 +9854,10 @@
      "text": "Therefore loosing from Troas, we came with a straight course to Samothracia, and the next day to Neapolis;",
      "lat": 40.45,
      "lng": 25.5833,
-     "unc": false
+     "unc": false,
+     "certainty": "secure",
+     "via": "sea",
+     "viaRef": "Acts 16:11"
     },
     {
      "place": "neapolis",
@@ -9463,7 +9867,10 @@
      "text": "Therefore loosing from Troas, we came with a straight course to Samothracia, and the next day to Neapolis;",
      "lat": 40.935,
      "lng": 24.415,
-     "unc": false
+     "unc": false,
+     "certainty": "secure",
+     "via": "sea",
+     "viaRef": "Acts 16:11"
     },
     {
      "place": "philippi",
@@ -9473,7 +9880,8 @@
      "text": "And from thence to Philippi, which is the chief city of that part of Macedonia, and a colony: and we were in that city abiding certain days.",
      "lat": 41.0121,
      "lng": 24.2846,
-     "unc": false
+     "unc": false,
+     "certainty": "secure"
     },
     {
      "place": "amphipolis",
@@ -9483,7 +9891,8 @@
      "text": "Now when they had passed through Amphipolis and Apollonia, they came to Thessalonica, where was a synagogue of the Jews:",
      "lat": 40.8202,
      "lng": 23.8472,
-     "unc": false
+     "unc": false,
+     "certainty": "secure"
     },
     {
      "place": "apollonia",
@@ -9493,7 +9902,8 @@
      "text": "Now when they had passed through Amphipolis and Apollonia, they came to Thessalonica, where was a synagogue of the Jews:",
      "lat": 40.6237,
      "lng": 23.4697,
-     "unc": false
+     "unc": false,
+     "certainty": "secure"
     },
     {
      "place": "thessalonica",
@@ -9503,7 +9913,8 @@
      "text": "Now when they had passed through Amphipolis and Apollonia, they came to Thessalonica, where was a synagogue of the Jews:",
      "lat": 40.6378,
      "lng": 22.9458,
-     "unc": false
+     "unc": false,
+     "certainty": "secure"
     },
     {
      "place": "berea",
@@ -9513,7 +9924,8 @@
      "text": "And the brethren immediately sent away Paul and Silas by night unto Berea: who coming thither went into the synagogue of the Jews.",
      "lat": 40.5183,
      "lng": 22.2,
-     "unc": false
+     "unc": false,
+     "certainty": "secure"
     },
     {
      "place": "athens",
@@ -9523,7 +9935,8 @@
      "text": "And they that conducted Paul brought him unto Athens: and receiving a commandment unto Silas and Timotheus for to come to him with all speed, they departed.",
      "lat": 37.9715,
      "lng": 23.7257,
-     "unc": false
+     "unc": false,
+     "certainty": "secure"
     },
     {
      "place": "corinth",
@@ -9533,7 +9946,8 @@
      "text": "After these things Paul departed from Athens, and came to Corinth;",
      "lat": 37.9057,
      "lng": 22.8794,
-     "unc": false
+     "unc": false,
+     "certainty": "secure"
     },
     {
      "place": "cenchreae",
@@ -9543,7 +9957,8 @@
      "text": "And Paul after this tarried there yet a good while, and then took his leave of the brethren, and sailed thence into Syria, and with him Priscilla and Aquila; having shorn his head in Cenchrea: for he had a vow.",
      "lat": 37.8843,
      "lng": 22.9968,
-     "unc": false
+     "unc": false,
+     "certainty": "secure"
     },
     {
      "place": "ephesus",
@@ -9553,7 +9968,10 @@
      "text": "And he came to Ephesus, and left them there: but he himself entered into the synagogue, and reasoned with the Jews.",
      "lat": 37.9395,
      "lng": 27.3417,
-     "unc": false
+     "unc": false,
+     "certainty": "secure",
+     "via": "sea",
+     "viaRef": "Acts 18:18"
     },
     {
      "place": "caesarea",
@@ -9563,7 +9981,21 @@
      "text": "And when he had landed at Cæsarea, and gone up, and saluted the church, he went down to Antioch.",
      "lat": 32.5,
      "lng": 34.8917,
-     "unc": false
+     "unc": false,
+     "certainty": "secure",
+     "via": "sea",
+     "viaRef": "Acts 18:21"
+    },
+    {
+     "place": "jerusalem",
+     "name": "Jerusalem",
+     "title": "“Gone up”: probably Jerusalem, saluting the church",
+     "ref": "Acts 18:22",
+     "text": "And when he had landed at Cæsarea, and gone up, and saluted the church, he went down to Antioch.",
+     "lat": 31.7767,
+     "lng": 35.2345,
+     "unc": true,
+     "certainty": "uncertain"
     },
     {
      "place": "antioch",
@@ -9573,7 +10005,8 @@
      "text": "And when he had landed at Cæsarea, and gone up, and saluted the church, he went down to Antioch.",
      "lat": 36.2021,
      "lng": 36.16,
-     "unc": false
+     "unc": false,
+     "certainty": "secure"
     }
    ]
   },
@@ -9591,31 +10024,34 @@
      "place": "antioch",
      "name": "Antioch (Syria)",
      "title": "Antioch: setting out again",
-     "ref": "Acts 18:22",
-     "text": "And when he had landed at Cæsarea, and gone up, and saluted the church, he went down to Antioch.",
+     "ref": "Acts 18:23",
+     "text": "And after he had spent some time there, he departed, and went over all the country of Galatia and Phrygia in order, strengthening all the disciples.",
      "lat": 36.2021,
      "lng": 36.16,
-     "unc": false
+     "unc": false,
+     "certainty": "secure"
     },
     {
      "place": "galatia",
      "name": "Galatia",
-     "title": "Galatia",
+     "title": "Galatia and Phrygia (route not stated)",
      "ref": "Acts 18:23",
      "text": "And after he had spent some time there, he departed, and went over all the country of Galatia and Phrygia in order, strengthening all the disciples.",
      "lat": 39.2667,
      "lng": 32.9833,
-     "unc": false
+     "unc": true,
+     "certainty": "uncertain"
     },
     {
      "place": "phrygia",
      "name": "Phrygia",
-     "title": "Phrygia: strengthening the disciples",
+     "title": "Phrygia: strengthening all the disciples",
      "ref": "Acts 18:23",
      "text": "And after he had spent some time there, he departed, and went over all the country of Galatia and Phrygia in order, strengthening all the disciples.",
      "lat": 39.0,
      "lng": 31.0,
-     "unc": false
+     "unc": true,
+     "certainty": "uncertain"
     },
     {
      "place": "ephesus",
@@ -9625,17 +10061,20 @@
      "text": "And it came to pass, that, while Apollos was at Corinth, Paul having passed through the upper coasts came to Ephesus: and finding certain disciples,",
      "lat": 37.9395,
      "lng": 27.3417,
-     "unc": false
+     "unc": false,
+     "certainty": "secure"
     },
     {
      "place": "macedonia",
      "name": "Macedonia",
-     "title": "Macedonia",
+     "title": "Macedonia (cities not named)",
      "ref": "Acts 20:1",
      "text": "And after the uproar was ceased, Paul called unto him the disciples, and embraced them, and departed for to go into Macedonia.",
-     "lat": 41.6,
-     "lng": 22.54,
-     "unc": false
+     "lat": 40.9,
+     "lng": 23.5,
+     "unc": true,
+     "certainty": "uncertain",
+     "caption": "illustrative point near Philippi and Thessalonica"
     },
     {
      "place": "corinth",
@@ -9645,7 +10084,8 @@
      "text": "And when he had gone over those parts, and had given them much exhortation, he came into Greece,",
      "lat": 37.9057,
      "lng": 22.8794,
-     "unc": true
+     "unc": true,
+     "certainty": "uncertain"
     },
     {
      "place": "philippi",
@@ -9655,7 +10095,8 @@
      "text": "And we sailed away from Philippi after the days of unleavened bread, and came unto them to Troas in five days; where we abode seven days.",
      "lat": 41.0121,
      "lng": 24.2846,
-     "unc": false
+     "unc": false,
+     "certainty": "secure"
     },
     {
      "place": "troas",
@@ -9665,7 +10106,10 @@
      "text": "And we sailed away from Philippi after the days of unleavened bread, and came unto them to Troas in five days; where we abode seven days.",
      "lat": 39.7519,
      "lng": 26.1586,
-     "unc": false
+     "unc": false,
+     "certainty": "secure",
+     "via": "sea",
+     "viaRef": "Acts 20:6"
     },
     {
      "place": "assos",
@@ -9675,7 +10119,8 @@
      "text": "And we went before to ship, and sailed unto Assos, there intending to take in Paul: for so had he appointed, minding himself to go afoot.",
      "lat": 39.4906,
      "lng": 26.3367,
-     "unc": false
+     "unc": false,
+     "certainty": "secure"
     },
     {
      "place": "mitylene",
@@ -9685,7 +10130,10 @@
      "text": "And when he met with us at Assos, we took him in, and came to Mitylene.",
      "lat": 39.1105,
      "lng": 26.547,
-     "unc": false
+     "unc": false,
+     "certainty": "secure",
+     "via": "sea",
+     "viaRef": "Acts 20:13"
     },
     {
      "place": "chios",
@@ -9695,7 +10143,10 @@
      "text": "And we sailed thence, and came the next day over against Chios; and the next day we arrived at Samos, and tarried at Trogyllium; and the next day we came to Miletus.",
      "lat": 38.3725,
      "lng": 26.1375,
-     "unc": false
+     "unc": false,
+     "certainty": "secure",
+     "via": "sea",
+     "viaRef": "Acts 20:15"
     },
     {
      "place": "samos",
@@ -9705,7 +10156,10 @@
      "text": "And we sailed thence, and came the next day over against Chios; and the next day we arrived at Samos, and tarried at Trogyllium; and the next day we came to Miletus.",
      "lat": 37.75,
      "lng": 26.8333,
-     "unc": false
+     "unc": false,
+     "certainty": "secure",
+     "via": "sea",
+     "viaRef": "Acts 20:15"
     },
     {
      "place": "trogyllium",
@@ -9715,7 +10169,10 @@
      "text": "And we sailed thence, and came the next day over against Chios; and the next day we arrived at Samos, and tarried at Trogyllium; and the next day we came to Miletus.",
      "lat": 37.6594,
      "lng": 27.0033,
-     "unc": false
+     "unc": false,
+     "certainty": "secure",
+     "via": "sea",
+     "viaRef": "Acts 20:15"
     },
     {
      "place": "miletus",
@@ -9725,7 +10182,10 @@
      "text": "And we sailed thence, and came the next day over against Chios; and the next day we arrived at Samos, and tarried at Trogyllium; and the next day we came to Miletus.",
      "lat": 37.5311,
      "lng": 27.2756,
-     "unc": false
+     "unc": false,
+     "certainty": "secure",
+     "via": "sea",
+     "viaRef": "Acts 20:15"
     },
     {
      "place": "cos",
@@ -9735,7 +10195,10 @@
      "text": "And it came to pass, that after we were gotten from them, and had launched, we came with a straight course unto Coos, and the day following unto Rhodes, and from thence unto Patara:",
      "lat": 36.8153,
      "lng": 27.1103,
-     "unc": false
+     "unc": false,
+     "certainty": "secure",
+     "via": "sea",
+     "viaRef": "Acts 21:1"
     },
     {
      "place": "rhodes",
@@ -9745,7 +10208,10 @@
      "text": "And it came to pass, that after we were gotten from them, and had launched, we came with a straight course unto Coos, and the day following unto Rhodes, and from thence unto Patara:",
      "lat": 36.4402,
      "lng": 28.2109,
-     "unc": true
+     "unc": true,
+     "certainty": "uncertain",
+     "via": "sea",
+     "viaRef": "Acts 21:1"
     },
     {
      "place": "patara",
@@ -9755,7 +10221,10 @@
      "text": "And it came to pass, that after we were gotten from them, and had launched, we came with a straight course unto Coos, and the day following unto Rhodes, and from thence unto Patara:",
      "lat": 36.2603,
      "lng": 29.3142,
-     "unc": false
+     "unc": false,
+     "certainty": "secure",
+     "via": "sea",
+     "viaRef": "Acts 21:1"
     },
     {
      "place": "tyre",
@@ -9765,7 +10234,10 @@
      "text": "Now when we had discovered Cyprus, we left it on the left hand, and sailed into Syria, and landed at Tyre: for there the ship was to unlade her burden.",
      "lat": 33.2708,
      "lng": 35.1961,
-     "unc": false
+     "unc": false,
+     "certainty": "secure",
+     "via": "sea",
+     "viaRef": "Acts 21:3"
     },
     {
      "place": "ptolemais",
@@ -9775,7 +10247,10 @@
      "text": "And when we had finished our course from Tyre, we came to Ptolemais, and saluted the brethren, and abode with them one day.",
      "lat": 32.9214,
      "lng": 35.0692,
-     "unc": false
+     "unc": false,
+     "certainty": "secure",
+     "via": "sea",
+     "viaRef": "Acts 21:7"
     },
     {
      "place": "caesarea",
@@ -9785,7 +10260,8 @@
      "text": "And the next day we that were of Paul’s company departed, and came unto Cæsarea: and we entered into the house of Philip the evangelist, which was one of the seven; and abode with him.",
      "lat": 32.5,
      "lng": 34.8917,
-     "unc": false
+     "unc": false,
+     "certainty": "secure"
     },
     {
      "place": "jerusalem",
@@ -9795,7 +10271,8 @@
      "text": "And when we were come to Jerusalem, the brethren received us gladly.",
      "lat": 31.7767,
      "lng": 35.2345,
-     "unc": false
+     "unc": false,
+     "certainty": "secure"
     }
    ]
   },
@@ -9812,12 +10289,13 @@
     {
      "place": "caesarea",
      "name": "Caesarea",
-     "title": "Caesarea: Paul kept as a prisoner",
+     "title": "Caesarea: Paul kept as a prisoner; a ship of Adramyttium (Acts 27:1–2)",
      "ref": "Acts 25:4",
      "text": "But Festus answered, that Paul should be kept at Cæsarea, and that he himself would depart shortly thither.",
      "lat": 32.5,
      "lng": 34.8917,
-     "unc": false
+     "unc": false,
+     "certainty": "secure"
     },
     {
      "place": "sidon",
@@ -9827,7 +10305,10 @@
      "text": "And the next day we touched at Sidon. And Julius courteously entreated Paul, and gave him liberty to go unto his friends to refresh himself.",
      "lat": 33.561,
      "lng": 35.3719,
-     "unc": false
+     "unc": false,
+     "certainty": "secure",
+     "via": "sea",
+     "viaRef": "Acts 27:2"
     },
     {
      "place": "myra",
@@ -9837,7 +10318,10 @@
      "text": "And when we had sailed over the sea of Cilicia and Pamphylia, we came to Myra, a city of Lycia.",
      "lat": 36.2592,
      "lng": 29.9853,
-     "unc": false
+     "unc": false,
+     "certainty": "secure",
+     "via": "sea",
+     "viaRef": "Acts 27:4"
     },
     {
      "place": "cnidus",
@@ -9847,7 +10331,10 @@
      "text": "And when we had sailed slowly many days, and scarce were come over against Cnidus, the wind not suffering us, we sailed under Crete, over against Salmone;",
      "lat": 36.6858,
      "lng": 27.375,
-     "unc": false
+     "unc": false,
+     "certainty": "secure",
+     "via": "sea",
+     "viaRef": "Acts 27:7"
     },
     {
      "place": "fair-havens",
@@ -9857,27 +10344,36 @@
      "text": "And, hardly passing it, came unto a place which is called The fair havens; nigh whereunto was the city of Lasea.",
      "lat": 34.9297,
      "lng": 24.8003,
-     "unc": false
+     "unc": false,
+     "certainty": "secure",
+     "via": "sea",
+     "viaRef": "Acts 27:7"
     },
     {
      "place": "clauda",
      "name": "Clauda (Cauda)",
-     "title": "Clauda: the storm Euroclydon",
+     "title": "Clauda: running under the island in the storm",
      "ref": "Acts 27:16",
      "text": "And running under a certain island which is called Clauda, we had much work to come by the boat:",
      "lat": 34.8333,
      "lng": 24.0833,
-     "unc": false
+     "unc": false,
+     "certainty": "secure",
+     "via": "sea",
+     "viaRef": "Acts 27:13"
     },
     {
      "place": "malta",
      "name": "Melita (Malta)",
-     "title": "Melita: shipwreck and the viper",
+     "title": "Melita (usually identified with Malta): shipwreck and the viper",
      "ref": "Acts 28:1",
      "text": "And when they were escaped, then they knew that the island was called Melita.",
      "lat": 35.9335,
      "lng": 14.4117,
-     "unc": false
+     "unc": true,
+     "certainty": "uncertain",
+     "via": "sea",
+     "viaRef": "Acts 27:27"
     },
     {
      "place": "syracuse",
@@ -9887,7 +10383,10 @@
      "text": "And landing at Syracuse, we tarried there three days.",
      "lat": 37.0639,
      "lng": 15.2931,
-     "unc": false
+     "unc": false,
+     "certainty": "secure",
+     "via": "sea",
+     "viaRef": "Acts 28:11"
     },
     {
      "place": "rhegium",
@@ -9897,7 +10396,10 @@
      "text": "And from thence we fetched a compass, and came to Rhegium: and after one day the south wind blew, and we came the next day to Puteoli:",
      "lat": 38.1088,
      "lng": 15.6441,
-     "unc": false
+     "unc": false,
+     "certainty": "secure",
+     "via": "sea",
+     "viaRef": "Acts 28:13"
     },
     {
      "place": "puteoli",
@@ -9907,7 +10409,10 @@
      "text": "And from thence we fetched a compass, and came to Rhegium: and after one day the south wind blew, and we came the next day to Puteoli:",
      "lat": 40.8261,
      "lng": 14.1206,
-     "unc": false
+     "unc": false,
+     "certainty": "secure",
+     "via": "sea",
+     "viaRef": "Acts 28:13"
     },
     {
      "place": "appii-forum",
@@ -9917,7 +10422,8 @@
      "text": "And from thence, when the brethren heard of us, they came to meet us as far as Appii forum, and The three taverns: whom when Paul saw, he thanked God, and took courage.",
      "lat": 41.4664,
      "lng": 12.9975,
-     "unc": false
+     "unc": false,
+     "certainty": "secure"
     },
     {
      "place": "three-taverns",
@@ -9927,17 +10433,19 @@
      "text": "And from thence, when the brethren heard of us, they came to meet us as far as Appii forum, and The three taverns: whom when Paul saw, he thanked God, and took courage.",
      "lat": 41.5619,
      "lng": 12.8739,
-     "unc": false
+     "unc": false,
+     "certainty": "secure"
     },
     {
      "place": "rome",
      "name": "Rome",
      "title": "Rome: two whole years in his own hired house",
-     "ref": "Acts 28:16",
-     "text": "And when we came to Rome, the centurion delivered the prisoners to the captain of the guard: but Paul was suffered to dwell by himself with a soldier that kept him.",
+     "ref": "Acts 28:30",
+     "text": "And Paul dwelt two whole years in his own hired house, and received all that came in unto him,",
      "lat": 41.8925,
      "lng": 12.4853,
-     "unc": false
+     "unc": false,
+     "certainty": "secure"
     }
    ]
   }

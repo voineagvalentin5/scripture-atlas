@@ -3,13 +3,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#05080f">
+<meta name="theme-color" content="#080D14">
 <title>Scripture Atlas · Codex Hive Labs</title>
 <meta name="description" content="An interactive 3D globe of the places of the Bible, with every verse that mentions them and the kingdoms of their time.">
 <link rel="icon" type="image/png" sizes="32x32" href="assets/brand/favicon-32.png">
 <link rel="apple-touch-icon" href="assets/brand/favicon-180.png">
 <link rel="preload" href="vendor/fonts/inter-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="vendor/fonts/cormorant-garamond-latin-600-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="vendor/fonts/cinzel-latin-600-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="css/style.css">
 <script type="importmap">
 { "imports": {
@@ -43,7 +44,7 @@
     <div class="search" role="search">
       <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M16 16l4.5 4.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
       <input id="search" type="search" placeholder="Search places, people, events..." autocomplete="off" spellcheck="false"
-             aria-label="Search places, people and events" aria-controls="results" aria-expanded="false" role="combobox">
+             aria-label="Search places, people, events, passages and Hebrew or Greek names" aria-controls="results" aria-expanded="false" role="combobox">
       <ul id="results" role="listbox" hidden></ul>
     </div>
     <button class="round-btn" id="layers-btn" aria-label="Map layers" aria-controls="layers-pop" aria-expanded="false" title="Map layers">
@@ -67,7 +68,7 @@
 <nav class="eras" id="eras" aria-label="Filter by era"></nav>
 
 <div class="timeline" id="timeline">
-  <div class="tl-top"><span class="tl-label" id="tl-label">Timeline · all eras</span><button class="tl-reset" id="tl-reset" hidden>All eras</button></div>
+  <div class="tl-top"><span class="tl-label" id="tl-label">Timeline · all eras</span><span class="tl-btns"><button class="tl-reset tl-info" id="tl-info" hidden>What was happening</button><button class="tl-reset" id="tl-reset" hidden>All eras</button></span></div>
   <div class="tl-track">
     <input id="tl-range" type="range" min="-2100" max="100" step="10" value="-2100" aria-label="Timeline, c. 2100 BC to AD 100" aria-valuetext="All eras">
     <div class="tl-ticks" id="tl-ticks" aria-hidden="true"></div>
@@ -82,11 +83,11 @@
   </button>
   <div class="p-head">
     <svg class="p-medal" viewBox="0 0 48 48" aria-hidden="true">
-      <defs><radialGradient id="mg" cx="50%" cy="45%" r="55%"><stop offset="0" stop-color="#ffd56b"/><stop offset=".55" stop-color="#F2A900"/><stop offset="1" stop-color="#C87600"/></radialGradient></defs>
-      <circle cx="24" cy="24" r="21" fill="rgba(242,169,0,.08)" stroke="url(#mg)" stroke-width="1.4"/>
-      <circle cx="24" cy="24" r="16.5" fill="none" stroke="#C87600" stroke-width=".8" opacity=".7"/>
+      <defs><radialGradient id="mg" cx="50%" cy="45%" r="55%"><stop offset="0" stop-color="#F5E3B7"/><stop offset=".55" stop-color="#E8BC65"/><stop offset="1" stop-color="#B89146"/></radialGradient></defs>
+      <circle cx="24" cy="24" r="21" fill="rgba(232,188,101,.08)" stroke="url(#mg)" stroke-width="1.4"/>
+      <circle cx="24" cy="24" r="16.5" fill="none" stroke="#B89146" stroke-width=".8" opacity=".7"/>
       <path d="M24 5l3.2 15.8L43 24l-15.8 3.2L24 43l-3.2-15.8L5 24l15.8-3.2z" fill="url(#mg)"/>
-      <path d="M24 13l1.6 9.4L35 24l-9.4 1.6L24 35l-1.6-9.4L13 24l9.4-1.6z" fill="#05080f" opacity=".35" transform="rotate(45 24 24)"/>
+      <path d="M24 13l1.6 9.4L35 24l-9.4 1.6L24 35l-1.6-9.4L13 24l9.4-1.6z" fill="#080D14" opacity=".35" transform="rotate(45 24 24)"/>
       <circle cx="24" cy="24" r="2.4" fill="#fff4cf"/>
     </svg>
     <h2 id="p-name"></h2>
@@ -100,6 +101,8 @@
     <button role="tab" id="tab-overview" aria-selected="true" aria-controls="view-overview">Overview</button>
     <button role="tab" id="tab-history" aria-selected="false" aria-controls="view-history">History</button>
     <button role="tab" id="tab-people" aria-selected="false" aria-controls="view-people">People</button>
+    <button role="tab" id="tab-archaeology" aria-selected="false" aria-controls="view-archaeology">Archaeology</button>
+    <button role="tab" id="tab-geography" aria-selected="false" aria-controls="view-geography">Geography</button>
     <button role="tab" id="tab-sources" aria-selected="false" aria-controls="view-sources">Sources</button>
     <button role="tab" id="tab-mentions" aria-selected="false" aria-controls="view-mentions">All mentions <span id="tab-count"></span></button>
   </div>
@@ -115,6 +118,8 @@
   </section>
   <section id="view-history" role="tabpanel" aria-labelledby="tab-history" hidden><div class="x-body" id="x-history"></div></section>
   <section id="view-people" role="tabpanel" aria-labelledby="tab-people" hidden><div class="x-body" id="x-people"></div></section>
+  <section id="view-archaeology" role="tabpanel" aria-labelledby="tab-archaeology" hidden><div class="x-body" id="x-archaeology"></div></section>
+  <section id="view-geography" role="tabpanel" aria-labelledby="tab-geography" hidden><div class="x-body" id="x-geography"></div></section>
   <section id="view-sources" role="tabpanel" aria-labelledby="tab-sources" hidden><div class="x-body" id="x-sources"></div></section>
   <section id="view-mentions" role="tabpanel" aria-labelledby="tab-mentions" hidden>
     <p class="m-title" id="m-title"></p>
@@ -129,9 +134,11 @@
   <section id="view-journey" hidden>
     <div class="p-eras" id="j-meta"></div>
     <p class="j-note" id="j-note"></p>
+    <ul class="j-legend" id="j-legend" aria-label="Route key"><li class="k-land">over land</li><li class="k-sea">by sea</li><li class="k-unc">uncertain or illustrative</li><li class="k-gap">no line: not one trip</li></ul>
     <div class="j-ctrl"><button id="j-prev" aria-label="Previous stop">‹ Prev</button><button id="j-play">Replay route</button><button id="j-next" aria-label="Next stop">Next ›</button></div>
     <ol class="j-steps" id="j-steps"></ol>
   </section>
+  <section id="view-entity" hidden aria-live="polite"><div class="e-body" id="e-body"></div></section>
   <p class="p-source">Scripture: King James Version (public domain) · references open in Hive Scribe</p>
 </aside>
 

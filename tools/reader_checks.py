@@ -1,5 +1,6 @@
 """v0.4 Scribe reader + full-state URL checks (imported by browser_test.py, runnable alone for a quick check)."""
-import asyncio, json, sys
+import asyncio, json, os, sys
+SLOW = float(os.environ.get('SA_SLOW', '1'))
 
 SCRIBE = 'https://scribe.codex-hive.com'
 STATE = """() => { const c = __atlas.camera.position; return {sel: __atlas.selected && __atlas.selected.id, panel: __atlas.panelOpen, era: __atlas.era, layer: __atlas.layer, year: __atlas.year,
@@ -7,7 +8,7 @@ STATE = """() => { const c = __atlas.camera.position; return {sel: __atlas.selec
 
 async def reader_checks(page, ctx, url, out, mobile):
     r = {}
-    async def settle(ms=2600): await page.wait_for_timeout(ms)
+    async def settle(ms=2600): await page.wait_for_timeout(ms * SLOW)   # SA_SLOW=2 on a busy machine (software GL)
     # a place panel with a non-default era + tab, then open a verse
     await page.evaluate("__atlas.closePanel()"); await page.click('.chip[data-era=prophets]'); await settle(400)
     await page.evaluate("__atlas.select('babylon')"); await settle()

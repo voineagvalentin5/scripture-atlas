@@ -24,7 +24,7 @@ async def run(p, mobile):
     vp = {'width': 390, 'height': 844} if mobile else {'width': 1280, 'height': 800}
     ctx = await b.new_context(viewport=vp, device_scale_factor=2 if mobile else 1, is_mobile=mobile, has_touch=mobile)
     await ctx.grant_permissions(['clipboard-read', 'clipboard-write'], origin=URL.rstrip('/'))
-    page = await ctx.new_page(); errs = []
+    page = await ctx.new_page(); page.set_default_timeout(120000); errs = []   # software GL on a shared, busy box
     # the Scribe reader frames scribe.codex-hive.com on demand; its own requests/logs are tracked separately
     page.on('console', lambda m: m.type in ('error', 'warning') and not (m.location or {}).get('url', '').startswith(SCRIBE) and errs.append(f'{m.type}: {m.text}'))
     page.on('pageerror', lambda e: SCRIBE not in (e.stack or '') and errs.append('pageerror: ' + str(e)))

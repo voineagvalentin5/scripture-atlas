@@ -54,31 +54,57 @@ PROV = {
  'Judaea':    [(34.3,31.3),(34.6,31.7),(34.85,32.4),(34.95,32.7),(35.2,32.55),(35.55,32.4),(35.55,31.8),(35.4,31.0),(35.0,30.9),(34.5,31.0)],
  'Galilee':   [(35.05,32.85),(35.1,33.1),(35.6,33.2),(35.65,32.7),(35.55,32.55),(35.2,32.55)],
 }
+# v0.4 hand-drawn approximations (own work; deliberately coarse; see docs/DATA_PROVENANCE.md)
+TRIBES = [(34.85,31.2),(34.95,31.7),(35.0,32.2),(35.0,32.6),(35.15,32.9),(35.3,33.1),(35.6,33.3),(35.75,33.2),(35.95,32.7),(36.1,32.2),(35.95,31.8),(35.6,31.75),(35.45,31.5),(35.35,31.15),(35.05,31.05)]
+PHILISTINES = [(34.25,31.3),(34.45,31.55),(34.6,31.85),(34.75,31.9),(34.9,31.75),(34.85,31.45),(34.65,31.25),(34.4,31.2)]
+COELE_SYRIA = [(34.2,31.2),(34.5,31.8),(34.9,32.8),(35.1,33.3),(35.6,34.6),(36.4,34.7),(36.9,33.6),(36.7,32.6),(36.2,31.6),(35.6,30.5),(34.9,29.9),(34.3,30.5)]
+MACC_JUDEA = [(34.9,31.5),(34.95,31.95),(35.25,32.05),(35.5,31.9),(35.45,31.5),(35.2,31.45)]
+HASMONEAN = [(34.3,31.3),(34.55,31.7),(34.8,32.3),(34.95,32.8),(35.1,33.1),(35.6,33.25),(35.9,32.9),(36.1,32.4),(35.95,31.7),(35.85,31.2),(35.5,30.95),(35.2,30.9),(34.8,31.0),(34.5,31.05)]
 GOLD, TEAL, ROSE, VIOLET, SAND, BLUE, GREEN = '#F2A900', '#3fc1b5', '#e0705a', '#a48cf0', '#e6c58a', '#5aa0ff', '#8fd16a'
 def F(name, geom, color, source, sub=False, label_at=None):
     return dict(name=name, geom=geom, color=color, source=source, sub=sub, label_at=label_at)
 LAYERS = [
- dict(id='patriarchs', era='patriarchs', name='Age of the Patriarchs', date='c. 2000 BC', features=[
+ dict(id='patriarchs', era='patriarchs', name='Age of the Patriarchs', date='c. 2000 BC', years=(-2200, -1600), unc='Basemap year 2000 BC; Canaan is shown as one unit although it was many city-states.', features=[
    F('Egypt (Middle Kingdom)', hb('bc2000','Egypt'), GOLD, 'hb'), F('Canaan', hb('bc2000','Canaan'), TEAL, 'hb'),
    F('Sumer & Akkad (Ur III)', hb('bc2000','Ur'), ROSE, 'hb'), F('Elam', hb('bc2000','Elam'), VIOLET, 'hb')]),
- dict(id='exodus', era='exodus', name='Egypt and Canaan', date='c. 1400 BC', features=[
+ dict(id='exodus', era='exodus', name='Egypt and Canaan', date='c. 1400 BC', years=(-1600, -1200), unc='Basemap year 1500 BC; the Exodus is dated c. 1446 or c. 1260 BC.', features=[
    F('Egypt (New Kingdom)', hb('bc1500','Egypt'), GOLD, 'hb'), F('Canaan', hb('bc2000','Canaan'), TEAL, 'hb'),
    F('Hittite Empire', hb('bc1500','Hittites'), VIOLET, 'hb'), F('Babylonia (Kassite)', hb('bc1500','Babylonia'), ROSE, 'hb'),
    F('Assyria', hb('bc1500','Assyria'), SAND, 'hb')]),
- dict(id='united', era='kingdoms', name='United Kingdom of Israel', date='c. 1000 BC', features=[
+ dict(id='judges', era='judges', name='Israel in the time of the Judges', date='c. 1200–1050 BC', years=(-1200, -1050), unc='Tribal areas and the Philistine coast are hand-drawn estimates; dates of the Judges period depend on the Exodus date (c. 1375–1050 BC on the early dating).', features=[
+   F('Israelite tribes (approx.)', approx(TRIBES), GOLD, 'approx', True), F('Philistines (approx.)', approx(PHILISTINES), ROSE, 'approx', True),
+   F('Egypt', hb('bc1000','Egypt'), SAND, 'hb'), F('Assyria', hb('bc1000','Assyria'), VIOLET, 'hb')]),
+ dict(id='united', era='kingdoms', name='United Kingdom of Israel', date='c. 1000 BC', years=(-1050, -930), unc='The extent of David and Solomon’s kingdom is debated; the outline is hand-drawn.', features=[
    F('United Kingdom of Israel', approx(UNITED), GOLD, 'approx'), F('Egypt', hb('bc1000','Egypt'), SAND, 'hb'),
    F('Assyria', hb('bc1000','Assyria'), ROSE, 'hb'), F('Babylonia', hb('bc1000','Babylonia'), VIOLET, 'hb')]),
- dict(id='divided', era='kingdoms', name='Kingdoms of Israel and Judah', date='c. 850 BC', features=[
+ dict(id='divided', era='kingdoms', name='Kingdoms of Israel and Judah', date='c. 850 BC', years=(-930, -745), unc='Hand-drawn outlines; borders shifted repeatedly.', features=[
    F('Kingdom of Israel', approx(ISRAEL), TEAL, 'approx', True), F('Kingdom of Judah', approx(JUDAH), GOLD, 'approx', True),
    F('Egypt', hb('bc1000','Egypt'), SAND, 'hb'), F('Assyria', hb('bc1000','Assyria'), ROSE, 'hb'), F('Babylonia', hb('bc1000','Babylonia'), VIOLET, 'hb')]),
- dict(id='assyria', era='prophets', name='Neo-Assyrian Empire', date='c. 670 BC', features=[
+ dict(id='assyria', era='prophets', name='Neo-Assyrian Empire', date='c. 670 BC', years=(-745, -612), unc='Hand-drawn outline at its greatest extent.', features=[
    F('Neo-Assyrian Empire', approx(NEO_ASSYRIA), ROSE, 'approx', label_at=(41.5, 35.4)), F('Egypt', hb('bc700','Egypt'), SAND, 'hb'),
    F('Urartu', hb('bc700','Urartu'), VIOLET, 'hb'), F('Elam', hb('bc700','Elam'), TEAL, 'hb')]),
- dict(id='babylonia', era='prophets', name='Neo-Babylonian Empire', date='c. 560 BC', features=[
+ dict(id='babylonia', era='prophets', name='Neo-Babylonian Empire', date='c. 560 BC', years=(-612, -539), unc='Hand-drawn outline.', features=[
    F('Neo-Babylonian Empire', approx(NEO_BABYLON), GOLD, 'approx', label_at=(41.0, 33.8)), F('Egypt', hb('bc700','Egypt'), SAND, 'hb')]),
- dict(id='persia', era='prophets', name='Persian (Achaemenid) Empire', date='c. 500 BC', features=[
+ dict(id='persia', era='prophets', name='Persian (Achaemenid) Empire', date='c. 500 BC', years=(-539, -332), unc='Basemap year 500 BC.', features=[
    F('Achaemenid Persian Empire', hb('bc500','Achaemenid Empire'), VIOLET, 'hb', label_at=(54.0, 33.0))]),
- dict(id='rome', era='nt', name='Roman Empire', date='c. AD 60', features=[
+ dict(id='alexander', era='between', name='Empire of Alexander', date='c. 323 BC', years=(-332, -301), unc='Basemap year 323 BC.', features=[
+   F('Empire of Alexander', hb('bc323','Empire of Alexander'), GOLD, 'hb', label_at=(44.0, 33.5))]),
+ dict(id='ptolemaic', era='between', name='Ptolemies and Seleucids', date='c. 250 BC', years=(-301, -198), unc='Basemap year 200 BC; Judea was under the Ptolemies until c. 198 BC. Borders in Syria moved in repeated wars.', features=[
+   F('Ptolemaic Kingdom', hb('bc200','Ptolemaic Kingdom'), SAND, 'hb'), F('Seleucid Kingdom', hb('bc200','Seleucid Kingdom'), VIOLET, 'hb', label_at=(45.0, 34.0))]),
+ dict(id='seleucid', era='between', name='Seleucid rule over Judea', date='c. 190 BC', years=(-198, -167), unc='Basemap year 200 BC, adjusted by hand: Coele-Syria (including Judea) is moved from the Ptolemies to the Seleucids after c. 198 BC (dashed).', features=[
+   F('Seleucid Kingdom', hb('bc200','Seleucid Kingdom'), VIOLET, 'hb', label_at=(45.0, 34.0)),
+   F('Coele-Syria (Seleucid, approx.)', hb('bc200','Ptolemaic Kingdom').intersection(approx(COELE_SYRIA)), VIOLET, 'approx', True),
+   F('Ptolemaic Kingdom', hb('bc200','Ptolemaic Kingdom').difference(approx(COELE_SYRIA)), SAND, 'hb')]),
+ dict(id='maccabean', era='between', name='The Maccabean revolt', date='c. 164 BC', years=(-167, -140), unc='The area held by the Maccabees changed year by year; the outline is a hand-drawn estimate around Jerusalem.', features=[
+   F('Judea under the Maccabees (approx.)', approx(MACC_JUDEA), GOLD, 'approx', True),
+   F('Seleucid Kingdom', unary_union([hb('bc200','Seleucid Kingdom'), hb('bc200','Ptolemaic Kingdom').intersection(approx(COELE_SYRIA)).difference(approx(MACC_JUDEA))]), VIOLET, 'approx', label_at=(45.0, 34.0)),
+   F('Ptolemaic Kingdom', hb('bc200','Ptolemaic Kingdom').difference(approx(COELE_SYRIA)), SAND, 'hb')]),
+ dict(id='hasmonean', era='between', name='The Hasmonean kingdom', date='c. 90 BC', years=(-140, -63), unc='Hasmonean borders are a hand-drawn estimate near their greatest extent (c. 80 BC). The basemap (100 BC) wrongly gives Judea to the Ptolemies, so the Levant is left unassigned outside the Hasmonean outline.', features=[
+   F('Hasmonean kingdom (approx.)', approx(HASMONEAN), GOLD, 'approx', True),
+   F('Seleucid Kingdom', hb('bc100','Seleucid Kingdom'), VIOLET, 'hb'), F('Ptolemaic Kingdom', hb('bc100','Ptolemaic Kingdom').difference(approx(COELE_SYRIA)), SAND, 'hb'),
+   F('Nabataean Kingdom', hb('bc100','Nabatean Kingdom').difference(approx(HASMONEAN)), TEAL, 'hb'), F('Parthia', hb('bc100','Parthia'), ROSE, 'hb'),
+   F('Roman Republic', hb('bc100','Roman Republic'), BLUE, 'hb', label_at=(16.0, 47.0))]),
+ dict(id='rome', era='nt', name='Roman Empire', date='c. AD 60', years=(-63, 135), unc='Basemap year 1 BC; provinces are hand-drawn and changed several times (Judaea was ruled by Herod until 4 BC).', features=[
    F('Roman Empire', hb('bc1','Roman Empire'), GOLD, 'hb', label_at=(16.0, 47.0)),
    F('Nabataean Kingdom', hb('bc1','Nabatean Kingdom'), SAND, 'hb')] +
    [F(n, approx(p), TEAL if n in ('Judaea', 'Galilee') else GOLD, 'approx', True) for n, p in PROV.items()]),
@@ -98,7 +124,7 @@ for L in LAYERS:
         g = f['geom']; clipped = g.intersection(CLIP)
         la = f['label_at'] or (lambda c: (round(c.x, 2), round(c.y, 2)))(max(getattr(clipped, 'geoms', [clipped]), key=lambda p: p.area).representative_point())
         feats.append({'name': f['name'], 'color': f['color'], 'source': f['source'], 'sub': f['sub'], 'label': la, 'polys': rings(g)})
-    res['layers'].append({k: L[k] for k in ('id', 'era', 'name', 'date')} | {'features': feats})
+    res['layers'].append({k: L[k] for k in ('id', 'era', 'name', 'date')} | {'from': L['years'][0], 'to': L['years'][1], 'uncertainty': L['unc'], 'features': feats})
 ne = get('rivers10.geojson', NE)
 for f in ne['features']:
     n = f['properties'].get('name')

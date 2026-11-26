@@ -6,11 +6,31 @@ with the place's name, era, a short description and key verse references.
 
 Everything (Three.js, fonts, Earth imagery, data) is bundled in this folder, so it runs fully offline.
 
+**New in v0.4** (details in `docs/`):
+- **Biblical intelligence engine** (`js/engine.js`, `data/engine/`): 1,389 entities (202 places, 284 modern sites,
+  777 people, 64 events, 16 periods, 33 polities, 13 journeys) and 6,567 sourced relations. No LLM, no generated facts.
+  Schema and API: `docs/ENGINE.md`.
+- **Universal search**: places, people, events, periods, kingdoms, journeys, verse references (`Dan 1:1`), KJV spellings,
+  former names, Hebrew, Greek, Strong's numbers; typo-tolerant.
+- **Pages for people, events, periods, kingdoms, passages and years** with permanent links (`#person-daniel`,
+  `#passage-gen.12.1`, `#year--160`). The passage page shows the KJV text, the Hebrew/Greek words with transliteration,
+  and the places, people, events and journeys of the verse, and exports a Hive Academy lesson seed (Markdown/JSON).
+- **Time as a dimension**: 14 period maps (now with Judges, Alexander, Ptolemaic, Seleucid, Maccabean, Hasmonean),
+  chosen by year; place names change with the year (Jebus before David); each map says how certain it is.
+- **Archaeology and Geography tabs**: identification candidates, Pleiades and Wikidata records; elevation with its
+  source (or “no reliable data”), nearby rivers, distance to Jerusalem, who ruled it in each period.
+- **Journeys** show land, sea and uncertain legs differently, no line between separate trips, a certainty badge per
+  stop, and an illustrative terrain profile per leg.
+- **Map styles**: geographic, historical, archaeological (candidate sites as pins) and Codex.
+- **Territories** have organic smoothed edges, a soft gradient fill and a feathered inner edge; hand-drawn borders
+  stay dashed.
+- Blueprint palette and type (Cinzel, Inter, Crimson Pro; Noto Serif Hebrew/Greek).
+
 ## How to open it
 
 **Quickest:** open the single-file build, `../scripture-atlas-standalone/Scripture_Atlas.html`, straight from disk
 (double-click it). Everything is inlined, so it works offline from `file://` with no server. It uses the 4K globe
-imagery to stay about 7 MB; the folder version below picks 8K imagery on capable desktops.
+imagery and compressed data to stay about 10 MB; the folder version below picks 8K imagery on capable desktops.
 
 **Folder version:** the app uses JavaScript modules, so browsers won't run `index.html` straight from `file://`.
 Serve the folder with any small local web server:
@@ -34,6 +54,12 @@ link into an open atlas) brings back the same view:
 | `#journey-paul2&step=3` | Paul's second journey at stop 3 |
 | `#era-kingdoms&cam=32.00,35.50,180` | an era (and its map) with the camera at lat, lng, distance |
 | `#year=-600&layer=babylonia` | a timeline year, optionally a different map layer |
+| `#person-daniel`, `#event-call-of-abram`, `#period-maccabean`, `#polity-kingdom-of-judah` | entity pages |
+| `#passage-gen.12.1` | a passage page (Hive Scribe verse ids) |
+| `#year--160` | everything the atlas knows about 160 BC |
+| `…&mode=historical` | any of the above in a map style (geographic, historical, archaeological, codex) |
+
+All routes are listed in `docs/HOOKS.md`. The atlas uses hash routes so it works from disk; see `docs/DECISIONS.md`.
 
 The older `#jerusalem` form still works. Other apps (e.g. Hive Scribe) can link to `…/#place-<id>`.
 
@@ -42,7 +68,7 @@ The older `#jerusalem` form still works. Other apps (e.g. Hive Scribe) can link 
 - **Zoom buttons** (left on desktop, right on phones): `+`, `−` and reset view.
 - **Clusters**: when zoomed out, nearby places merge into numbered gold bubbles (labelled with the main place when
   there is room). Tap a bubble to zoom in on that group.
-- **200 places**: the original 25 plus 175 from OpenBible.info's Bible Geocoding Data. Main places have gold pins.
+- **202 places**: the original 25 plus 177 from OpenBible.info's Bible Geocoding Data. Main places have gold pins.
   Minor places get smaller pins, which shrink when you zoom out, and their names appear only when you zoom in.
   **Places whose location is uncertain** (OpenBible confidence below 50%) have a pale pin with a dashed ring and an
   italic name with “?”. Their panel says **Location uncertain** and gives the confidence.
@@ -65,11 +91,11 @@ The older `#jerusalem` form still works. Other apps (e.g. Hive Scribe) can link 
   - **All mentions (N)**: every KJV verse naming the place, grouped by book, with the name highlighted, a filter box,
     book chips and paging. Other names for the place are listed as separate groups.
 - **Timeline** (bottom): drag from c. 2100 BC to AD 100. It filters places by era and switches the territory map
-  (Patriarchs → Egypt & Canaan → United Kingdom → Israel & Judah → Assyria → Babylon → Persia → Rome).
-  The era chips and the slider stay in sync, and “All eras” resets it. From c. 400 BC to the birth of Christ
-  (“Between the Testaments”), all places are shown.
-- **Journeys** (route button beside search), grouped by Testament, 13 routes and 141 stops:
-  Old Testament: Abraham, Jacob, Joseph into Egypt, the Exodus (one traditional reconstruction, drawn dashed), Elijah,
+  (Patriarchs → Exodus → Judges → United Kingdom → Israel & Judah → Assyria → Babylon → Persia → Alexander → Ptolemies → Seleucids → Maccabees → Hasmoneans → Rome).
+  The era chips and the slider stay in sync, and “All eras” resets it. “Between the Testaments” covers c. 400 BC to
+  the birth of Christ. The ⓘ button beside the timeline opens everything known about the chosen year.
+- **Journeys** (route button beside search), grouped by Testament, 13 routes:
+  Old Testament: Abraham, Jacob, Joseph into Egypt, the Exodus (one traditional reconstruction), Elijah,
   Jonah, the exile to Babylon, the return under Zerubbabel, Ezra and Nehemiah.
   New Testament: Jesus's ministry, Paul's first, second and third journeys, Paul's voyage to Rome.
   The route draws itself on the globe, numbered stops are clickable, and the panel lists every step with its KJV verse
@@ -78,14 +104,21 @@ The older `#jerusalem` form still works. Other apps (e.g. Hive Scribe) can link 
   Use Prev / Next (or ← →) and “Replay route”. “Open <place> →” jumps to that place.
 - **Map layers** button: pick any period map, or turn rivers on and off. Boundaries are approximate
   (dashed = hand-drawn estimate).
-- **Search** (press `/`): places, people or events. Deep links: `#place-jerusalem`, `#journey-exodus`.
+- **Search** (press `/`): places, people, events, periods, kingdoms, journeys, verse references, Hebrew or Greek.
+  Results show their type; Enter opens the first.
+- **Archaeology / Geography tabs** in the place panel (see above). **Map style** is in the Layers popover.
 
 ## Files
 ```
 index.html               page shell, breadcrumb, timeline, panel, footer
-css/style.css            Codex Hive theme (Honey #F2A900 / Amber #C87600, Inter + Cormorant), responsive
-js/app.js                globe, markers, overlays, timeline, journeys, panel, mentions, search
-data/locations.json      200 places + 13 journeys (built by the tools below)
+css/style.css            Codex Hive theme (blueprint palette: Midnight #080D14, gold #E8BC65 / #B89146; Cinzel, Inter, Crimson Pro), responsive
+js/app.js                globe, markers, overlays, timeline, journeys, panel, mentions, search, entity pages, modes
+js/engine.js             the biblical intelligence engine (no dependencies; also runs in Node)
+data/engine/             engine.json + KJV text and Hebrew/Greek words by book (built by tools/build_engine.py)
+data/geography.json      elevation, rivers, distances, terrain profiles (tools/build_geography.py)
+data/archaeology.json    identification candidates, Pleiades and Wikidata records (tools/build_geography.py)
+docs/                    audit, engine, routes/hooks, decisions, provenance, limitations, checklists, review fixes, reconstructions
+data/locations.json      202 places + 13 journeys (built by the tools below)
 data/mentions/<id>.json  per place: full KJV mention list + History / People / Sources data, loaded when needed
 data/geo.json            territory layers + rivers (modified from historical-basemaps; GPL-3.0, see LICENSE-geo.txt)
 assets/, vendor/         NASA imagery, brand marks, Three.js, fonts (all local; no network calls at runtime)
@@ -98,6 +131,11 @@ tools/build_standalone.py  the single-file build (needs Node + esbuild: npm i es
 tools/standalone_test.py   opens the single file from file:// (offline) on desktop and phone
 tools/build_geo.py       builds geo.json (downloads sources into tools/sources/)
 tools/browser_test.py    Playwright test + screenshots: python3 tools/browser_test.py http://localhost:8080/
+tools/browser_test_v04.py  v0.4 assertions at 1440 / 1024 / 768 / 390 px (engine, search, pages, tabs, modes, a11y, perf)
+tools/build_engine.py    builds data/engine/ (needs tools/sources/stepbible); fails on any unverified item
+tools/build_geography.py builds geography/archaeology data (terrain tiles, Pleiades, Wikidata; cached in tools/sources/)
+tools/shot_territories.py  territory before/after screenshots
+tests/                   node --test tests/engine.test.mjs tests/data.test.mjs; python3 tests/check_data_mutation.py
 NOTICE.txt, LICENSE-geo.txt   credits & licenses
 ```
 
@@ -108,6 +146,9 @@ python3 tools/build_data.py [path/to/eng-kjv_vpl.txt]
 python3 tools/build_v3.py   [path/to/eng-kjv_vpl.txt]
 python3 tools/check_data.py
 python3 tools/build_extras.py
+python3 tools/build_geo.py
+python3 tools/build_engine.py
+python3 tools/build_geography.py
 python3 tools/build_standalone.py [path/to/node_modules]   # optional: refresh Scripture_Atlas.html
 ```
 For the new places, “All mentions” uses OpenBible’s disambiguated verse list, so Bethel 1 is kept apart from Bethel 2,
@@ -115,8 +156,9 @@ and the place Dan from the tribe. It is limited to verses where the KJV text act
 Key verses must be in that list, or the build fails. Every journey step’s verse is checked for its keyword.
 
 ## Notes & limitations
+Full list: `docs/LIMITATIONS.md`.
 - Coordinates and confidence come from OpenBible.info’s top identification. Many sites are debated, and the pin
-  shows one proposal. 24 places are marked uncertain (21 more are “probable”). Site lines follow the confidence:
+  shows one proposal. 25 places are marked uncertain (26 more are “probable”). Site lines follow the confidence:
   “Identified with” only for high confidence, “Often identified with” for medium, “One proposed identification”
   or “Traditional identification” for low.
 - Descriptions are short and drawn from the KJV text, plus the modern location.
@@ -124,8 +166,11 @@ Key verses must be in that list, or the build fails. Every journey step’s vers
 - Journeys connect the named stops with simple arcs. They are not real roads or sea lanes, and the Exodus route is one
   traditional reconstruction.
 - Regions (Egypt, Moab, Asia…) are shown as a single pin at a representative point.
-- People are found by name matching in the same verse, so the list shows who is *named with* a place, not proof they
-  were there. Names that are also tribes or places (Israel, Judah, Benjamin, Ephraim…) are left out.
+- People come from STEPBible TIPNR, which tells namesakes apart. The People tab shows who is *named with* a place in
+  the same verse, not proof they were there.
+- Elevation is for the pin position (DEM grid ~150 m); regions and seas show no single elevation. Terrain profiles
+  follow straight lines between stops and are illustrative.
+- The single-file build needs a browser with DecompressionStream (Chrome/Edge 80+, Firefox 113+, Safari 16.4+).
 - Saved places live in this browser only (localStorage), not in an account; clearing site data removes them.
 - Clusters are recomputed as the globe turns, so a bubble's count can change while rotating.
 - No analytics or trackers. The Atlas itself makes no network requests; the Scribe reader loads

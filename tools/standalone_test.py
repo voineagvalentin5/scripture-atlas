@@ -26,15 +26,23 @@ async def run(p, mobile):
     r['readerBack'] = await page.evaluate("({reader: __atlas.readerOpen, sel: __atlas.selected && __atlas.selected.id})")
     await page.click('#tab-mentions'); await page.wait_for_selector('#m-list li', timeout=10000)
     r['mentions'] = await page.text_content('#m-status')
-    await page.click('#tab-people'); await page.wait_for_selector('#x-people .x-lead'); r['people'] = await page.evaluate("document.querySelectorAll('#x-people .x-pn').length")
+    await page.click('#tab-people'); await page.wait_for_selector('#x-people .x-pn'); r['people'] = await page.evaluate("document.querySelectorAll('#x-people .x-pn').length")
     await page.evaluate("__atlas.closePanel()"); await page.evaluate("location.hash = '#journey-rome'"); await page.wait_for_timeout(5000)
     r['journey'] = await page.evaluate('__atlas.journey')
     await page.screenshot(path=OUT + f'standalone-{"mobile" if mobile else "desktop"}-journey-rome.png')
+    # v0.4: engine, passage page, search and the Geography tab work from file:// (gzip-packed data)
+    await page.evaluate("__atlas.closePanel()"); await page.evaluate("location.hash = '#passage-gen.12.1'")
+    await page.wait_for_function("document.querySelector('#e-body') && document.querySelector('#e-body').textContent.includes('Get thee out')", timeout=30000)
+    r['passage'] = await page.evaluate("(() => { const t = document.querySelector('#e-body').textContent; return {kjv: t.includes('Get thee out'), hebrew: /[\u0590-\u05FF]/.test(t), haran: /Haran/.test(t)}; })()")
+    await page.screenshot(path=OUT + f'standalone-{"mobile" if mobile else "desktop"}-passage.png')
+    r['search'] = await page.evaluate("__atlas.engine.search('Dan 1:1', {limit: 3}).map((x) => x.id || (x.entity && x.entity.id) || x.type)")
+    await page.evaluate("location.hash = '#place-jerusalem&tab=geography'"); await page.wait_for_function("document.querySelector('#x-geography') && /745/.test(document.querySelector('#x-geography').textContent)", timeout=20000)
+    r['geography'] = True
     await page.evaluate("__atlas.closePanel()"); await page.wait_for_timeout(300)
     await page.evaluate("document.querySelector('.foot a[href=\"NOTICE.txt\"]').click()"); await page.wait_for_timeout(400)
     r['credits'] = await page.evaluate("(() => { const d = document.querySelector('#sa-notice'); return {open: d.open, gpl: d.textContent.includes('GNU GENERAL PUBLIC LICENSE'), openbible: d.textContent.includes('OpenBible.info')}; })()")
     r['errors'] = errs; r['network'] = net
-    r['ok'] = r['boot']['markers'] == 200 and r['boot']['sel'] == 'babylon' and not r['boot']['err'] and r['people'] > 0 and r['journey'] and r['journey']['id'] == 'rome' and r['credits']['open'] and r['credits']['gpl'] and not errs and not net and r['readerOffline']['open'] and r['readerOffline']['msg'] and not r['readerBack']['reader'] and r['readerBack']['sel'] == 'babylon'
+    r['ok'] = r['passage']['kjv'] and r['passage']['hebrew'] and r['geography'] and r['boot']['markers'] == 202 and r['boot']['sel'] == 'babylon' and not r['boot']['err'] and r['people'] > 0 and r['journey'] and r['journey']['id'] == 'rome' and r['credits']['open'] and r['credits']['gpl'] and not errs and not net and r['readerOffline']['open'] and r['readerOffline']['msg'] and not r['readerBack']['reader'] and r['readerBack']['sel'] == 'babylon'
     print(json.dumps(r, indent=1)); await b.close(); return r
 
 async def main():

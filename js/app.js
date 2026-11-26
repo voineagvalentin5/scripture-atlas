@@ -2,15 +2,16 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { CSS2DRenderer, CSS2DObject } from 'three/addons/renderers/CSS2DRenderer.js';
+import { createEngine } from './engine.js';
 
 const R = 100, MIN_D = 102.5, MAX_D = 620, FLY_D = 146, IDLE_MS = 6000, STEM = 3.4;
-const HONEY = new THREE.Color('#F2A900');
+const HONEY = new THREE.Color('#E8BC65');   // PDF palette: Radiant Gold
 const $ = (s) => document.querySelector(s);
 const isMobile = () => innerWidth <= 760;
 // the single-file build inlines images as data: URLs; the folder build loads them from assets/
 const asset = (p) => (window.__SA_ASSETS && window.__SA_ASSETS[p]) || p;
 const LOW_FX = isMobile() || (navigator.deviceMemory && navigator.deviceMemory <= 4) || (navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 4);
-const ERA_LAYER = { patriarchs: 'patriarchs', exodus: 'exodus', kingdoms: 'divided', prophets: 'assyria', nt: 'rome' };
+const ERA_LAYER = { patriarchs: 'patriarchs', exodus: 'exodus', judges: 'judges', kingdoms: 'divided', prophets: 'assyria', between: 'ptolemaic', nt: 'rome' };
 const ICONS = {
   all: '<circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c3 3.2 3 13.8 0 17M12 3.5c-3 3.2-3 13.8 0 17"/>',
   patriarchs: '<path d="M3 19h18M5 19l7-13 7 13M12 6v13M9.5 19l2.5-5 2.5 5"/>',
@@ -18,6 +19,8 @@ const ICONS = {
   kingdoms: '<path d="M4 17.5h16M4.5 15.5l-1-8 5 4 3.5-6 3.5 6 5-4-1 8z"/>',
   prophets: '<path d="M7 4h11a2 2 0 0 1 2 2v1.5h-4M7 4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h9a2 2 0 0 0 2-2V7.5M8.5 9.5h6M8.5 13h6M8.5 16.5h4"/>',
   nt: '<path d="M12 3v18M6.5 8.5h11"/>',
+  judges: '<path d="M12 3.5v17M7 20.5h10M4.5 7.5h15M7 7.5l-3 6.5h6zM17 7.5l-3 6.5h6z"/>',
+  between: '<path d="M4 20V9.5M20 20V9.5M3 9.5L12 4l9 5.5M8 20v-7M12 20v-7M16 20v-7M2.5 20.5h19"/>',
 };
 const icon = (k) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[k] || ''}</svg>`;
 const BOOK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true"><path d="M12 6.5C10 5 7 4.5 3.5 5v13c3.5-.5 6.5 0 8.5 1.5 2-1.5 5-2 8.5-1.5V5C17 4.5 14 5 12 6.5zM12 6.5v13"/></svg>';
@@ -53,12 +56,12 @@ function toVec(lat, lng, r = R) {   // matches THREE.SphereGeometry equirectangu
 // ---------- globe: Blue Marble topo-bathy, relief shading from GEBCO elevation, warm sun from upper left ----------
 const SUN = new THREE.Vector3(-0.62, 0.55, 0.56).normalize();   // view space
 const globeMat = new THREE.ShaderMaterial({
-  uniforms: { map: { value: null }, relief: { value: null }, texel: { value: new THREE.Vector2(1 / 8192, 1 / 4096) }, sun: { value: SUN }, bumpK: { value: 7.0 } },
+  uniforms: { map: { value: null }, relief: { value: null }, texel: { value: new THREE.Vector2(1 / 8192, 1 / 4096) }, sun: { value: SUN }, bumpK: { value: 7.0 }, mode: { value: 0 } },
   vertexShader: /* glsl */`
     varying vec2 vUv; varying vec3 vObjN; varying vec3 vV;
     void main(){ vUv = uv; vObjN = normalize(position); vec4 mv = modelViewMatrix * vec4(position,1.0); vV = normalize(-mv.xyz); gl_Position = projectionMatrix * mv; }`,
   fragmentShader: /* glsl */`
-    uniform sampler2D map; uniform sampler2D relief; uniform vec2 texel; uniform vec3 sun; uniform float bumpK;
+    uniform sampler2D map; uniform sampler2D relief; uniform vec2 texel; uniform vec3 sun; uniform float bumpK; uniform float mode;
     varying vec2 vUv; varying vec3 vObjN; varying vec3 vV;
     void main(){
       vec3 tex = texture2D(map, vUv).rgb;
@@ -69,18 +72,23 @@ const globeMat = new THREE.ShaderMaterial({
       vec3 north = cross(n, east);
       float hx = texture2D(relief, vUv + vec2(texel.x, 0.0)).r - texture2D(relief, vUv - vec2(texel.x, 0.0)).r;
       float hy = texture2D(relief, vUv + vec2(0.0, texel.y)).r - texture2D(relief, vUv - vec2(0.0, texel.y)).r;
-      vec3 pn = normalize(n - bumpK * (1.0 - water) * (hx * east + hy * north));
+      vec3 pn = normalize(n - bumpK * (mode > 1.5 && mode < 2.5 ? 1.7 : 1.0) * (1.0 - water) * (hx * east + hy * north));
       vec3 N = normalize(mat3(viewMatrix) * pn), N0 = normalize(mat3(viewMatrix) * n);
       float ndl = dot(N, sun);
       float diff = smoothstep(-0.25, 1.0, ndl);
       vec3 sunCol = vec3(1.08, 0.94, 0.74);
       vec3 col = pow(tex, vec3(1.05)) * 1.18;
       col = mix(col, col * vec3(0.80, 0.95, 1.12), water * 0.5);
+      float lum = dot(tex, vec3(0.299, 0.587, 0.114));
+      // map styles: 1 historical (parchment), 2 archaeological (stone, stronger relief), 3 Codex navy-and-gold
+      if (mode > 0.5 && mode < 1.5) col = mix(vec3(0.89, 0.80, 0.62) * (0.55 + 0.75 * lum), vec3(0.42, 0.52, 0.55) * (0.7 + 0.6 * lum), water);
+      else if (mode > 1.5 && mode < 2.5) col = mix(vec3(0.80, 0.74, 0.64) * (0.45 + 0.9 * lum), vec3(0.22, 0.30, 0.36), water);
+      else if (mode > 2.5) col = mix(mix(vec3(0.067, 0.114, 0.161), vec3(0.72, 0.57, 0.27), smoothstep(0.12, 0.65, lum)) * 1.25, vec3(0.027, 0.212, 0.325) * 1.2, water);
       vec3 lit = col * (vec3(0.13, 0.16, 0.24) + sunCol * diff * 1.05);
       vec3 H = normalize(sun + vV);
       lit += vec3(1.0, 0.82, 0.5) * pow(max(dot(N0, H), 0.0), 55.0) * 0.55 * water;   // golden glint on water
       float fres = pow(1.0 - max(dot(N0, vV), 0.0), 2.6);
-      lit += vec3(0.25, 0.55, 1.0) * fres * 0.65;
+      lit += (mode > 2.5 ? vec3(0.91, 0.74, 0.40) : vec3(0.25, 0.55, 1.0)) * fres * 0.65;
       gl_FragColor = vec4(lit, 1.0);
     }`,
 });
@@ -111,7 +119,7 @@ if (!LOW_FX) {
   const n = 2400, pos = new Float32Array(n * 3), v = new THREE.Vector3();
   for (let i = 0; i < n; i++) { v.randomDirection().multiplyScalar(1700 + Math.random() * 1700); pos.set([v.x, v.y, v.z], i * 3); }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-  scene.add(new THREE.Points(g, new THREE.PointsMaterial({ color: 0xf3e6c6, size: 1.3, sizeAttenuation: false, transparent: true, opacity: 0.55, depthWrite: false })));
+  scene.add(new THREE.Points(g, new THREE.PointsMaterial({ color: 0xF5E3B7, size: 1.3, sizeAttenuation: false, transparent: true, opacity: 0.55, depthWrite: false })));
 }
 
 // ---------- overlay: rivers + historical territories, painted into a canvas over the region ----------
@@ -137,19 +145,32 @@ function paintOverlay() {
   const k = W / 4096;
   c.clearRect(0, 0, W, H);
   c.lineJoin = c.lineCap = 'round';
+  // territories: Chaikin-smoothed outlines (organic edges, same shape), a gradient fill that deepens toward the border,
+  // a feathered inner edge and a soft outer glow; hand-drawn approximations keep a dashed border
   const path = (polys) => { c.beginPath(); for (const p of polys) for (const ring of p) { ring.forEach(([x, y], i) => (i ? c.lineTo(px(x), py(y)) : c.moveTo(px(x), py(y)))); c.closePath(); } };
   const lay = GEO.layers.find((l) => l.id === activeLayer);
   if (lay) {
     const feats = [...lay.features].sort((a, b) => a.sub - b.sub);   // provinces on top of the empire
     for (const f of feats) {
-      const hl = hlFeature === f.name, dim = hlFeature && !hl;
-      path(f.polys);
-      c.fillStyle = hexA(f.color, hl ? 0.20 : dim ? 0.06 : f.sub ? 0.12 : 0.10); c.fill('evenodd');
-      c.save(); c.shadowColor = f.color; c.shadowBlur = (hl ? 22 : 12) * k;
-      c.strokeStyle = hexA(f.color, hl ? 1 : dim ? 0.45 : 0.85); c.lineWidth = (hl ? 4.5 : f.sub ? 2.2 : 3) * k;
-      if (f.source === 'approx') c.setLineDash([10 * k, 6 * k]);
+      const hl = hlFeature === f.name, dim = hlFeature && !hl, sm = smoothPolys(f);
+      const [bx0, by0, bx1, by1] = f._bb, cx = px((bx0 + bx1) / 2), cy = py((by0 + by1) / 2);
+      const rad = Math.max(8, Math.hypot(px(bx1) - px(bx0), py(by0) - py(by1)) / 2);
+      const a0 = hl ? 0.16 : dim ? 0.05 : f.sub ? 0.11 : 0.08, a1 = hl ? 0.32 : dim ? 0.10 : f.sub ? 0.22 : 0.17;
+      const g = c.createRadialGradient(cx, cy, rad * 0.1, cx, cy, rad);
+      g.addColorStop(0, hexA(f.color, a0)); g.addColorStop(1, hexA(f.color, a1));
+      path(sm); c.fillStyle = g; c.fill('evenodd');
+      // feathered inner edge: a few wide, faint strokes clipped to the inside of the shape
+      c.save(); path(sm); c.clip('evenodd');
+      for (const [w, al] of [[34, 0.05], [20, 0.06], [10, 0.08]]) { c.strokeStyle = hexA(f.color, al * (dim ? 0.5 : hl ? 1.6 : 1)); c.lineWidth = w * k; c.stroke(); }
+      c.restore();
+      // border: soft outer glow, coloured line (dashed when approximate), thin light core
+      path(sm);
+      c.save(); c.shadowColor = hexA(f.color, 0.9); c.shadowBlur = (hl ? 22 : 14) * k;
+      c.strokeStyle = hexA(f.color, hl ? 0.95 : dim ? 0.4 : 0.78); c.lineWidth = (hl ? 4 : f.sub ? 2 : 2.6) * k;
+      if (f.source === 'approx') c.setLineDash([12 * k, 7 * k]);
       c.stroke(); c.restore();
-      c.strokeStyle = hexA('#fff3d0', hl ? 0.9 : 0.35); c.lineWidth = (hl ? 1.6 : 0.9) * k; c.setLineDash([]); c.stroke();
+      c.save(); if (f.source === 'approx') c.setLineDash([12 * k, 7 * k]);
+      c.strokeStyle = hexA('#F5E3B7', hl ? 0.85 : 0.3); c.lineWidth = (hl ? 1.4 : 0.8) * k; c.stroke(); c.restore();
     }
   }
   if (showRivers) for (const r of GEO.rivers) {
@@ -168,6 +189,40 @@ function paintOverlay() {
     const obj = new CSS2DObject(el); obj.position.copy(toVec(f.label[1], f.label[0], R * 1.003)); scene.add(obj);
     terrLabels.push({ obj, el, f, w: f.name.length * 8.2 + 20 });
   }
+}
+// Organic outlines, cached per feature. Long edges are first densified (so corner-cutting only rounds the corners and
+// the shape stays faithful), all borders get a gentle deterministic meander (a smooth function of position, so shared
+// borders move together; amplitude ~0.04° for hand-drawn estimates, ~0.02° for basemap borders, inside their stated uncertainty), then Chaikin corner-cutting (2 passes).
+function densify(ring, step) {
+  const o = [];
+  for (let i = 0; i < ring.length; i++) {
+    const [x0, y0] = ring[i], [x1, y1] = ring[(i + 1) % ring.length], n = Math.max(1, Math.round(Math.hypot(x1 - x0, y1 - y0) / step));
+    for (let k = 0; k < n; k++) o.push([x0 + (x1 - x0) * k / n, y0 + (y1 - y0) * k / n]);
+  }
+  return o;
+}
+const meander = ([x, y], k = 1) => [x + k * (0.028 * Math.sin(y * 7.3 + x * 2.1) + 0.014 * Math.sin(y * 17.9 - x * 5.3)), y + k * (0.028 * Math.sin(x * 6.7 - y * 1.9) + 0.014 * Math.sin(x * 15.1 + y * 4.7))];
+function chaikin(ring, n = 2, approx = false) {
+  let r = ring[0][0] === ring[ring.length - 1][0] && ring[0][1] === ring[ring.length - 1][1] ? ring.slice(0, -1) : ring;
+  r = densify(r, approx ? 0.12 : 0.2).map((pt) => meander(pt, approx ? 1 : 0.55));   // basemap borders: smaller meander, within the source's own resolution
+  for (let it = 0; it < n && r.length > 2; it++) {
+    const o = [];
+    for (let i = 0; i < r.length; i++) {
+      const [x0, y0] = r[i], [x1, y1] = r[(i + 1) % r.length];
+      o.push([0.75 * x0 + 0.25 * x1, 0.75 * y0 + 0.25 * y1], [0.25 * x0 + 0.75 * x1, 0.25 * y0 + 0.75 * y1]);
+    }
+    r = o;
+  }
+  return r;
+}
+function smoothPolys(f) {
+  if (!f._sm) {
+    f._sm = f.polys.map((p) => p.map((ring) => chaikin(ring, 2, f.source === 'approx')));
+    let bb = [Infinity, Infinity, -Infinity, -Infinity];
+    for (const p of f.polys) for (const [x, y] of p[0]) bb = [Math.min(bb[0], x), Math.min(bb[1], y), Math.max(bb[2], x), Math.max(bb[3], y)];
+    f._bb = bb;
+  }
+  return f._sm;
 }
 function hexA(hex, a) { const n = parseInt(hex.slice(1), 16); return `rgba(${n >> 16},${(n >> 8) & 255},${n & 255},${a})`; }
 function inRing(x, y, ring) { let ins = false; for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) { const [xi, yi] = ring[i], [xj, yj] = ring[j]; if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) ins = !ins; } return ins; }
@@ -199,7 +254,7 @@ const TARGET = canvasTex((g, s) => {
   rays.addColorStop(0, 'rgba(255,230,160,.9)'); rays.addColorStop(1, 'rgba(255,200,80,0)');
   g.fillStyle = rays;
   for (let i = 0; i < 8; i++) { g.save(); g.rotate(i * Math.PI / 4 + Math.PI / 8); g.beginPath(); g.moveTo(0, -3); g.lineTo(c * (i % 2 ? 0.62 : 0.98), 0); g.lineTo(0, 3); g.fill(); g.restore(); }
-  g.strokeStyle = 'rgba(255,215,120,.9)'; g.shadowColor = '#F2A900'; g.shadowBlur = 10;
+  g.strokeStyle = 'rgba(255,215,120,.9)'; g.shadowColor = '#E8BC65'; g.shadowBlur = 10;
   [[0.13, 3], [0.22, 2], [0.31, 1.2]].forEach(([r, w]) => { g.lineWidth = w; g.beginPath(); g.arc(0, 0, c * r, 0, Math.PI * 2); g.stroke(); });
   g.lineWidth = 1; g.strokeStyle = 'rgba(255,225,150,.75)';
   [[-0.9, -0.36], [0.36, 0.9]].forEach(([a, b]) => { g.beginPath(); g.moveTo(c * a, 0); g.lineTo(c * b, 0); g.stroke(); g.beginPath(); g.moveTo(0, c * a); g.lineTo(0, c * b); g.stroke(); });
@@ -208,21 +263,21 @@ const RING_TEX = canvasTex((g, s) => { g.strokeStyle = '#fff'; g.lineWidth = s *
 const markers = [], hitTargets = [], byId = new Map();
 const markerRoot = new THREE.Group(); scene.add(markerRoot);
 const selRing = new THREE.Group();
-const haloRings = [0, 1, 2].map(() => { const m = new THREE.Mesh(new THREE.RingGeometry(1.0, 1.2, 64), new THREE.MeshBasicMaterial({ color: 0xffc94a, transparent: true, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending })); m.position.z = 0.15; selRing.add(m); return m; });
-const target = new THREE.Sprite(new THREE.SpriteMaterial({ map: TARGET, color: 0xffd36b, transparent: true, opacity: 0.6, blending: THREE.AdditiveBlending, depthWrite: false, depthTest: false }));
+const haloRings = [0, 1, 2].map(() => { const m = new THREE.Mesh(new THREE.RingGeometry(1.0, 1.2, 64), new THREE.MeshBasicMaterial({ color: 0xE8BC65, transparent: true, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending })); m.position.z = 0.15; selRing.add(m); return m; });
+const target = new THREE.Sprite(new THREE.SpriteMaterial({ map: TARGET, color: 0xF5E3B7, transparent: true, opacity: 0.6, blending: THREE.AdditiveBlending, depthWrite: false, depthTest: false }));
 target.position.z = STEM; target.renderOrder = 5; selRing.add(target);
-const haloGlow = new THREE.Sprite(new THREE.SpriteMaterial({ map: GLOW, color: 0xffc23a, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }));
+const haloGlow = new THREE.Sprite(new THREE.SpriteMaterial({ map: GLOW, color: 0xE8BC65, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }));
 haloGlow.position.z = STEM; selRing.add(haloGlow);
 selRing.visible = false;
 
 // shared geometries / materials keep 170+ markers cheap
 const SH = {
   stemG: new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0, 0, 0), new THREE.Vector3(0, 0, STEM)]),
-  stemM: new THREE.LineBasicMaterial({ color: 0xffc94a, transparent: true, opacity: 0.8 }),
+  stemM: new THREE.LineBasicMaterial({ color: 0xE8BC65, transparent: true, opacity: 0.8 }),
   stemU: new THREE.LineBasicMaterial({ color: 0xcfc4a8, transparent: true, opacity: 0.55 }),
-  footG: new THREE.CircleGeometry(0.35, 16), footM: new THREE.MeshBasicMaterial({ color: 0xffc94a, transparent: true, opacity: 0.6, depthWrite: false }),
+  footG: new THREE.CircleGeometry(0.35, 16), footM: new THREE.MeshBasicMaterial({ color: 0xE8BC65, transparent: true, opacity: 0.6, depthWrite: false }),
   shadeM: new THREE.SpriteMaterial({ map: GLOW, color: 0x03060c, transparent: true, opacity: 0.5, depthWrite: false }),
-  coreG: new THREE.SphereGeometry(0.62, 14, 10), coreM: new THREE.MeshBasicMaterial({ color: new THREE.Color('#ffe9a8') }),
+  coreG: new THREE.SphereGeometry(0.62, 14, 10), coreM: new THREE.MeshBasicMaterial({ color: new THREE.Color('#F5E3B7') }),
   coreU: new THREE.MeshBasicMaterial({ color: new THREE.Color('#d9d0bb') }),
   ringG: new THREE.RingGeometry(0.75, 0.95, 24), ringM: new THREE.MeshBasicMaterial({ color: 0xe8dfc8, transparent: true, opacity: 0.8, side: THREE.DoubleSide, depthWrite: false }),
   hitG: new THREE.SphereGeometry(2.6, 8, 6), hitM: new THREE.MeshBasicMaterial({ visible: false }),
@@ -275,22 +330,23 @@ function buildChips() {
 function setEra(id, fromChip = false, fromTimeline = false) {
   activeEra = id;
   document.querySelectorAll('.chip').forEach((c) => c.setAttribute('aria-pressed', String(c.dataset.era === id)));
-  const all = id === 'all' || id === 'between';
-  for (const m of markers) { m.shown = all || m.loc.eras.includes(id); m.group.visible = m.shown; }
+  applyShown();
   if (selected && !byId.get(selected.id).shown) closePanel();
   if (fromChip) setLayer(ERA_LAYER[id] || null);
-  if (!fromTimeline) syncTimeline(id === 'between' ? 'all' : id);
+  if (!fromTimeline) syncTimeline(id);
   if (!results.hidden) renderResults();
   poke(); scheduleHash();
 }
 
 // ---------- timeline (c. 2100 BC – AD 100), synced with the era chips ----------
 const TL = { min: -2100, max: 100, year: null };
-const ERA_RANGES = [['patriarchs', -2100, -1550], ['exodus', -1550, -1200], ['kingdoms', -1200, -800], ['prophets', -800, -400], ['between', -400, -5], ['nt', -5, 101]];
-const ERA_YEAR = { patriarchs: -1900, exodus: -1400, kingdoms: -850, prophets: -700, nt: 30 };
+// era bands follow a conventional (early-exodus) chronology; every band edge is approximate (see docs/DECISIONS.md)
+const ERA_RANGES = [['patriarchs', -2100, -1550], ['exodus', -1550, -1380], ['judges', -1380, -1050], ['kingdoms', -1050, -800], ['prophets', -800, -400], ['between', -400, -5], ['nt', -5, 101]];
+const ERA_YEAR = { patriarchs: -1900, exodus: -1400, judges: -1150, kingdoms: -850, prophets: -700, between: -200, nt: 30 };
 const yearEra = (y) => (ERA_RANGES.find(([, a, b]) => y >= a && y < b) || ['nt'])[0];
-function yearLayer(y) {
-  return y < -1600 ? 'patriarchs' : y < -1150 ? 'exodus' : y < -930 ? 'united' : y < -745 ? 'divided' : y < -612 ? 'assyria' : y < -539 ? 'babylonia' : y < -332 ? 'persia' : y < -63 ? null : 'rome';
+function yearLayer(y) {   // the period map whose [from, to) range contains the year (data/geo.json)
+  const l = GEO && GEO.layers.find((x) => x.from != null && y >= x.from && y < x.to);
+  return l ? l.id : null;
 }
 const fmtYear = (y) => (y < 0 ? `c. ${-y} BC` : y === 0 ? 'c. 1 BC' : `AD ${y}`);
 function buildTimeline() {
@@ -309,12 +365,13 @@ function setYear(y) {
 }
 function renderTimelineLabel() {
   const tl = $('#timeline'), r = $('#tl-range');
-  if (TL.year == null) { tl.classList.add('off'); $('#tl-label').innerHTML = 'Timeline · <b>all eras</b> · drag to travel in time'; $('#tl-reset').hidden = true; r.setAttribute('aria-valuetext', 'All eras'); return; }
+  if (TL.year == null) { renameForYear(); $('#tl-info').hidden = true; tl.classList.add('off'); $('#tl-label').innerHTML = 'Timeline · <b>all eras</b> · drag to travel in time'; $('#tl-reset').hidden = true; r.setAttribute('aria-valuetext', 'All eras'); return; }
   const era = yearEra(TL.year), lay = GEO && GEO.layers.find((l) => l.id === activeLayer);
-  const eraName = era === 'between' ? 'Between the Testaments' : eraLabel(era);
-  const txt = `${fmtYear(TL.year)} · ${eraName}` + (lay ? ` · map: ${lay.name}` : era === 'between' ? ' · all places shown' : '');
+  const eraName = eraLabel(era);
+  const txt = `${fmtYear(TL.year)} · ${eraName}` + (lay ? ` · map: ${lay.name}` : '');
   tl.classList.remove('off'); $('#tl-label').innerHTML = `<b>${esc(fmtYear(TL.year))}</b> · ${esc(txt.split(' · ').slice(1).join(' · '))}`;
-  $('#tl-reset').hidden = false; r.setAttribute('aria-valuetext', txt);
+  $('#tl-reset').hidden = false; $('#tl-info').hidden = !ENG; r.setAttribute('aria-valuetext', txt);
+  renameForYear();
 }
 function syncTimeline(id) {
   const r = $('#tl-range'); if (!r) return;
@@ -327,7 +384,8 @@ function syncTimeline(id) {
 function renderLayersPop() {
   if (!GEO) return;
   const pop = $('#layers-pop');
-  let h = `<h4>Map layers</h4><label><input type="radio" name="layer" value="" ${!activeLayer ? 'checked' : ''}> None</label>`;
+  let h = `<h4>Map style</h4><div class="modes" role="radiogroup" aria-label="Map style">${MODES.map(([k, l, d]) => `<label title="${esc(d)}"><input type="radio" name="mode" value="${k}" ${MODE === k ? 'checked' : ''}> ${l}<small>${esc(d)}</small></label>`).join('')}</div>`;
+  h += `<h4>Map layers</h4><label><input type="radio" name="layer" value="" ${!activeLayer ? 'checked' : ''}> None</label>`;
   for (const e of DATA.eras) {
     const ls = GEO.layers.filter((l) => l.era === e.id); if (!ls.length) continue;
     h += `<div class="grp">${e.label}</div>` + ls.map((l) => `<label><input type="radio" name="layer" value="${l.id}" ${activeLayer === l.id ? 'checked' : ''}> ${esc(l.name)}<small>${l.date}</small></label>`).join('');
@@ -336,6 +394,7 @@ function renderLayersPop() {
         <p class="fine">Boundaries are approximate and simplified. Sources: historical-basemaps by A. Ourednik (GPL-3.0) and hand-drawn approximations (dashed outlines). Rivers: Natural Earth (public domain).</p>`;
   pop.innerHTML = h;
   pop.querySelectorAll('input[name=layer]').forEach((i) => i.addEventListener('change', () => setLayer(i.value || null, { keepPop: true })));
+  pop.querySelectorAll('input[name=mode]').forEach((i) => i.addEventListener('change', () => setMode(i.value)));
   $('#rivers-cb').addEventListener('change', (e) => { showRivers = e.target.checked; paintOverlay(); });
 }
 function renderLegend() {
@@ -343,9 +402,10 @@ function renderLegend() {
   if (!lay) { lg.hidden = true; return; }
   const sibs = GEO.layers.filter((l) => l.era === lay.era);
   lg.innerHTML = `<button class="x" aria-label="Hide map layer">✕</button><h4>${esc(lay.name)}</h4><div class="date">${lay.date}</div>` +
-    (sibs.length > 1 ? `<div class="sib">${sibs.map((s) => `<button data-l="${s.id}" aria-pressed="${s.id === lay.id}">${esc(s.name.replace(/ (Empire|Kingdom of Israel)$/, '').replace('Kingdoms of ', '').replace('Persian (Achaemenid)', 'Persian'))}</button>`).join('')}</div>` : '') +
+    (sibs.length > 1 ? `<div class="sib">${sibs.map((s) => `<button data-l="${s.id}" aria-pressed="${s.id === lay.id}">${esc(s.name.replace(/ (Empire|Kingdom of Israel)$/, '').replace('Kingdoms of ', '').replace('Persian (Achaemenid)', 'Persian').replace(/^(Empire of |The |Israel in the time of the )/, '').replace(' rule over Judea', '').replace('Ptolemies and Seleucids', 'Ptolemies').replace(/ (revolt|kingdom)$/, ''))}</button>`).join('')}</div>` : '') +
     `<ul>${lay.features.map((f) => `<li style="color:${f.color}"><i></i><span>${esc(f.name)}</span></li>`).join('')}</ul>
-     <p class="fine">Approximate boundaries${lay.features.some((f) => f.source === 'approx') ? ' (dashed = hand-drawn estimate)' : ''}. Sources: historical-basemaps (GPL-3.0)${lay.features.some((f) => f.source === 'approx') ? ', Scripture Atlas approximations' : ''}.</p>`;
+     <p class="fine">Approximate boundaries${lay.features.some((f) => f.source === 'approx') ? ' (dashed = hand-drawn estimate)' : ''}. Sources: historical-basemaps (GPL-3.0)${lay.features.some((f) => f.source === 'approx') ? ', Scripture Atlas approximations' : ''}.</p>` +
+    (lay.uncertainty ? `<details class="lg-unc"><summary>How certain is this map?</summary><p class="fine">${esc(lay.uncertainty)} Shown for ${esc(fmtYear(lay.from))} – ${esc(fmtYear(lay.to))} on the timeline.</p></details>` : '');
   lg.hidden = false;
   lg.querySelector('.x').addEventListener('click', () => setLayer(null));
   lg.querySelectorAll('.sib button').forEach((b) => b.addEventListener('click', () => setLayer(b.dataset.l)));
@@ -375,24 +435,25 @@ function matches(q) {
 }
 let activeIdx = 0, resultList = [];
 function renderResults() {
-  resultList = matches(search.value); activeIdx = 0;
-  if (!search.value.trim()) { results.hidden = true; search.setAttribute('aria-expanded', 'false'); return; }
-  results.innerHTML = resultList.length ? resultList.slice(0, 8).map((m, i) => `<li role="option" data-id="${m.loc.id}" aria-selected="${i === 0}"><span class="dot"></span>${esc(m.loc.name)}<small>${m.loc.eras.map(eraLabel).join(' · ')}</small></li>`).join('') : '<li class="empty">No matching place</li>';
+  const q = search.value;
+  resultList = ENG ? engineMatches(q) : matches(q).slice(0, 8); activeIdx = 0;
+  if (!q.trim()) { results.hidden = true; search.setAttribute('aria-expanded', 'false'); return; }
+  results.innerHTML = resultList.length ? resultList.map(resultHtml).join('') : `<li class="empty">${ENG ? 'Nothing found' : 'No matching place'}</li>`;
   results.hidden = false; search.setAttribute('aria-expanded', 'true');
 }
-function chooseResult(m) { if (!m) return; if (!m.shown) setEra('all'); results.hidden = true; search.setAttribute('aria-expanded', 'false'); search.blur(); select(m.loc.id); }
+function chooseResult(m) { if (!m) return; if (m.loc) { if (!m.shown) setEra('all'); results.hidden = true; search.setAttribute('aria-expanded', 'false'); search.blur(); closeEntity(); select(m.loc.id); } else openResult(m); }
 search.addEventListener('input', renderResults);
 search.addEventListener('focus', () => search.value && renderResults());
 search.addEventListener('keydown', (e) => {
-  const items = [...results.querySelectorAll('li[data-id]')];
+  const items = [...results.querySelectorAll('li[data-i]')];
   if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); if (!items.length) return; activeIdx = (activeIdx + (e.key === 'ArrowDown' ? 1 : -1) + items.length) % items.length; items.forEach((li, i) => li.setAttribute('aria-selected', String(i === activeIdx))); }
   else if (e.key === 'Enter') { e.preventDefault(); chooseResult(resultList[activeIdx] || resultList[0]); }
   else if (e.key === 'Escape') { search.value = ''; renderResults(); search.blur(); e.stopPropagation(); }
 });
-results.addEventListener('pointerdown', (e) => { const li = e.target.closest('li[data-id]'); if (!li) return; e.preventDefault(); e.stopPropagation(); chooseResult(byId.get(li.dataset.id)); });
+results.addEventListener('pointerdown', (e) => { const li = e.target.closest('li[data-i]'); if (!li) return; e.preventDefault(); e.stopPropagation(); chooseResult(resultList[+li.dataset.i]); });
 
 // ---------- panel ----------
-const TABS = ['overview', 'history', 'people', 'sources', 'mentions'];
+const TABS = ['overview', 'history', 'people', 'archaeology', 'geography', 'sources', 'mentions'];
 function showTab(which) {
   if (!TABS.includes(which)) which = 'overview';
   for (const t of TABS) { $('#tab-' + t).setAttribute('aria-selected', String(t === which)); $('#view-' + t).hidden = t !== which; }
@@ -417,7 +478,11 @@ async function placeData(id) {
 async function renderExtra(which, loc) {
   const box = $('#x-' + which); box.innerHTML = '<p class="m-status">Loading…</p>';
   const d = await placeData(loc.id); if (!selected || selected.id !== loc.id) return;
-  box.innerHTML = which === 'history' ? historyHtml(loc, d) : which === 'people' ? peopleHtml(loc, d) : sourcesHtml(loc, d);
+  if ((which === 'people' || which === 'archaeology' || which === 'geography') && !ENG) await loadEngine().catch(() => null);
+  if (which === 'geography' || which === 'archaeology') await loadTerrain();
+  if (!selected || selected.id !== loc.id) return;
+  box.innerHTML = which === 'history' ? historyHtml(loc, d) : which === 'people' ? peopleHtml(loc, d) : which === 'archaeology' ? archaeologyHtml(loc, d) : which === 'geography' ? geographyHtml(loc, d) : sourcesHtml(loc, d);
+  wireEntity(box);
   box.querySelectorAll('[data-l]').forEach((b) => b.onclick = () => setLayer(b.dataset.l, { highlight: b.dataset.f }));
   box.querySelectorAll('[data-j]').forEach((b) => b.onclick = () => { const i = +b.dataset.i; startJourney(b.dataset.j); setTimeout(() => goStep(i), 700); });
   box.querySelectorAll('[data-q]').forEach((b) => b.onclick = () => {
@@ -442,6 +507,14 @@ function historyHtml(loc, d) {
 }
 function peopleHtml(loc, d) {
   const nm = esc(shortName(loc.name));
+  const ctx = ENG && ENG.getPlaceContext(loc.id);
+  if (ctx && (ctx.people.length || ctx.rulers.length)) {
+    let x = '';
+    if (ctx.rulers.length) x += `<h4 class="x-h">Called king of ${nm}</h4><div class="e-chips">${ctx.rulers.map((r) => entLink(r.person)).join('')}</div>`;
+    x += `<h4 class="x-h">Named in the same verse <small>most often first</small></h4><ul class="x-people">` + ctx.people.slice(0, 24).map((p) =>
+      `<li><div class="x-pn">${entLink(p.person)} <small>${p.n} verse${p.n === 1 ? '' : 's'}</small></div>${p.person.description ? `<div class="x-note">${esc(p.person.description)}</div>` : ''}<div class="x-refs">${p.refs.slice(0, 4).map((v) => vidLink(v)).join('')}<button class="x-more" data-q="${esc((p.person.kjvNames || [p.person.name]).join(' or '))}">${p.n > 4 ? `All ${p.n} →` : 'In context →'}</button></div></li>`).join('') + '</ul>';
+    return x + '<p class="x-fine">People are told apart by STEPBible TIPNR (CC BY 4.0) verse by verse, so two people who share a name are listed separately. Being named in the same verse does not mean the person was there.</p>';
+  }
   if (!d.people.length) return `<p class="x-lead">No well-known biblical figure is named in the same KJV verse as ${nm}.</p><p class="x-fine">See All mentions for every verse about ${nm}.</p>`;
   return `<p class="x-lead">Biblical figures named in the same KJV verse as ${nm}, most often first.</p><ul class="x-people">` + d.people.map((p) => {
     const q = p.q || p.name.split(' (')[0].split(',')[0];
@@ -572,6 +645,7 @@ function openPanel(loc) {
   const qs = loc.quotes || loc.verses.map((v) => ({ ref: v, snippet: '' }));
   $('#p-verses').innerHTML = qs.map((q) => { const u = scribeUrl(q.ref); return `<li>${BOOK}<div>${refLink(q.ref, 'v-ref')}<span class="v-snip">${q.snippet ? '“' + esc(q.snippet) + '”' : ''}</span>${u ? `<a class="v-ch" href="${u}" target="_blank" rel="noopener" data-ref="${esc(q.ref)}">Read full chapter</a>` : ''}</div></li>`; }).join('');
   $('#p-explore-label').textContent = 'Explore ' + loc.name.replace(/\s*\(.*\)$/, '');
+  renderPlaceNames(loc);
   $("#tab-count").textContent = loc.mentions;
   showTab('overview'); renderSaveBtn();
   endJourney(true);
@@ -580,9 +654,10 @@ function openPanel(loc) {
   if (t) setLayer(t.lay.id, { highlight: t.f.name });
 }
 function closePanel() {
-  endJourney(true);
+  endJourney(true); closeEntity();
   panel.classList.remove('open', 'wide', 'tall', 'journey'); panel.setAttribute('aria-hidden', 'true'); document.body.classList.remove('panel-open', 'panel-wide');
   panelOpen = false; selected = null; selRing.visible = false; if (selRing.parent) selRing.parent.remove(selRing);
+  showSites();
   if (hlFeature) setLayer(activeLayer);
   scheduleHash();
   poke();
@@ -641,24 +716,37 @@ $('#m-more').addEventListener('click', () => { M.limit += 150; renderMentions();
 
 function select(id) {
   const m = byId.get(id); if (!m) return;
+  if (ENT) closeEntity();
   selected = m.loc;
   m.group.add(selRing); selRing.visible = true;
-  openPanel(m.loc); flyTo(m.loc);
+  openPanel(m.loc); flyTo(m.loc); showSites();
   scheduleHash(0);
 }
 
 
 // ---------- journeys: animated routes with a step list ----------
 let JR = null;
-const routeMat = (color, op, dash, add) => new THREE.ShaderMaterial({
+// one material per drawn leg: u0/u1 place the leg inside the whole route so the reveal animation runs end to end;
+// dash: 0 solid (land), 1 long dashes (sea), 2 short dots (uncertain or illustrative)
+const routeMat = (color, op, dash, add, u0 = 0, u1 = 1) => new THREE.ShaderMaterial({
   transparent: true, depthWrite: false, blending: add ? THREE.AdditiveBlending : THREE.NormalBlending,
-  uniforms: { prog: { value: 0 }, dash: { value: dash }, dashN: { value: 60 }, color: { value: new THREE.Color(color) }, op: { value: op } },
+  uniforms: { prog: { value: 0 }, dash: { value: dash }, dashN: { value: 60 }, color: { value: new THREE.Color(color) }, op: { value: op }, u0: { value: u0 }, u1: { value: u1 } },
   vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }',
-  fragmentShader: `uniform float prog; uniform float dash; uniform float dashN; uniform vec3 color; uniform float op; varying vec2 vUv;
-    void main(){ if (vUv.x > prog) discard; if (dash > 0.5 && fract(vUv.x * dashN) > 0.6) discard;
-      float head = smoothstep(prog - 0.04, prog, vUv.x) * step(prog, 0.999);
-      gl_FragColor = vec4(mix(color, vec3(1.0, 0.95, 0.8), head), op); }`,
+  fragmentShader: `uniform float prog; uniform float dash; uniform float dashN; uniform vec3 color; uniform float op; uniform float u0; uniform float u1; varying vec2 vUv;
+    void main(){ float g = mix(u0, u1, vUv.x); if (g > prog) discard;
+      float f = fract(vUv.x * dashN);
+      if (dash > 0.5 && dash < 1.5 && f > 0.62) discard;
+      if (dash > 1.5 && (f > 0.32)) discard;
+      float head = smoothstep(prog - 0.03, prog, g) * step(prog, 0.999);
+      gl_FragColor = vec4(mix(color, vec3(0.96, 0.89, 0.72), head), op); }`,
 });
+const LEG_STYLE = { land: ['#F5E3B7', '#E8BC65', 0], sea: ['#9fd2f2', '#4f9fd6', 1], uncertain: ['#E4DFD2', '#A99B80', 2] };
+function legMode(a, b) {
+  if (b.breakBefore) return 'none';
+  if (b.via === 'sea') return 'sea';
+  const ill = /illustrative/.test((a.caption || '') + (b.caption || ''));
+  return a.certainty === 'uncertain' || b.certainty === 'uncertain' || ill ? 'uncertain' : 'land';
+}
 function renderJourneysPop() {
   const pop = $('#journeys-pop'); if (!DATA.journeys) return;
   const opt = (j) => `<button class="jopt" data-j="${j.id}" aria-pressed="${!!JR && JR.j.id === j.id}"><b>${esc(j.name)}</b><small>${esc(j.date)} · ${j.stops.length} stops</small></button>`;
@@ -674,34 +762,42 @@ document.addEventListener('pointerdown', (e) => { if (!e.target.closest('#journe
 
 function startJourney(id, step = 0) {
   const j = (DATA.journeys || []).find((x) => x.id === id); if (!j) return;
-  endJourney(true);
+  endJourney(true); closeEntity();
   if (panelOpen) { selected = null; selRing.visible = false; if (selRing.parent) selRing.parent.remove(selRing); }
   // era, timeline and overlay follow the journey
   setEra(j.era, false, true);
   if (j.year != null) { TL.year = j.year; $('#tl-range').value = j.year; }
   setLayer(j.layer || ERA_LAYER[j.era] || null);
-  // route: great-circle arcs between consecutive distinct stops, slightly raised
-  const pts = [], uniq = [];
-  j.stops.forEach((st, i) => { if (!uniq.length || uniq[uniq.length - 1].place !== st.place) uniq.push(st); });
-  let total = 0;
+  // route: great-circle arcs between consecutive distinct stops, slightly raised; each leg drawn by how it was travelled
+  const uniq = [];
+  j.stops.forEach((st) => { if (!uniq.length || uniq[uniq.length - 1].place !== st.place || st.breakBefore) uniq.push(st); });
+  const legs = []; let total = 0;
   for (let i = 0; i < uniq.length - 1; i++) {
-    const a = toVec(uniq[i].lat, uniq[i].lng, 1).normalize(), b = toVec(uniq[i + 1].lat, uniq[i + 1].lng, 1).normalize();
-    const ang = a.angleTo(b), n = Math.max(8, Math.ceil(ang * 180 / 0.6)); total += ang;
-    for (let k = i ? 1 : 0; k <= n; k++) {
-      const f = k / n, v = new THREE.Vector3().copy(a).multiplyScalar(Math.sin((1 - f) * ang)).add(b.clone().multiplyScalar(Math.sin(f * ang))).divideScalar(Math.sin(ang) || 1);
-      if (ang < 1e-6) v.copy(a);
-      pts.push(v.normalize().multiplyScalar(R * (1.004 + 0.03 * Math.sin(Math.PI * f) * Math.min(1, ang * 5))));
-    }
+    const A = uniq[i], B = uniq[i + 1], a = toVec(A.lat, A.lng, 1).normalize(), b = toVec(B.lat, B.lng, 1).normalize();
+    const ang = a.angleTo(b), mode = legMode(A, B);
+    if (ang < 1e-6) continue;
+    legs.push({ a, b, ang, mode, t0: total }); if (mode !== 'none') total += ang;
   }
-  const curve = new THREE.CatmullRomCurve3(pts, false, 'centripetal');
-  const segs = Math.min(1600, pts.length * 3), dash = j.id === 'exodus' ? 1 : 0;
-  const core = new THREE.Mesh(new THREE.TubeGeometry(curve, segs, 0.17, 6, false), routeMat('#ffd36b', 0.95, dash, false));
-  const glow = new THREE.Mesh(new THREE.TubeGeometry(curve, segs, 0.55, 8, false), routeMat('#F2A900', 0.16, dash, true));
-  const dn = Math.max(20, total * 260); core.material.uniforms.dashN.value = glow.material.uniforms.dashN.value = dn;
-  core.renderOrder = 6; glow.renderOrder = 5;
-  const comet = new THREE.Sprite(new THREE.SpriteMaterial({ map: GLOW, color: 0xffe2a0, transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending, depthWrite: false }));
+  const meshes = [], cometPts = [];
+  for (const L of legs) {
+    if (L.mode === 'none') continue;
+    const pts = [], n = Math.max(8, Math.ceil(L.ang * 180 / 0.6));
+    for (let k = 0; k <= n; k++) {
+      const f = k / n, v = new THREE.Vector3().copy(L.a).multiplyScalar(Math.sin((1 - f) * L.ang)).add(L.b.clone().multiplyScalar(Math.sin(f * L.ang))).divideScalar(Math.sin(L.ang) || 1);
+      pts.push(v.normalize().multiplyScalar(R * (1.004 + 0.03 * Math.sin(Math.PI * f) * Math.min(1, L.ang * 5))));
+    }
+    cometPts.push(...(cometPts.length ? pts.slice(1) : pts));
+    const curve = new THREE.CatmullRomCurve3(pts, false, 'centripetal'), segs = Math.min(600, pts.length * 3);
+    const [c1, c2, dash] = LEG_STYLE[L.mode], u0 = L.t0 / total, u1 = (L.t0 + L.ang) / total;
+    const core = new THREE.Mesh(new THREE.TubeGeometry(curve, segs, L.mode === 'land' ? 0.17 : 0.15, 6, false), routeMat(c1, L.mode === 'uncertain' ? 0.85 : 0.95, dash, false, u0, u1));
+    const glow = new THREE.Mesh(new THREE.TubeGeometry(curve, segs, 0.55, 8, false), routeMat(c2, L.mode === 'uncertain' ? 0.08 : 0.16, dash, true, u0, u1));
+    const dn = Math.max(4, L.ang * (dash === 2 ? 520 : 260)); core.material.uniforms.dashN.value = glow.material.uniforms.dashN.value = dn;
+    core.renderOrder = 6; glow.renderOrder = 5; scene.add(core, glow); meshes.push(core, glow);
+  }
+  const curve = new THREE.CatmullRomCurve3(cometPts.length > 1 ? cometPts : [toVec(j.stops[0].lat, j.stops[0].lng, R * 1.005), toVec(j.stops[0].lat, j.stops[0].lng, R * 1.006)], false, 'centripetal');
+  const comet = new THREE.Sprite(new THREE.SpriteMaterial({ map: GLOW, color: 0xF5E3B7, transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending, depthWrite: false }));
   comet.scale.setScalar(3.2);
-  scene.add(core, glow, comet);
+  scene.add(comet);
   // numbered stop markers (clickable)
   const stops = [], seen = new Map();
   j.stops.forEach((st, i) => { const k = st.place || `@${st.lat},${st.lng}`; if (!seen.has(k)) seen.set(k, []); seen.get(k).push(i); });
@@ -713,13 +809,17 @@ function startJourney(id, step = 0) {
     const obj = new CSS2DObject(el); obj.position.copy(toVec(st.lat, st.lng, R * 1.012)); scene.add(obj);
     stops.push({ el, obj, idx });
   }
-  JR = { j, step: -1, core, glow, comet, curve, stops, t0: performance.now(), dur: 2200 + j.stops.length * 220 };
+  JR = { j, step: -1, meshes, comet, curve, stops, t0: performance.now(), dur: 2200 + j.stops.length * 220 };
   // panel in journey mode
   $('#p-name').textContent = j.name;
   $('#j-meta').innerHTML = `<span class="pill">${eraLabel(j.era)}</span><span class="pill">${esc(j.date)}</span>`;
-  $('#j-note').innerHTML = esc(j.note).replace('One traditional reconstruction', '<em>One traditional reconstruction</em>') + (j.id === 'exodus' ? ' The route is drawn dashed.' : '');
-  $('#j-steps').innerHTML = j.stops.map((st, i) => `<li data-i="${i}" class="${st.unc ? 'unc' : ''}"><button data-n="${i + 1}">${esc(st.title)}${st.unc ? ' <span class="j-unc">uncertain</span>' : ''}</button><div class="j-body">${refLink(st.ref, 'j-ref')}“${esc(st.text)}”` +
-    (st.place && byId.has(st.place) ? `<br><button class="j-open" data-p="${st.place}">Open ${esc(byId.get(st.place).loc.name)} →</button>` : '') + '</div></li>').join('');
+  $('#j-note').innerHTML = esc(j.note).replace('One traditional reconstruction', '<em>One traditional reconstruction</em>');
+  const used = new Set(legs.map((L) => L.mode)); $('#j-legend').querySelectorAll('li').forEach((li) => { li.hidden = !used.has(li.className.slice(2).replace('gap', 'none').replace('unc', 'uncertain')); });
+  const prof = (GEOG && GEOG.profiles[j.id]) || [];
+  $('#j-steps').innerHTML = j.stops.map((st, i) => `<li data-i="${i}" class="${st.unc ? 'unc' : ''}${st.breakBefore ? ' brk' : ''}"><button data-n="${i + 1}">${esc(st.title)}${st.certainty === 'uncertain' ? ' <span class="j-unc">uncertain</span>' : st.certainty === 'probable' ? ' <span class="j-unc prob">probable</span>' : ''}</button><div class="j-body">${refLink(st.ref, 'j-ref')}“${esc(st.text)}”` +
+    (st.caption ? `<p class="j-cap">${esc(st.caption)}</p>` : '') + (st.via === 'sea' && st.viaRef ? `<p class="j-cap">By sea: ${refLink(st.viaRef, 'j-ref')}</p>` : '') +
+    profileSvg(prof.find((L) => L.to === i)) +
+    (st.place && byId.has(st.place) ? `<button class="j-open" data-p="${st.place}">Open ${esc(byId.get(st.place).loc.name)} →</button>` : '') + '</div></li>').join('');
   $('#j-steps').querySelectorAll('li>button').forEach((b) => b.addEventListener('click', () => goStep(+b.parentElement.dataset.i)));
   $('#j-steps').querySelectorAll('.j-open').forEach((b) => b.addEventListener('click', () => { const pid = b.dataset.p; endJourney(); select(pid); }));
   $('#view-journey').hidden = false;
@@ -727,6 +827,7 @@ function startJourney(id, step = 0) {
   panel.classList.add('open', 'journey'); panel.setAttribute('aria-hidden', 'false'); document.body.classList.add('panel-open');
   panelOpen = true; $('#help').classList.add('fade'); panel.scrollTop = 0;
   // frame the whole route
+  if (!GEOG) loadTerrain().then(() => { if (JR && JR.j.id === j.id) startJourney(j.id); });
   const c = new THREE.Vector3(); uniq.forEach((st) => c.add(toVec(st.lat, st.lng, 1).normalize())); c.normalize();
   let spread = 0; uniq.forEach((st) => { spread = Math.max(spread, c.angleTo(toVec(st.lat, st.lng, 1).normalize())); });
   const lat = 90 - THREE.MathUtils.radToDeg(Math.acos(c.y)), lng = THREE.MathUtils.radToDeg(Math.atan2(c.z, -c.x)) - 180;
@@ -744,7 +845,7 @@ function goStep(i) {
 }
 function endJourney(silent = false) {
   if (!JR) return;
-  for (const o of [JR.core, JR.glow]) { scene.remove(o); o.geometry.dispose(); o.material.dispose(); }
+  for (const o of JR.meshes) { scene.remove(o); o.geometry.dispose(); o.material.dispose(); }
   scene.remove(JR.comet); JR.comet.material.dispose();
   for (const s of JR.stops) { scene.remove(s.obj); s.el.remove(); }
   JR = null; $('#view-journey').hidden = true; panel.classList.remove('journey');
@@ -753,7 +854,7 @@ function endJourney(silent = false) {
 function stepJourney(t) {
   if (!JR) return;
   const p = Math.min(1, (performance.now() - JR.t0) / JR.dur);
-  JR.core.material.uniforms.prog.value = JR.glow.material.uniforms.prog.value = p;
+  for (const o of JR.meshes) o.material.uniforms.prog.value = p;
   const u = p < 1 ? p : (t * 0.08) % 1;
   JR.comet.position.copy(JR.curve.getPointAt(Math.min(u, 0.9999)));
   JR.comet.material.opacity = p < 1 ? 0.9 : 0.55;
@@ -762,6 +863,301 @@ function stepJourney(t) {
 $('#j-play').addEventListener('click', () => { if (JR) JR.t0 = performance.now(); });
 $('#j-prev').addEventListener('click', () => JR && goStep(Math.max(0, JR.step - 1)));
 $('#j-next').addEventListener('click', () => JR && goStep(Math.min(JR.j.stops.length - 1, JR.step + 1)));
+
+// ---------- biblical intelligence engine (js/engine.js + data/engine/): universal search, people, events, periods, passages ----------
+let ENG = null, FOCUS = null, ENT = null;   // FOCUS: Set of place ids lit on the globe; ENT: entity shown in the panel
+const engineLoad = (p) => fetch('data/engine/' + p).then((r) => { if (!r.ok) throw new Error(p + ' ' + r.status); return r.json(); });
+let engineReady = null;
+function loadEngine() {
+  return engineReady || (engineReady = engineLoad('engine.json').then((d) => {
+    ENG = createEngine(d, { load: engineLoad, layers: GEO ? GEO.layers : [] });
+    if (TL.year != null) renderTimelineLabel();
+    if (search.value.trim() && document.activeElement === search) renderResults();
+    return ENG;
+  }));
+}
+const slug = (id) => id.slice(id.indexOf(':') + 1);
+const TYPE_LABEL = { place: 'Place', person: 'Person', event: 'Event', journey: 'Journey', period: 'Period', polity: 'Territory', passage: 'Passage', book: 'Book', year: 'Year' };
+function applyShown() {
+  const all = activeEra === 'all';
+  for (const m of markers) { m.shown = FOCUS ? FOCUS.has(m.loc.id) : all || m.loc.eras.includes(activeEra); m.group.visible = m.shown; }
+}
+function setFocus(ids) {
+  FOCUS = ids && ids.length ? new Set(ids.filter((i) => byId.has(i))) : null;
+  if (FOCUS && !FOCUS.size) FOCUS = null;
+  document.body.classList.toggle('focus', !!FOCUS);
+  applyShown();
+}
+function frameFocus() {
+  if (!FOCUS) return;
+  const pts = [...FOCUS].map((i) => byId.get(i).loc), c = new THREE.Vector3();
+  pts.forEach((l) => c.add(toVec(l.lat, l.lng, 1).normalize())); if (c.length() < 1e-6) return; c.normalize();
+  let spread = 0; pts.forEach((l) => { spread = Math.max(spread, c.angleTo(toVec(l.lat, l.lng, 1).normalize())); });
+  flyTo({ dir: c }, THREE.MathUtils.clamp(R + 40 + spread * 520, 140, 330) + (isMobile() ? 60 : 0));
+}
+// labels show the name a place had at the timeline year (e.g. Jebus before David), from scripture-sourced name changes
+function renameForYear() {
+  for (const m of markers) {
+    const n = ENG && TL.year != null ? ENG.nameAt(m.loc.id, TL.year) : null, old = n && n !== ENG.get(m.loc.id)?.name;
+    const want = old ? n : m.loc.name;
+    if (m.el.textContent !== want) { m.el.textContent = want; m.w = 0; }
+    m.el.classList.toggle('oldname', !!old);
+    if (old) { const rec = (ENG.get(m.loc.id).names || []).find((x) => x.name === n); m.el.title = `${n}: ${rec && rec.note ? rec.note : 'earlier name'} (later ${m.loc.name})`; }
+    else if (!m.unc) m.el.removeAttribute('title');
+  }
+}
+
+// search results from the engine (falls back to place-only search until it has loaded)
+function engineMatches(q) {
+  return ENG.search(q, { limit: 14 }).filter((r) => r.type !== 'site').map((r) => ({ ...r, ent: true }));
+}
+function resultHtml(r, i) {
+  if (!r.ent) return `<li role="option" data-i="${i}" aria-selected="${i === 0}"><span class="dot"></span>${esc(r.loc.name)}<small>${r.loc.eras.map(eraLabel).join(' · ')}</small></li>`;
+  const via = r.hint && r.match !== 'name' ? `<em>${esc(r.match === 'fuzzy' ? 'like ' : r.match + ': ')}${esc(r.hint)}</em>` : '';
+  return `<li role="option" data-i="${i}" aria-selected="${i === 0}" class="t-${r.type}"><span class="tbadge">${TYPE_LABEL[r.type] || r.type}</span>${esc(r.name)}${via}<small>${esc(clip(r.sub || (r.ref ? r.ref.bookName : ''), 90))}</small></li>`;
+}
+function openResult(r) {
+  if (!r) return;
+  results.hidden = true; search.setAttribute('aria-expanded', 'false'); search.blur();
+  if (!r.ent) { if (!r.shown) setEra('all'); select(r.loc.id); return; }
+  if (r.type === 'place') { setFocus(null); if (!byId.get(slug(r.id))?.shown) setEra('all'); select(slug(r.id)); return; }
+  if (r.type === 'journey') { startJourney(slug(r.id)); return; }
+  if (r.type === 'passage' || r.type === 'book') { openEntity('passage', r.ref.id); return; }
+  openEntity(r.type, slug(r.id));
+}
+
+// entity panel (person / event / period / polity / passage / year)
+const entLink = (e, label) => e ? `<button class="e-link t-${e.type}" data-ent="${e.type}:${esc(slug(e.id))}">${esc(label || ENG.displayName(e))}</button>` : '';
+const vidLink = (vid) => refLink(ENG.vidLabel(vid), 'x-ref');
+const sect = (title, body, sub = '') => body ? `<h4 class="x-h">${title}${sub ? ` <small>${sub}</small>` : ''}</h4>${body}` : '';
+const certBadge = (c) => c ? `<span class="badge ${c === 'secure' || c === 'scriptural' ? 'high' : c === 'uncertain' || c === 'disputed' ? '' : 'medium'}">${esc(c)}</span>` : '';
+function placeChips(list) {
+  return list.length ? `<div class="e-chips">${list.map((x) => { const p = x.place || x; return byId.has(slug(p.id)) ? `<button class="e-place" data-p="${slug(p.id)}">${esc(p.name)}${x.n ? `<small>${x.n}</small>` : ''}${x.viaEvent || x.how === 'event' ? '<small>event</small>' : ''}</button>` : ''; }).join('')}</div>` : '';
+}
+async function openEntity(type, id, { push = true, keepLayer = false } = {}) {
+  await loadEngine().catch(() => null);
+  if (!ENG) { toast('The search engine data could not be loaded.'); return; }
+  let html = '', title = '', places = [], layer = null, hl = null;
+  if (type === 'person') {
+    const c = ENG.getPersonContext(id); if (!c) return;
+    const p = c.person; title = c.name;
+    places = c.places.map((x) => slug(x.place.id)); layer = c.layer;
+    html += `<div class="p-eras">${c.periods.map((x) => `<span class="pill">${esc(x.name)}</span>`).join('')}<span class="pill">${c.verseCount} verse${c.verseCount === 1 ? '' : 's'}</span></div>`;
+    if (p.description) html += `<p class="x-lead">${esc(p.description)}</p>`;
+    if (p.orig && p.orig.length) html += `<p class="e-orig">${p.orig.map((o) => `<span lang="${/^g/.test(o.lang) ? 'grc' : 'he'}" class="orig">${esc(o.text)}</span> <i>${esc(o.translit || '')}</i> <small>${esc(o.strong || '')}</small>`).join(' · ')}</p>`;
+    html += sect('Places', placeChips(c.places), 'named in the same verse, or in this person’s events');
+    html += sect('Rulers of the time', c.rulers.length ? `<ul class="e-list">${c.rulers.slice(0, 8).map((r) => `<li>${entLink(r.person)}<small>${esc([r.ruled.map((x) => 'king of ' + x.target.name).join(', ') || r.person.description, r.refs.length ? r.refs.length + ' shared verse' + (r.refs.length === 1 ? '' : 's') : '', r.events.length ? 'same event' : ''].filter(Boolean).join(' · '))}</small></li>`).join('')}</ul>` : '');
+    if (c.ruled.length) html += sect('Reigned over', `<ul class="e-list">${c.ruled.map((r) => `<li>${esc(r.target.name)} <small>${r.refs.slice(0, 3).map((v) => vidLink(v)).join(' ')}</small></li>`).join('')}</ul>`);
+    html += sect('Events', c.events.length ? `<ul class="e-list">${c.events.map((e) => `<li>${entLink(e)}<small>${esc(e.dateLabel || '')}</small></li>`).join('')}</ul>` : '');
+    html += sect('Journeys', c.journeys.length ? `<ul class="e-list">${c.journeys.map((j) => `<li><button class="e-link" data-j="${slug(j.id)}">${esc(j.name)}</button><small>${esc(j.date)}</small></li>`).join('')}</ul>` : '');
+    html += sect('Territories', c.territories.length ? `<ul class="x-terr">${c.territories.map((t) => `<li><button data-l="${t.layer}" data-f="${esc(t.polity.name)}"><b>${esc(t.polity.name)}</b><span>${esc(t.places.map((x) => ENG.get(x)?.name).join(', '))}</span><small>${esc((GEO.layers.find((l) => l.id === t.layer) || {}).name || t.layer)}</small></button></li>`).join('')}</ul>` : '', 'approximate period maps');
+    const fam = [['Parents', c.family.parents], ['Spouses', c.family.spouses], ['Children', c.family.children]].filter(([, a]) => a.length);
+    html += sect('Family', fam.length ? `<ul class="e-list">${fam.map(([k, a]) => `<li><b>${k}</b> ${a.slice(0, 12).map((x) => entLink(x)).join(' ')}</li>`).join('')}</ul>` : '', 'STEPBible TIPNR');
+    html += sect('Passages', `<ul class="e-pass">${c.passages.map((b) => `<li><b>${esc(b.bookName)}</b> ${b.refs.slice(0, 10).map((v) => `<button class="e-link" data-ent="passage:${v}">${v.split('.').slice(1).join(':')}</button>`).join(' ')}${b.refs.length > 10 ? ` <small>+${b.refs.length - 10}</small>` : ''}</li>`).join('')}</ul>`);
+    if (c.associates.length) html += sect('Named alongside', `<div class="e-chips">${c.associates.map((a) => entLink(a.person)).join('')}</div>`);
+    html += '<p class="x-fine">People and their verses come from STEPBible TIPNR (CC BY 4.0), which tells apart people who share a name. Places, rulers and events are linked only where a verse names them together; nothing here is generated.</p>';
+  } else if (type === 'event') {
+    const c = ENG.getEventContext(id); if (!c) return;
+    const e = c.event; title = e.name; places = c.places.map((p) => p.id); layer = c.period && c.period.layer;
+    html += `<div class="p-eras"><span class="pill">${esc(e.dateLabel || 'undated')}</span>${c.period ? `<span class="pill">${esc(c.period.name)}</span>` : ''}${certBadge(e.certainty)}</div>`;
+    if (e.note) html += `<p class="x-lead">${esc(e.note)}</p>`;
+    html += sect('Scripture', `<ul class="e-list">${(e.refLabels || []).map((r) => `<li>${refLink(r, 'x-ref')}</li>`).join('')}</ul>`);
+    html += sect('Places', placeChips(c.places.map((p) => p.place).filter(Boolean)));
+    html += sect('People', c.people.length ? `<div class="e-chips">${c.people.filter(Boolean).map((p) => entLink(p)).join('')}</div>` : '');
+    if (e.source) html += `<p class="x-fine">Source: ${esc(e.source)}</p>`;
+    html += '<p class="x-fine">Event dates are conventional and often disputed; the date label says so where it matters.</p>';
+  } else if (type === 'period') {
+    const p = ENG.get('period:' + id); if (!p) return;
+    title = p.name; layer = p.layer;
+    html += `<div class="p-eras"><span class="pill">${p.start == null ? 'undated' : esc(fmtYear(p.start) + ' – ' + fmtYear(p.end))}</span>${certBadge(p.certainty)}</div><p class="x-lead">${esc(p.note || '')}</p>`;
+    if (!p.books.length) html += '<p class="x-note">No book of the Protestant canon narrates this period; what is shown comes from cited historical sources (Wikidata) and the period maps.</p>';
+    const evs = ENG.list('event').filter((e) => e.period === p.id);
+    places = [...new Set(evs.flatMap((e) => e.places.map((x) => x.id)))];
+    html += sect('Events', evs.length ? `<ul class="e-list">${evs.map((e) => `<li>${entLink(e)}<small>${esc(e.dateLabel || '')}</small></li>`).join('')}</ul>` : '');
+    if (p.start != null) html += `<button class="e-go" data-year="${Math.round((p.start + p.end) / 2)}">Go to ${esc(fmtYear(Math.round((p.start + p.end) / 2)))} on the timeline →</button>`;
+  } else if (type === 'polity') {
+    const p = ENG.get('polity:' + id); if (!p) return;
+    title = p.name; const snap = p.snapshots[p.snapshots.length - 1]; layer = snap && snap.layer; hl = (p.labels && p.labels[0]) || p.name;
+    html += `<p class="x-lead">On the period maps as: ${p.snapshots.map((s) => `<button class="e-link" data-l="${s.layer}" data-f="${esc((p.labels && p.labels[0]) || p.name)}">${esc((GEO.layers.find((l) => l.id === s.layer) || {}).name || s.layer)}</button>`).join(', ')}</p>`;
+    const inside = ENG.relations(p.id, { predicate: 'within', dir: 'in' });
+    places = [...new Set(inside.map((r) => slug(r.s)))];
+    html += sect('Places inside', placeChips(places.map((x) => ENG.get(x)).filter(Boolean)), 'by point-in-polygon on the approximate map');
+    const lay = GEO.layers.find((l) => l.id === layer); if (lay && lay.uncertainty) html += `<p class="x-fine">${esc(lay.uncertainty)}</p>`;
+  } else if (type === 'passage') {
+    const c = await ENG.getPassageContext(id); if (!c) { toast('No such passage'); return; }
+    title = c.label; places = c.places.map((p) => slug(p.place.id)); layer = c.layer;
+    html += `<div class="p-eras">${c.periods.map((p) => `<span class="pill">${esc(p.name)}</span>`).join('')}</div>`;
+    html += `<div class="e-verses">${c.verses.map((v) => `<blockquote class="x-q">${refLink(v.label, 'v-ref')}<span>${esc(v.text || 'no KJV text for this verse')}</span></blockquote>`).join('')}</div>`;
+    for (const o of c.original) html += sect(o.lang === 'hebrew' ? 'Hebrew' : 'Greek', `<p class="e-origline" lang="${o.lang === 'hebrew' ? 'he' : 'grc'}" dir="${o.lang === 'hebrew' ? 'rtl' : 'ltr'}">${o.words.map((w) => esc(w.text)).join(' ')}</p><p class="e-translit"><i>${esc(o.translit)}</i></p><ul class="e-words">${o.words.map((w) => `<li><span class="orig" lang="${o.lang === 'hebrew' ? 'he' : 'grc'}">${esc(w.text)}</span><i>${esc(w.translit)}</i><span>${esc(w.gloss)}</span><small>${esc(w.strong)}</small></li>`).join('')}</ul>`, ENG.vidLabel(o.verse) + ' · STEPBible ' + (o.lang === 'hebrew' ? 'TAHOT' : 'TAGNT'));
+    html += sect('Places', placeChips(c.places), 'named in the verse, or in its event');
+    html += sect('People', c.people.length ? `<div class="e-chips">${c.people.map((p) => entLink(p.person)).join('')}</div>` : '');
+    html += sect('Events', c.events.length ? `<ul class="e-list">${c.events.map((e) => `<li>${entLink(e)}<small>${esc(e.dateLabel || '')}</small></li>`).join('')}</ul>` : '');
+    html += sect('Journeys', c.journeys.length ? `<ul class="e-list">${c.journeys.map((j) => `<li><button class="e-link" data-j="${slug(j.journey.id)}" data-step="${j.steps[0]}">${esc(j.journey.name)}</button><small>stop ${j.steps.map((s) => s + 1).join(', ')}</small></li>`).join('')}</ul>` : '');
+    html += sect('Historical context', c.periods.map((p) => `<p class="x-lead">${entLink(p)} <small>${p.start == null ? '' : esc(fmtYear(p.start) + ' – ' + fmtYear(p.end))} · ${esc(p.certainty)}</small><br>${esc(p.note || '')}</p>`).join(''));
+    if (c.polities.length) html += sect('Territories', `<ul class="x-terr">${c.polities.map((t) => `<li><button data-l="${t.layer}" data-f="${esc(t.polity.name)}"><b>${esc(ENG.get(t.place)?.name)}</b><span>${esc(t.polity.name)}</span></button></li>`).join('')}</ul>`, 'approximate period map');
+    html += `<div class="e-actions"><button class="e-go" data-export="markdown">Export lesson (Markdown)</button><button class="e-go" data-export="json">Export lesson (JSON)</button><button class="e-go" data-read="${esc(c.verses[0].label)}">Read the chapter in Hive Scribe</button></div>`;
+    html += `<p class="x-fine">Sources: ${c.sources.map((s) => `${esc(s.name)} (${esc(s.license)})`).join(' · ')}. Words, transliterations and glosses are STEPBible’s; the lesson export only rearranges this data.</p>`;
+  } else if (type === 'year') {
+    const y = +id, a = ENG.atYear(y); title = fmtYear(y); layer = a.layer;
+    html += `<div class="p-eras">${a.periods.map((p) => `<span class="pill">${esc(p.name)}</span>`).join('')}</div>`;
+    if (a.canonGap) html += '<p class="x-note">No book of the Protestant canon narrates this time; context comes from cited historical sources and the period maps.</p>';
+    html += sect('Periods', a.periods.map((p) => `<p class="x-lead">${entLink(p)} <small>${esc(p.certainty)}</small><br>${esc(p.note || '')}</p>`).join(''));
+    html += sect('Events around this date', a.events.length ? `<ul class="e-list">${a.events.map((e) => `<li>${entLink(e)}<small>${esc(e.dateLabel || '')}${e.certainty && e.certainty !== 'secure' ? ' · ' + esc(e.certainty) : ''}</small></li>`).join('')}</ul>` : '', 'within about 40 years');
+    html += sect('Journeys', a.journeys.length ? `<ul class="e-list">${a.journeys.map((j) => `<li><button class="e-link" data-j="${slug(j.id)}">${esc(j.name)}</button><small>${esc(j.date)}</small></li>`).join('')}</ul>` : '');
+    html += sect('People of these periods', a.people.length ? `<div class="e-chips">${a.people.map((p) => entLink(p)).join('')}</div>${a.peopleCount > a.people.length ? `<p class="x-fine">and ${a.peopleCount - a.people.length} more</p>` : ''}` : '', 'TIPNR period tags');
+    html += sect('Names at this date', a.names.length ? `<ul class="e-list">${a.names.map((n) => `<li><button class="e-place" data-p="${n.place}">${esc(n.name)}</button><small>later ${esc(ENG.get(n.place).name)}${n.note ? ' · ' + esc(n.note) : ''}</small></li>`).join('')}</ul>` : '');
+    places = [...new Set([...a.events.flatMap((e) => e.places.map((x) => x.id)), ...a.names.map((n) => n.place)])];
+    const lay = GEO.layers.find((l) => l.id === layer); if (lay && lay.uncertainty) html += sect('About this map', `<p class="x-fine">${esc(lay.uncertainty)}</p>`);
+    html += '<p class="x-fine">All dates before about 900 BC are approximate and follow one conventional chronology; other chronologies differ by decades or centuries.</p>';
+  } else return;
+  // panel in entity mode
+  endJourney(true);
+  selected = null; selRing.visible = false; if (selRing.parent) selRing.parent.remove(selRing);
+  ENT = { type, id: String(id) };
+  $('#p-name').textContent = title;
+  $('#e-body').innerHTML = `<p class="e-type">${TYPE_LABEL[type]}</p>` + html;
+  wireEntity($('#e-body'));
+  $('#view-entity').hidden = false;
+  for (const t of TABS) $('#view-' + t).hidden = true;
+  panel.classList.remove('wide', 'tall'); document.body.classList.remove('panel-wide');
+  panel.classList.add('open', 'entity'); panel.setAttribute('aria-hidden', 'false'); document.body.classList.add('panel-open');
+  panelOpen = true; $('#help').classList.add('fade'); panel.scrollTop = 0;
+  if (type !== 'year') setFocus(places);
+  if (!keepLayer && layer) setLayer(layer, { highlight: hl });
+  if (type !== 'year') frameFocus();
+  if (push && !routing) history.pushState(null, '', stateHash());
+  scheduleHash(0);
+}
+function closeEntity() {
+  if (!ENT) return; ENT = null; $('#view-entity').hidden = true; panel.classList.remove('entity'); setFocus(null);
+}
+function wireEntity(box) {
+  box.querySelectorAll('[data-ent]').forEach((b) => b.onclick = () => { const [t, ...r] = b.dataset.ent.split(':'); openEntity(t, r.join(':')); });
+  box.querySelectorAll('[data-p]').forEach((b) => b.onclick = () => { const id = b.dataset.p; closeEntity(); if (!byId.get(id).shown) setEra('all'); select(id); });
+  box.querySelectorAll('[data-l]').forEach((b) => b.onclick = () => setLayer(b.dataset.l, { highlight: b.dataset.f }));
+  box.querySelectorAll('[data-j]').forEach((b) => b.onclick = () => { closeEntity(); startJourney(b.dataset.j); if (b.dataset.step) setTimeout(() => goStep(+b.dataset.step), 700); });
+  box.querySelectorAll('[data-year]').forEach((b) => b.onclick = () => { const y = +b.dataset.year; closeEntity(); closePanel(); $('#tl-range').value = y; setYear(y); });
+  box.querySelectorAll('[data-read]').forEach((b) => b.onclick = () => openReader(b.dataset.read));
+  box.querySelectorAll('[data-export]').forEach((b) => b.onclick = async () => {
+    const fmt = b.dataset.export, txt = await ENG.exportLesson(ENT.id, fmt); if (!txt) return;
+    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([txt], { type: fmt === 'json' ? 'application/json' : 'text/markdown' }));
+    a.download = `scripture-atlas-lesson-${ENT.id.replace(/\./g, '-')}.${fmt === 'json' ? 'json' : 'md'}`; document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 4000); toast('Lesson outline downloaded');
+  });
+}
+$('#tl-info').addEventListener('click', () => TL.year != null && openEntity('year', TL.year, { keepLayer: true }));
+
+// ---------- Archaeology & Geography tabs (data/archaeology.json, data/geography.json; built by tools/build_geography.py) ----------
+let GEOG = null, ARCH = null, terrainReady = null;
+function loadTerrain() {
+  return terrainReady || (terrainReady = Promise.all([fetch('data/geography.json').then((r) => r.json()), fetch('data/archaeology.json').then((r) => r.json())])
+    .then(([g, a]) => { GEOG = g; ARCH = a; }).catch(() => { terrainReady = null; }));
+}
+const PLEIADES_PERIOD = (s) => s.replace(/-/g, ' ').replace(/\bce\b/, 'century AD').replace(/\bbce\b/, 'century BC');
+const extLink = (u, t, sub) => `<li><a href="${u}" target="_blank" rel="noopener">${esc(t)} <span aria-hidden="true">↗</span></a>${sub ? `<small>${esc(sub)}</small>` : ''}</li>`;
+function archaeologyHtml(loc) {
+  if (!ARCH) loadTerrain().then(() => selected && selected.id === loc.id && renderExtra('archaeology', loc));
+  const a = ARCH && ARCH.places[loc.id];
+  if (!a) return '<p class="m-status">Loading…</p>';
+  let x = '';
+  const cands = a.candidates || [];
+  x += '<h4 class="x-h">Proposed identifications <small>OpenBible.info</small></h4>';
+  x += cands.length ? `<ul class="e-list a-cands">${cands.slice(0, 8).map((c, i) => `<li><b>${/^[a-z]/.test(c.label) ? `“${esc(c.label)}”` : esc(c.label)}</b> <span class="badge ${c.level === 'high' ? 'high' : c.level === 'medium' ? 'medium' : ''}">${esc(c.level)}</span>${i === 0 ? ' <small>shown on the map</small>' : ''}<br><small>${esc([c.types && c.types.join(', '), c.score != null ? 'score ' + Math.round(c.score / 10) + '%' : '', c.precision, c.coordSource ? 'coordinates: ' + c.coordSource.type : ''].filter(Boolean).join(' · '))}${typeof c.lat === 'number' ? ` · ${fmtCoord(c.lat, 'N', 'S')}, ${fmtCoord(c.lng, 'E', 'W')}` : ' · no coordinates'}</small></li>`).join('')}</ul>`
+    : '<p class="x-lead">No reliable data: OpenBible.info lists no identified site for this name.</p>';
+  if (a.pleiades) {
+    const p = a.pleiades;
+    x += `<h4 class="x-h">Pleiades gazetteer <small>${esc(p.rights)}</small></h4><p class="x-lead"><b>${esc(p.title)}</b>${p.description ? ': ' + esc(p.description) : ''}</p>`;
+    if (p.placeTypes.length) x += `<p class="x-fine">Place types: ${esc(p.placeTypes.join(', '))}</p>`;
+    x += p.periods.length ? `<p class="x-fine">Periods with attested names or locations: ${esc(p.periods.map(PLEIADES_PERIOD).join(', '))}</p>` : '<p class="x-fine">Pleiades records no attested periods for this place.</p>';
+    if (p.names.length) x += `<p class="x-fine">Attested names: ${esc(p.names.join(', '))}</p>`;
+  } else x += '<h4 class="x-h">Pleiades gazetteer</h4><p class="x-fine">No Pleiades record is linked to this place in the OpenBible.info data.</p>';
+  if (a.wikidata) x += `<h4 class="x-h">Wikidata <small>CC0</small></h4><p class="x-fine">${a.wikidata.instanceOf.length ? 'Classified as: ' + esc(a.wikidata.instanceOf.join(', ')) : 'No classification recorded.'}${a.wikidata.heritage.length ? '<br>Heritage designation: ' + esc(a.wikidata.heritage.join(', ')) : ''}</p>`;
+  x += '<h4 class="x-h">Records elsewhere</h4><ul class="x-links">';
+  const L = a.links;
+  if (L.openbible) x += extLink(`https://www.openbible.info/geo/ancient/${L.openbible}`, 'OpenBible.info', 'identifications and their sources');
+  if (L.pleiades) x += extLink(`https://pleiades.stoa.org/places/${L.pleiades}`, 'Pleiades', 'ancient places gazetteer');
+  if (L.wikidata) x += extLink(`https://www.wikidata.org/wiki/${L.wikidata}`, 'Wikidata ' + L.wikidata, '');
+  if (L.dare) x += extLink(`https://imperium.ahlfeldt.se/places/${L.dare}`, 'Digital Atlas of the Roman Empire', '');
+  x += '</ul><p class="x-fine">Excavation findings are not summarised here: no open, licensed source was found that could be quoted reliably for every site. Follow the records above for the evidence.</p>';
+  return x;
+}
+function geographyHtml(loc) {
+  const g = GEOG && GEOG.places[loc.id];
+  if (!g) return '<p class="x-lead">No reliable data for this place.</p>';
+  let x = `<h4 class="x-h">Position</h4><p class="x-coord">${fmtCoord(loc.lat, 'N', 'S')} · ${fmtCoord(loc.lng, 'E', 'W')} <small>marker position</small></p>`;
+  x += '<h4 class="x-h">Elevation</h4>';
+  if (g.elevation) {
+    if (loc.conf && loc.conf.level === 'low') x += '<p class="x-note">The location itself is uncertain, so this figure describes the marker position, not a known site.</p>';
+    x += `<p class="x-lead"><b>${g.elevation.m.toLocaleString('en-US')} m</b> ${g.elevation.m < 0 ? 'below' : 'above'} sea level <small>${esc(g.elevation.note)}; AWS Terrain Tiles (SRTM, ETOPO1 and others)</small></p>`;
+  } else x += `<p class="x-lead">${esc(g.elevationNote || 'No reliable data.')}</p>`;
+  if (g.wikidataElevation) {
+    const d = g.elevation ? Math.abs(g.elevation.m - g.wikidataElevation.m) : 0;
+    x += `<p class="x-fine">Wikidata gives ${g.wikidataElevation.m.toLocaleString('en-US')} m (${esc(g.wikidataElevation.qid)}).${d > 150 ? ' The two sources disagree; they probably refer to different points (for example a summit or a town centre), so neither should be read as the elevation of the biblical site.' : ''}</p>`;
+  }
+  x += '<h4 class="x-h">Rivers nearby <small>Natural Earth lines</small></h4>' + (g.rivers.length ? `<ul class="e-list">${g.rivers.map((r) => `<li>${esc(r.name)} <small>${r.km < 1 ? 'under 1' : r.km} km from the marker</small></li>`).join('')}</ul>` : '<p class="x-fine">No major mapped river within 40 km.</p>');
+  if (loc.id !== 'jerusalem') x += `<h4 class="x-h">Distance</h4><p class="x-lead">${g.toJerusalemKm.toLocaleString('en-US')} km from Jerusalem <small>straight line</small></p>`;
+  const ctx = ENG && ENG.getPlaceContext(loc.id);
+  if (ctx && ctx.within.length) x += '<h4 class="x-h">Under whose rule, by period <small>approximate maps</small></h4><ul class="x-terr">' + ctx.within.map((w) => `<li><button data-l="${w.layer}" data-f="${esc((w.polity.labels && w.polity.labels[0]) || w.polity.name)}"><b>${esc(fmtYear(w.from))}–${esc(fmtYear(w.to))}</b><span>${esc(w.polity.name)}</span></button></li>`).join('') + '</ul>';
+  return x + '<p class="x-fine">Elevations are point samples from a ~150 m grid and can differ from published spot heights by tens of metres.</p>';
+}
+// a terrain profile for one journey leg (round 6): straight great-circle line between the two stops, AWS Terrain Tiles at ~600 m
+function profileSvg(leg) {
+  if (!leg) return '';
+  if (leg.mode === 'sea') return `<p class="j-prof"><span class="k-sea"></span>By sea, about ${leg.km} km in a straight line</p>`;
+  if (leg.mode === 'none') return '<p class="j-prof"><span class="k-gap"></span>Not one journey: no route drawn from the previous stop</p>';
+  if (!leg.profile) return `<p class="j-prof">${leg.km} km · elevation profile: no reliable data</p>`;
+  const w = 220, h = 44, n = leg.profile.length - 1, lo = Math.min(0, leg.min), hi = Math.max(leg.max, lo + 50);
+  const pts = leg.profile.map((e, i) => `${(i / n * w).toFixed(1)},${(h - (e - lo) / (hi - lo) * (h - 4) - 2).toFixed(1)}`).join(' ');
+  const sea = lo < 0 ? `<line x1="0" x2="${w}" y1="${(h - (0 - lo) / (hi - lo) * (h - 4) - 2).toFixed(1)}" y2="${(h - (0 - lo) / (hi - lo) * (h - 4) - 2).toFixed(1)}" class="p0"/>` : '';
+  return `<figure class="j-prof${leg.mode === 'uncertain' ? ' unc' : ''}"><svg viewBox="0 0 ${w} ${h}" role="img" aria-label="Elevation along a straight line from the previous stop: ${leg.min} to ${leg.max} metres over ${leg.km} km"><polygon points="0,${h} ${pts} ${w},${h}"/><polyline points="${pts}"/>${sea}</svg>` +
+    `<figcaption>${leg.km} km straight line · ${leg.min}–${leg.max} m · ↑${leg.ascent} m ↓${leg.descent} m${leg.mode === 'uncertain' ? ' · route uncertain' : ''}</figcaption></figure>`;
+}
+
+
+// ---------- map styles (geographic / historical / archaeological / Codex); immersive is a documented hook only ----------
+const MODES = [['geographic', 'Geographic', 'satellite imagery, relief and rivers'], ['historical', 'Historical', 'parchment map, period borders first'],
+  ['archaeological', 'Archaeological', 'stone relief; proposed sites of the selected place'], ['codex', 'Codex', 'navy and gold']];
+let MODE = 'geographic';
+function setMode(m, hash = true) {
+  if (!MODES.some((x) => x[0] === m)) m = 'geographic';
+  MODE = m; globeMat.uniforms.mode.value = MODES.findIndex((x) => x[0] === m);
+  for (const [k] of MODES) document.body.classList.toggle('mode-' + k, k === m);
+  try { localStorage.setItem('sa-mode', m); } catch { /* private mode */ }
+  if (m === 'historical' && !activeLayer) setLayer(TL.year != null ? yearLayer(TL.year) : ERA_LAYER[activeEra] || 'divided');
+  showSites(); renderLayersPop(); if (hash) scheduleHash();
+}
+// archaeological mode: small markers for every OpenBible identification candidate of the selected place
+const siteObjs = [];
+function showSites() {
+  for (const o of siteObjs) { scene.remove(o); o.element.remove(); } siteObjs.length = 0;
+  if (MODE !== 'archaeological' || !selected) return;
+  if (!ARCH) { loadTerrain().then(showSites); return; }
+  const a = ARCH.places[selected.id]; if (!a) return;
+  a.candidates.filter((c) => typeof c.lat === 'number').slice(0, 8).forEach((c, i) => {
+    const el = document.createElement('div'); el.className = 'site-pin ' + (c.level || 'low') + (i === 0 ? ' primary' : '');
+    el.innerHTML = `<i></i><span>${esc(c.label)} · ${esc(c.level)}</span>`; el.title = `Proposed identification (OpenBible.info): ${c.label}, ${c.level} confidence`;
+    const o = new CSS2DObject(el); o.position.copy(toVec(c.lat, c.lng, R * 1.004)); scene.add(o); siteObjs.push(o);
+  });
+}
+const hooks = {   // documented extension points (docs/HOOKS.md); nothing is registered by default
+  reconstructions: [], comparison: null, academyExport: null,
+  registerReconstruction(r) { if (!r || !r.place || !r.url || !r.license) throw new Error('reconstruction needs place, url and a verified license'); hooks.reconstructions.push(r); },
+};
+window.__atlasHooks = hooks;
+
+
+// overview extras from the engine: original-language names (TIPNR) and the names a place had over time (verses)
+function renderPlaceNames(loc) {
+  let box = $('#p-names'); if (!box) { box = document.createElement('div'); box.id = 'p-names'; box.className = 'p-names'; $('#p-desc').after(box); }
+  if (!ENG) { box.innerHTML = ''; loadEngine().then(() => selected && selected.id === loc.id && renderPlaceNames(loc)).catch(() => {}); return; }
+  const e = ENG.get(loc.id); if (!e) { box.innerHTML = ''; return; }
+  let h = '';
+  if (e.orig && e.orig.length) h += `<p class="p-orig">${e.orig.slice(0, 3).map((o) => `<span class="orig" lang="${/^g/.test(o.lang) ? 'grc' : 'he'}">${esc(o.text)}</span> <i>${esc(o.translit || '')}</i> <small>${esc(o.strong || '')}</small>`).join(' · ')} <small class="src">STEPBible TIPNR</small></p>`;
+  if (e.names && e.names.length) h += `<p class="p-oldnames">Earlier name${e.names.length > 1 ? 's' : ''}: ${e.names.map((n) => `<b>${esc(n.name)}</b> ${refLink(ENG.vidLabel(n.ref), 'v-ref')}`).join(' · ')}</p>`;
+  const ctx = ENG.getPlaceContext(loc.id);
+  if (ctx && ctx.events.length) h += `<p class="p-evs">Events here: ${ctx.events.slice(0, 5).map((ev) => entLink(ev)).join(' ')}</p>`;
+  box.innerHTML = h; wireEntity(box);
+}
 
 // ---------- camera flight ----------
 const ease = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
@@ -956,6 +1352,8 @@ async function boot() {
   DATA = data;
   for (const loc of data.locations) { const m = makeMarker(loc); markers.push(m); byId.set(loc.id, m); }
   buildChips(); buildOverlay(geo); renderLayersPop(); buildTimeline(); measureFoot();
+  loadEngine().catch((e) => console.warn('engine not loaded', e)); loadTerrain();
+  { let m = null; try { m = localStorage.getItem('sa-mode'); } catch { /* private mode */ } if (m && m !== 'geographic') setMode(m, false); }
   camera.position.copy(toVec(31, 38, 1).normalize().multiplyScalar(startDistance())); camera.lookAt(0, 0, 0); controls.update();
   lastInteraction = performance.now() - IDLE_MS + 2500;
   frame();
@@ -963,7 +1361,8 @@ async function boot() {
   setTimeout(() => $('#help').classList.add('fade'), 9000);
   setTimeout(routeHash, 400);
   window.__atlas = { openReader, closeReader, get readerOpen() { return readerOpen(); }, stateHash, zoomBy, resetView, get clusters() { return CL.list.map((c) => ({ lead: c.lead.loc.id, n: c.mem.length })); }, getSaved, copyLink, select, setEra, setLayer, setYear, closePanel, showTab, startJourney, goStep, endJourney, markers, camera, controls, get panelOpen() { return panelOpen; }, get selected() { return selected && { id: selected.id }; }, get layer() { return activeLayer; }, get hl() { return hlFeature; },
-    get era() { return activeEra; }, get year() { return TL.year; }, get journey() { return JR && { id: JR.j.id, step: JR.step, stops: JR.j.stops.length }; }, M, lowFx: LOW_FX, big: BIG };
+    get era() { return activeEra; }, get year() { return TL.year; }, get engine() { return ENG; }, loadEngine, openEntity, setMode, get mode() { return MODE; },
+    get entity() { return ENT && { ...ENT }; }, get focus() { return FOCUS ? [...FOCUS] : null; }, get geog() { return GEOG; }, get journeyMeshes() { return JR ? JR.meshes.length : 0; }, get journey() { return JR && { id: JR.j.id, step: JR.step, stops: JR.j.stops.length }; }, M, lowFx: LOW_FX, big: BIG };
 }
 // ---------- URLs carry the full state ----------
 // #place-babylon[&tab=people][&era=prophets|&year=-600]   #journey-paul2[&step=3]   #era-kingdoms[&year=-850][&layer=divided][&cam=lat,lng,dist]
@@ -973,6 +1372,8 @@ function parseHash(h) {
   for (const tok of decodeURIComponent(h || '').split('&')) {
     if (!tok) continue; const i = tok.indexOf('=');
     if (i > 0) { o[tok.slice(0, i)] = tok.slice(i + 1); continue; }
+    const em = /^(person|event|period|polity|passage|year)-(.+)$/.exec(tok);
+    if (em) { o.ent = [em[1], em[2]]; continue; }
     if (tok.startsWith('place-')) o.place = tok.slice(6); else if (tok.startsWith('journey-')) o.journey = tok.slice(8);
     else if (tok.startsWith('era-')) o.era = tok.slice(4); else o.place = tok;
   }
@@ -980,6 +1381,7 @@ function parseHash(h) {
 }
 function stateHash() {
   const p = [];
+  if (ENT) { p.push(ENT.type + '-' + ENT.id); if (TL.year != null && ENT.type !== 'year') p.push('year=' + TL.year); return '#' + p.join('&'); }
   if (JR) { p.push('journey-' + JR.j.id); if (JR.step >= 0) p.push('step=' + (JR.step + 1)); return '#' + p.join('&'); }
   if (selected) {
     p.push('place-' + selected.id);
@@ -990,6 +1392,7 @@ function stateHash() {
   if (activeEra !== 'all') p.push('era-' + activeEra);
   if (TL.year != null) p.push('year=' + TL.year);
   if (activeLayer && activeLayer !== (TL.year != null ? yearLayer(TL.year) : ERA_LAYER[activeEra])) p.push('layer=' + activeLayer);
+  if (MODE !== 'geographic') p.push('mode=' + MODE);
   if (!flight) { const [la, ln] = fromVec(camera.position); p.push(`cam=${la.toFixed(2)},${ln.toFixed(2)},${Math.round(camera.position.length())}`); }
   return '#' + p.join('&');
 }
@@ -1003,7 +1406,18 @@ function routeHash() {
   const o = parseHash(location.hash.slice(1));
   routing = true;
   try {
-    if (!o.place && !o.journey && !o.era && o.year == null && !o.cam && !o.layer) { if (JR || panelOpen) closePanel(); return; }
+    if (o.mode && o.mode !== MODE) setMode(o.mode, false);
+    if (!o.place && !o.journey && !o.ent && !o.era && o.year == null && !o.cam && !o.layer) { if (JR || panelOpen) closePanel(); return; }
+    if (o.ent) {
+      const [t, id] = o.ent;
+      if (!ENT || ENT.type !== t || ENT.id !== id) {
+        if (t === 'year') { const y = Math.max(TL.min, Math.min(TL.max, parseInt(id, 10) || 0)); $('#tl-range').value = y; setYear(y); }
+        else if (o.year != null && !isNaN(parseInt(o.year, 10))) { const y = parseInt(o.year, 10); $('#tl-range').value = y; setYear(y); }
+        const run = () => openEntity(t, id, { push: false, keepLayer: t === 'year' }).finally(() => scheduleHash());
+        routing = false; run(); return;
+      }
+      return;
+    }
     if (o.journey) {
       if ((DATA.journeys || []).some((j) => j.id === o.journey)) {
         if (!JR || JR.j.id !== o.journey) startJourney(o.journey);
