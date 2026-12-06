@@ -181,10 +181,10 @@ Key verses must be in that list, or the build fails. Every journey step’s vers
 ## VR mode (v0.4.3 preview, Quest browser)
 - On a headset browser that supports WebXR (Meta Quest 3 / 3S first), an **Enter VR** button appears under the zoom
   buttons. Elsewhere it stays hidden. Details and what to try: `docs/VR.md`.
-- In VR the globe is a ~0.8 m tabletop globe in front of you at chest height, against the starfield. Point and pinch
+- In VR the globe starts as a 1.1 m tabletop globe in front of you at chest height, against the starfield. Point and pinch
   (hands) or pull the trigger (controllers) on a light to open its card: name, eras, description and KJV references.
-  Pinch-drag or grip-drag spins the globe; two hands pulling apart or together resize it; the thumbstick spins and
-  resizes too. A floating menu has the eras, a timeline (100-year steps), kingdom and empire maps, globe size, Recenter
+  Pinch-drag or grip-drag spins the globe; two hands pulling apart or together resize it from 0.3 m up to room size
+  (3 m), as do − / + / Reset in the menu; the thumbstick spins and resizes too. A floating menu has the eras, a timeline (100-year steps), kingdom and empire maps, globe size, Recenter
   and Exit VR. A Hive Scribe reference picked in VR opens in the reader when you leave VR.
 - Comfort: the app never moves your head (no flights in VR), stars stay still while the globe turns, 72 Hz target.
   Headsets get the 4K imagery, 42 main places (minor ones once an era is chosen) and no close-zoom tiles in VR.

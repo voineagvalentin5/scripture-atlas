@@ -17,7 +17,8 @@ export function createVR(o) {
   const { THREE, renderer, scene, camera, controls, R, STEM, api } = o;
   const xr = renderer.xr;
   const V3 = THREE.Vector3, Y = new V3(0, 1, 0);
-  const R_MIN = 0.15, R_MAX = 1.0, R_DEF = 0.4;            // globe radius in metres (default 0.8 m wide)
+  const R_MIN = 0.15, R_MAX = 1.5, R_DEF = 0.55;           // globe radius in metres: 0.3 m to 3 m (room size) wide, 1.1 m at start
+  const GAP = 0.35;                                         // the globe's near side never comes closer than this to the head
   const rig = new THREE.Group(); rig.name = 'vr-rig'; rig.visible = false; scene.add(rig);      // the viewer, in metres (identity)
   const world = new THREE.Group(); world.name = 'vr-world'; scene.add(world);                     // the atlas, in globe space
   const worldInv = new THREE.Matrix4();
@@ -25,7 +26,7 @@ export function createVR(o) {
   // while in VR, things the app adds to (or removes from) the scene go into (or out of) the world group
   scene.add = function (...objs) { if (S.on) { world.add(...objs.filter((x) => x !== rig && x !== world)); return this; } return protoAdd.apply(this, objs); };
   scene.remove = function (...objs) { if (S.on) world.remove(...objs); return protoRemove.apply(this, objs); };
-  const S = { on: false, session: null, C: new V3(0, 1.15, -0.95), Q: new THREE.Quaternion(), r: R_DEF, fwd: new V3(0, 0, -1), right: new V3(1, 0, 0),
+  const S = { on: false, session: null, C: new V3(0, 1.15, -0.95), Q: new THREE.Quaternion(), r: R_DEF, rT: R_DEF, head0: new V3(0, 1.6, 0), fwd: new V3(0, 0, -1), right: new V3(1, 0, 0),
     frames: 0, saved: null, nearby: [], pendingScribe: null, hover: null, hoverBtn: null, loc: null, lastLayer: null, stateSig: '', presses: 0, lastPress: null };
   const tmp = new V3(), tmp2 = new V3(), headW = new V3(), qd = new THREE.Quaternion(), ray = new THREE.Raycaster(), sphere = new THREE.Sphere(new V3(), R);
 
@@ -40,6 +41,7 @@ export function createVR(o) {
     const h = camera.position, f = new V3(0, 0, -1).applyQuaternion(camera.quaternion); f.y = 0;
     if (f.lengthSq() < 1e-4) f.set(0, 0, -1); f.normalize();
     S.fwd.copy(f); S.right.set(-f.z, 0, f.x);
+    S.head0.copy(h);
     S.C.copy(h).addScaledVector(f, 0.45 + S.r); S.C.y = Math.max(0.65, h.y - 0.33);   // in front, at chest height
     if (resetOrientation) {   // the Holy Land faces the viewer, north up
       const d = o.toVec(31.5, 35.5, 1); d.y = 0; d.normalize();
@@ -49,7 +51,17 @@ export function createVR(o) {
     }
     applyRig(); layoutPanels();
   }
-  function setRadius(r) { S.r = THREE.MathUtils.clamp(r, R_MIN, R_MAX); applyRig(); layoutPanels(); }
+  // size changes are eased (setRadius sets the target; update() moves toward it), centred on the globe and clamped;
+  // only if the near side would come within GAP of the head does the centre step back, so you never end up inside it
+  function setRadius(r) { S.rT = THREE.MathUtils.clamp(r, R_MIN, R_MAX); }
+  function applyRadius(r) {
+    S.r = THREE.MathUtils.clamp(r, R_MIN, R_MAX);
+    const h = camera.position, dx = S.C.x - h.x, dz = S.C.z - h.z, d = Math.hypot(dx, dz), need = S.r + GAP;
+    if (d < need) { const ux = d > 1e-3 ? dx / d : S.fwd.x, uz = d > 1e-3 ? dz / d : S.fwd.z; S.C.x = h.x + ux * need; S.C.z = h.z + uz * need; }
+    applyRig();
+  }
+  // pins keep a readable size in metres at every globe size (they grow less than the globe and shrink less)
+  const pinScale = () => 1.15 * Math.pow(R_DEF / S.r, 0.7);
   function spin(q) { S.Q.premultiply(q.clone().invert()); S.Q.normalize(); applyRig(); }   // turn the globe by q (globe space)
 
   // ---------- canvas panels ----------
@@ -144,20 +156,21 @@ export function createVR(o) {
     let ln = st.layerName ? `${st.layerName}` : 'No map shown'; while (g.measureText(ln).width > W - pad * 2 - 260 && ln.length > 4) ln = ln.slice(0, -2) + '…';
     g.fillText(ln, W / 2, 652); g.fillStyle = MUTED; g.font = '400 26px Inter, system-ui, sans-serif'; g.fillText(st.layerDate || '', W / 2, 688); g.textAlign = 'left';
     button(menu, 'map:toggle', pad, 714, W - pad * 2, 80, st.layer ? 'Hide kingdom map' : 'Show kingdom map', { small: true, on: !!st.layer });
-    lab('GLOBE', 840);
-    const gw = (W - pad * 2 - 2 * 16) / 3;
-    button(menu, 'size:0.8', pad, 860, gw, 84, 'Smaller', { small: true });
-    button(menu, 'size:1.25', pad + gw + 16, 860, gw, 84, 'Larger', { small: true });
-    button(menu, 'recenter', pad + 2 * (gw + 16), 860, gw, 84, 'Recenter', { small: true });
+    lab(`GLOBE SIZE · ${(S.rT * 2).toFixed(1)} m`, 840);
+    const gw = (W - pad * 2 - 3 * 16) / 4;
+    button(menu, 'size:0.8', pad, 860, gw, 84, '−', { disabled: S.rT <= R_MIN + 1e-6 });
+    button(menu, 'size:1.25', pad + gw + 16, 860, gw, 84, '+', { disabled: S.rT >= R_MAX - 1e-6 });
+    button(menu, 'size:reset', pad + 2 * (gw + 16), 860, gw, 84, 'Reset', { small: true });
+    button(menu, 'recenter', pad + 3 * (gw + 16), 860, gw, 84, 'Recenter', { small: true });
     button(menu, 'exit', pad, 970, W - pad * 2, 96, 'Exit VR');
     S.stateSig = sig(st);
     menu.tex.needsUpdate = true; menu.mesh.visible = true;
   }
-  const sig = (st) => [st.era, st.year, st.layer, S.hoverBtn && S.hoverBtn.p === menu ? S.hoverBtn.id : ''].join('|');
-  function layoutPanels() {
-    const up = 0.1;
-    info.mesh.position.copy(S.C).addScaledVector(S.right, S.r + 0.34).addScaledVector(S.fwd, -0.18); info.mesh.position.y = S.C.y + up;
-    menu.mesh.position.copy(S.C).addScaledVector(S.right, -(S.r + 0.32)).addScaledVector(S.fwd, -0.2); menu.mesh.position.y = S.C.y + up * 0.4;
+  const sig = (st) => [st.era, st.year, st.layer, S.rT.toFixed(2), S.hoverBtn && S.hoverBtn.p === menu ? S.hoverBtn.id : ''].join('|');
+  function layoutPanels() {   // beside the user (not the globe), so a room-size globe never swallows them
+    const y = Math.max(0.8, S.head0.y - 0.2);
+    info.mesh.position.copy(S.head0).addScaledVector(S.fwd, 0.62).addScaledVector(S.right, 0.72); info.mesh.position.y = y + 0.02;
+    menu.mesh.position.copy(S.head0).addScaledVector(S.fwd, 0.62).addScaledVector(S.right, -0.72); menu.mesh.position.y = y - 0.04;
   }
   function facePanels() {
     camera.getWorldPosition(headW);
@@ -176,8 +189,8 @@ export function createVR(o) {
       if (v === 'toggle') { if (st.layer) { S.lastLayer = st.layer; api.setLayer(null); } else api.setLayer(S.lastLayer || L[L.length - 1].id); }
       else { const i = L.findIndex((l) => l.id === st.layer); const n = i < 0 ? (+v > 0 ? 0 : L.length - 1) : (i + +v + L.length) % L.length; api.setLayer(L[n].id); }
     }
-    else if (k === 'size') setRadius(S.r * +v);
-    else if (k === 'recenter') { S.r = R_DEF; recenter(true); }
+    else if (k === 'size') setRadius(v === 'reset' ? R_DEF : S.rT * +v);
+    else if (k === 'recenter') { S.r = S.rT = R_DEF; recenter(true); }
     else if (k === 'exit') { exit(); return; }
     drawMenu();
   }
@@ -199,7 +212,7 @@ export function createVR(o) {
   const RANKED = ['jerusalem', 'babylon', 'rome', 'sinai', 'nineveh', 'ur', 'athens', 'ephesus', 'galilee', 'bethlehem', 'damascus', 'antioch', 'corinth', 'nazareth'];
   const rankOf = (m) => (S.loc && S.loc.id === m.loc.id ? -2 : m.loc.id === S.hover ? -1 : RANKED.indexOf(m.loc.id));
   function updateLabels() {
-    const k = R / S.r, hgt = 0.02 * Math.max(1, S.r / R_DEF) ** 0.5;   // ~2 cm tall labels at the default size
+    const k = R / S.r, hgt = 0.022 * THREE.MathUtils.clamp(Math.sqrt(S.r / R_DEF), 0.85, 1.7);   // ~2 cm tall at the start size, a bit taller on a big (farther) globe
     const want = new Map();
     for (const m of o.markers) {
       if (!m.group.visible) continue;
@@ -262,7 +275,7 @@ export function createVR(o) {
   }
   const mp = new V3(), toM = new V3();
   // where a pin is aimed at, in globe space: its light at the normal VR pin size (steady while pins grow when selected)
-  function aimPoint(m, out) { return out.copy(m.home).addScaledVector(tmp2.copy(m.home).normalize(), STEM * 1.15); }
+  function aimPoint(m, out) { return out.copy(m.home).addScaledVector(tmp2.copy(m.home).normalize(), STEM * pinScale()); }
   const prominence = (m) => (m.minor ? 0 : 1e5) + (m.loc.mentions || 0);
   function markerHit(r) {   // the visible marker nearest the ray, within ~2.3 degrees (forgiving for hand rays);
     const near = [];        // pins closer together than the hand can tell apart go to the better-known place
@@ -318,7 +331,7 @@ export function createVR(o) {
       const gp = st.src.gamepad; if (gp && gp.axes && gp.axes.length >= 4 && !st.src.hand) {
         const ax = gp.axes[2], ay = gp.axes[3];
         if (Math.abs(ax) > 0.2) { qd.setFromAxisAngle(Y, ax * dt * 1.6); spin(qd); }
-        if (Math.abs(ay) > 0.25) setRadius(S.r * Math.exp(-ay * dt * 0.9));
+        if (Math.abs(ay) > 0.25) setRadius(S.rT * Math.exp(-ay * dt * 0.9));
       }
       // what the ray points at: panel button > marker > globe
       const u = uiHit(r); let len = 3, hitP = null;   // len in metres; hitP in metres
@@ -353,7 +366,7 @@ export function createVR(o) {
     rig.add(camera); rig.visible = true;
     if (o.stars) { S.starParent = o.stars.parent; rig.add(o.stars); o.stars.scale.setScalar(0.012); }   // stars stay put around the user (20-40 m) while the globe turns
     protoAdd.apply(world, scene.children.filter((x) => x !== rig && x !== world));
-    S.session = session; S.on = true; S.frames = 0; S.r = R_DEF; S.pendingScribe = null;
+    S.session = session; S.on = true; S.frames = 0; S.r = S.rT = R_DEF; S.pendingScribe = null;
     session.addEventListener('end', onEnd);
     xr.setReferenceSpaceType('local-floor');
     await xr.setSession(session);
@@ -389,6 +402,7 @@ export function createVR(o) {
     if (!S.on) return;
     const dt = lastT ? Math.min(0.1, t - lastT) : 0.016; lastT = t;
     S.frames++;
+    if (Math.abs(S.rT - S.r) > 1e-5) applyRadius(Math.abs(S.rT - S.r) < 0.002 ? S.rT : S.r + (S.rT - S.r) * (1 - Math.exp(-dt * 9)));
     if (S.frames === 3) recenter(true);   // the real head pose is known after the first frames
     updateInputs(dt);
     const st = api.state(); if (sig(st) !== S.stateSig) drawMenu();
@@ -408,12 +422,13 @@ export function createVR(o) {
   }
 
   return {
-    rig, world, enter, exit, update, showPlace, initButton, recenter, setRadius,
+    rig, world, enter, exit, update, showPlace, initButton, recenter, setRadius, pinScale,
+    limits: { R_MIN, R_MAX, R_DEF },
     toGlobe: (v) => toGlobe(v),
     headGlobe: (out) => toGlobe(camera.getWorldPosition(out)),
     get presenting() { return S.on; },
     get session() { return S.session; },
-    debug: () => ({ on: S.on, r: S.r, nearby: [...S.nearby], C: S.C.toArray(), globeScale: R / S.r, hover: S.hover, loc: S.loc && S.loc.id, pendingScribe: S.pendingScribe, presses: S.presses, lastPress: S.lastPress,
+    debug: () => ({ on: S.on, r: S.r, rTarget: S.rT, headGap: Math.hypot(S.C.x - camera.position.x, S.C.z - camera.position.z) - S.r, pinMetres: STEM * pinScale() * S.r / R, nearby: [...S.nearby], C: S.C.toArray(), globeScale: R / S.r, hover: S.hover, loc: S.loc && S.loc.id, pendingScribe: S.pendingScribe, presses: S.presses, lastPress: S.lastPress,
       menuVisible: menu.mesh.visible, infoVisible: info.mesh.visible, labels: [...labelCache].filter(([, s]) => s.visible).map(([t]) => t),
       calls: renderer.info.render.calls, triangles: renderer.info.render.triangles,
       inputs: inputs.map((s) => ({ connected: !!s.src, hand: !!(s.src && s.src.hand), mode: s.mode })), markersVisible: o.markers.filter((m) => m.group.visible).length }),

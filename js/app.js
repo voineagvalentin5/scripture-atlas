@@ -1508,7 +1508,7 @@ function frameVR(now, t) {
     const want = m.shown && (!m.minor || activeEra !== 'all' || isSel || hovered === m.loc.id);
     m.group.visible = want && (isSel || facing(m.group));
     if (!m.group.visible) continue;
-    m.group.scale.setScalar(1.15 * (isSel ? 1.35 : m.minor ? 0.75 : 1));   // (hover shows a label instead: a growing pin would move under the ray)
+    m.group.scale.setScalar(VR.pinScale() * (isSel ? 1.35 : m.minor ? 0.75 : 1));   // (hover shows a label instead: a growing pin would move under the ray)
     m.glow.scale.setScalar((m.minor ? 3.0 : 3.8) * (1 + 0.18 * Math.sin(t * 2.2 + m.phase)));
   }
   for (const tl of terrLabels) tl.obj.visible = false;

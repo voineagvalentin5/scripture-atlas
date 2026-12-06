@@ -118,8 +118,8 @@ async def vr(p):
     check(dev, 'emulated Quest 3: Enter VR button appears', True)
     await pg.click('#vr-btn'); await pg.wait_for_function('() => __atlas.vr.presenting', timeout=15000); await frames(pg, 12)
     d = await pg.evaluate('() => __atlas.vr.debug()')
-    check(dev, 'entering VR: globe about 0.8 m wide, menu shown, sensible marker count', abs(d['r'] - 0.4) < 1e-6 and d['menuVisible'] and 10 <= d['markersVisible'] <= 60, d)
-    check(dev, 'globe centre in front of the viewer at chest height', -1.4 < d['C'][2] < -0.6 and 0.9 < d['C'][1] < 1.4, d['C'])
+    check(dev, 'entering VR: globe 1.1 m wide, menu shown, sensible marker count', abs(d['r'] - 0.55) < 1e-6 and d['menuVisible'] and 10 <= d['markersVisible'] <= 60, d)
+    check(dev, 'globe centre in front of the viewer at chest height', -1.4 < d['C'][2] < -0.8 and 0.9 < d['C'][1] < 1.4, d['C'])
     check(dev, 'main places carry labels in VR', len(d['labels']) >= 4, d['labels'])
     await snap(pg, OUT / 'vr-emulated-globe.png')
     # controller: point at Jerusalem, pull the trigger
@@ -172,12 +172,42 @@ async def vr(p):
     await frames(pg, 4)
     await pg.evaluate("() => { window.__xrDevice.controllers.left.updateButtonValue('squeeze', 1); window.__xrDevice.controllers.right.updateButtonValue('squeeze', 1); }"); await frames(pg, 4)
     for s, x in (('left', -0.2), ('right', 0.2)): await pg.evaluate(f"() => window.__xrDevice.controllers.{s}.position.set({x}, 1.2, -0.3)")
-    await frames(pg, 6)
+    await frames(pg, 40)
     r = (await pg.evaluate('() => __atlas.vr.debug()'))['r']
     await pg.evaluate("() => { window.__xrDevice.controllers.left.updateButtonValue('squeeze', 0); window.__xrDevice.controllers.right.updateButtonValue('squeeze', 0); }"); await frames(pg, 4)
-    check(dev, 'two hands grabbing and pulling apart enlarge the globe (capped at 2 m)', 0.7 < r <= 1.0, r)
+    check(dev, 'two hands grabbing and pulling apart enlarge the globe (about 2x, capped at 3 m)', 1.0 < r <= 1.5, r)
     await aim(pg, 'controller', 'menu', 'recenter'); await trigger(pg)
-    check(dev, 'menu "Recenter" restores the 0.8 m globe', abs((await pg.evaluate('() => __atlas.vr.debug()'))['r'] - 0.4) < 1e-6)
+    check(dev, 'menu "Recenter" restores the 1.1 m globe', abs((await pg.evaluate('() => __atlas.vr.debug()'))['r'] - 0.55) < 1e-6)
+    # size buttons: + is eased (smooth), centred, clamped at room size (3 m); − down to 0.3 m; Reset back to 1.1 m
+    await aim(pg, 'controller', 'menu', 'size:1.25')
+    # record the radius on every XR frame from the press on (panel buttons act on press)
+    rs = await pg.evaluate("""() => new Promise((res) => { const s = __atlas.vr.session, out = [];
+      window.__xrDevice.controllers.right.updateButtonValue('trigger', 1);
+      const f = () => { out.push(__atlas.vr.debug().r); if (out.length >= 16) res(out); else s.requestAnimationFrame(f); }; s.requestAnimationFrame(f); })""")
+    await pg.evaluate("() => window.__xrDevice.controllers.right.updateButtonValue('trigger', 0)"); await frames(pg, 3)
+    steps = [b - a for a, b in zip([0.55] + rs, rs)]
+    check(dev, '"+" grows the globe smoothly (eased over several frames, never shrinking)', abs(rs[-1] - 0.6875) < 0.01 and all(x >= -1e-9 for x in steps) and max(steps) < 0.65 * 0.1375 and sum(1 for x in steps if x > 1e-4) >= 4, [round(x, 4) for x in rs])
+    for _ in range(6):
+        t = await pg.evaluate("() => __atlas.vr.targetLocal('menu', 'size:1.25')")
+        if not t: break
+        await aim(pg, 'controller', 'menu', 'size:1.25'); await trigger(pg)
+    await frames(pg, 40)
+    d = await pg.evaluate('() => __atlas.vr.debug()')
+    plus_gone = (await pg.evaluate("() => __atlas.vr.targetLocal('menu', 'size:1.25')")) is None
+    check(dev, '"+" stops at room size: 3 m wide, and "+" turns off', abs(d['r'] - 1.5) < 1e-6 and plus_gone, [d['r'], plus_gone])
+    check(dev, 'room-size globe: its near side stays at least 0.34 m from the head', d['headGap'] >= 0.34, d['headGap'])
+    check(dev, 'room-size globe: pins 1-6 cm and labels still shown', 0.01 <= d['pinMetres'] <= 0.06 and len(d['labels']) >= 3, [d['pinMetres'], d['labels']])
+    await snap(pg, OUT / 'vr-emulated-room-size.png')
+    for _ in range(12):
+        t = await pg.evaluate("() => __atlas.vr.targetLocal('menu', 'size:0.8')")
+        if not t: break
+        await aim(pg, 'controller', 'menu', 'size:0.8'); await trigger(pg)
+    await frames(pg, 40)
+    d = await pg.evaluate('() => __atlas.vr.debug()')
+    check(dev, '"−" stops at 0.3 m; pins stay at least 4 mm, labels still shown', abs(d['r'] - 0.15) < 1e-6 and d['pinMetres'] >= 0.004 and len(d['labels']) >= 2, [d['r'], d['pinMetres'], d['labels']])
+    await snap(pg, OUT / 'vr-emulated-smallest.png')
+    await aim(pg, 'controller', 'menu', 'size:reset'); await trigger(pg); await frames(pg, 40)
+    check(dev, '"Reset" returns to the 1.1 m globe', abs((await pg.evaluate('() => __atlas.vr.debug()'))['r'] - 0.55) < 1e-3)
     # hand tracking: point at Babylon and pinch
     await pg.evaluate("() => { window.__xrDevice.primaryInputMode = 'hand'; }"); await frames(pg, 10)
     d = await pg.evaluate('() => __atlas.vr.debug()')
