@@ -587,3 +587,33 @@ body.mode-codex .tlabel{font-family:var(--display);letter-spacing:.14em}
 
 /* v0.4.2: labels over sharp close-up imagery get a firmer dark halo */
 body.close-zoom .label{text-shadow:0 0 2px #000,0 0 4px #000,0 0 9px rgba(0,0,0,.95),0 0 16px rgba(0,0,0,.7)}
+
+/* ---------- v0.4.3 VR mode: Enter VR button (shown only where immersive-vr is supported) ---------- */
+.vr-btn{position:fixed;z-index:4;left:calc(20px + var(--sal));top:calc(50% + 74px);min-width:44px;min-height:44px;display:flex;align-items:center;gap:8px;padding:0 14px 0 11px;border-radius:14px;border:1px solid var(--line);background:rgba(17,29,41,.82);color:var(--honey);font:600 14px var(--ui);cursor:pointer;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);box-shadow:0 0 14px rgba(232,188,101,.12)}
+.vr-btn[hidden]{display:none}
+.vr-btn svg{width:22px;height:22px;flex:none}
+.vr-btn:hover,.vr-btn:focus-visible{border-color:var(--honey-hi);outline:none;box-shadow:0 0 18px rgba(232,188,101,.25)}
+@media (max-width:760px){ .vr-btn{top:auto;bottom:calc(var(--foot-h) + 150px)} }
+
+/* ---------- headset browsers (Quest, Pico, Wolvic; or ?quest=1): every target at least 44 px, larger text, nothing hover-only ---------- */
+html.xr-device .chip{height:44px;padding:0 18px;font-size:15px}
+html.xr-device .zoomctl button{width:48px;height:48px}
+html.xr-device .round-btn{width:48px;height:48px}
+html.xr-device .close{width:44px;height:44px}
+html.xr-device .tabs button{height:44px;font-size:14.5px}
+html.xr-device .tl-reset{height:44px;padding:0 16px;font-size:14px}
+html.xr-device .tl-label{font-size:14px}
+html.xr-device #tl-range{height:44px}
+html.xr-device #tl-range::-webkit-slider-thumb{width:28px;height:28px;margin-top:-12px}
+html.xr-device .legend .x{width:44px;height:44px}
+html.xr-device .p-actions button,html.xr-device .j-ctrl button,html.xr-device .layers-pop label,html.xr-device .journeys-pop button.jopt,html.xr-device .menu-pop .s-go,html.xr-device .menu-pop .m-act,html.xr-device .x-terr button,html.xr-device .m-more{min-height:44px}
+html.xr-device #results li{min-height:44px}
+html.xr-device .p-desc,html.xr-device .p-verses li{font-size:17px;line-height:1.55}
+html.xr-device .layers-pop .grp,html.xr-device .layers-pop .fine,html.xr-device .p-source,html.xr-device .x-terr small,html.xr-device .menu-pop .s-go small{font-size:13px}
+html.xr-device .foot{font-size:13px}
+html.xr-device .label{font-size:18px}
+html.xr-device .vr-btn{min-height:52px;font-size:16px}
+html.xr-device .help{font-size:15px}
+html.xr-device .e-chips button,html.xr-device .e-place,html.xr-device .e-link{min-height:44px;font-size:15px;padding-left:12px;padding-right:12px}
+html.xr-device .p-terr{min-height:44px;align-items:center}
+html.xr-device a.v-ref,html.xr-device a.v-ch{display:inline-flex;align-items:center;min-height:44px}
