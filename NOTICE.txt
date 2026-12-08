@@ -110,5 +110,6 @@ SOFTWARE & FONTS (vendored, no CDN)
   Noto Serif Hebrew (Google): SIL Open Font License 1.1, from the @fontsource packages.
   See vendor/fonts/*-OFL-LICENSE.txt.
 
-No analytics or trackers, and no third-party requests at runtime. Verse links open Hive Scribe
+The Atlas uses Google Analytics (G-DW4D6JPPB4, the same as codex-hive.com) to count visits; otherwise
+no third-party requests at runtime. Verse links open Hive Scribe
 (scribe.codex-hive.com, a Codex Hive Labs app) in a reader inside the Atlas, or in a new tab, only when you click them.

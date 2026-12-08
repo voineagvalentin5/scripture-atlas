@@ -196,12 +196,13 @@ Full list: `docs/LIMITATIONS.md`.
 - The single-file build needs a browser with DecompressionStream (Chrome/Edge 80+, Firefox 113+, Safari 16.4+).
 - Saved places live in this browser only (localStorage), not in an account; clearing site data removes them.
 - Clusters are recomputed as the globe turns, so a bubble's count can change while rotating.
-- No analytics or trackers. The Atlas makes no network requests on the whole-globe view. Whenever the camera
+- The Atlas uses Google Analytics (G-DW4D6JPPB4, the same as codex-hive.com) to count visits. Apart from that
+  analytics tag, it makes no network requests on the whole-globe view. Whenever the camera
   is below about 1,650 km (including the view after you pick a place) it loads EOxCloudless 2016 satellite tiles (CC BY 4.0) from tiles.maps.eox.at, with no key, cookie or referrer, and the
   footer credits them; offline (and in the standalone file) it keeps the Blue Marble base. The Scribe reader loads
   scribe.codex-hive.com only when you open a verse (offline, it says so and offers a new tab). Not deployed anywhere.
-- Hive Scribe itself loads Google Analytics, so opening the reader brings Scribe's analytics into that frame. The
-  Atlas page loads no analytics or trackers of its own.
+- Hive Scribe also loads Google Analytics, so opening the reader brings Scribe's analytics into that frame, in
+  addition to the Atlas page's own Google Analytics tag.
 - Scribe is a cross-origin frame, so the browser stops it from navigating the Atlas away without a click. Scribe can send
   the Atlas to a place with `postMessage({type: 'hive-atlas:open', place: 'babylon'}, '*')` (or `journey: 'exodus'`);
   the Atlas accepts it only from https://scribe.codex-hive.com. Scribe reads its `#book.chapter.verse` route only on
