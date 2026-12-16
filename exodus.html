@@ -14,7 +14,9 @@
 <canvas id=basin width=610 height=420 style="position:static;width:100%;height:auto" aria-label="Rotating terrain grid of the northern Red Sea"></canvas>
 <label>Rotate <input type=range min=-180 max=180 value=-22 id=turn></label>
 <p id=scaleNote>NOAA ETOPO 2022 · 24–30° N, 32–38° E, rounded. Samples every 0.5° from Hive Academy. This grid cannot resolve the crossing.</p>
-<button id=detail>Request finer Gulf of Suez grid</button>
+<label>East–west profile <input id=latitude type=range min=0 max=12 step=1 value=5></label>
+<canvas id=profile width=610 height=210 style="position:static;width:100%;height:auto" aria-label="Regional elevation profile from west to east"></canvas>
+<p id=depth aria-live=polite></p>
 <p>The film uses a flat bed. Present-day bathymetry cannot establish the ancient shoreline or route.</p>
 <a href="https://www.ncei.noaa.gov/products/etopo-global-relief-model" target=_blank rel=noopener>NOAA relief model ↗</a></details>
 <details id=study><summary id=topic></summary><p id=lesson></p><a id=parallel target=_blank rel=noopener></a><p id=question></p><details id=solution><summary>Reveal answer</summary><p id=answer></p></details></details>
@@ -120,21 +122,15 @@ function relief(){
  for(let p of faces){let z=p.reduce((v,w)=>v+w[3],0)/4;b.beginPath();p.forEach(([x,y])=>b.lineTo(x,y));b.closePath();b.fillStyle=z<0?'hsl(195 76% '+Math.max(12,48+z*.019)+'%)':'hsl(37 47% '+Math.min(77,31+z*.023)+'%)';b.fill();b.strokeStyle='#b7eaff55';b.stroke()}
  b.fillStyle='#f9e2b5';b.font='22px system-ui';let [x,y]=pt(0,n/2);b.fillText('N ↑',x,y-10)
 }
-el('turn').oninput=relief;el('bed').ontoggle=()=>{if(el('bed').open)relief()};
-el('detail').onclick=async function(){
- this.disabled=true;this.textContent='Loading NOAA grid…';
- try{
- const url='https://oceanwatch.pifsc.noaa.gov/erddap/griddap/ETOPO_2022_v1_60s.csv?z%5B(28):1:(30)%5D%5B(32):1:(34)%5D';
- const r=await fetch(url,{signal:AbortSignal.timeout(12000)});if(!r.ok)throw Error();
- const rows=(await r.text()).trim().split('\n').slice(2).map(l=>l.split(',').map(Number));
- const lats=[...new Set(rows.map(v=>v[0]))].sort((a,b)=>b-a),lons=[...new Set(rows.map(v=>v[1]))].sort((a,b)=>a-b);
- const m=Math.min(lats.length,lons.length);if(m<118||m>123||rows.some(([y,x,z])=>!(x>31.9&&x<34.1&&y>27.9&&y<30.1&&Number.isFinite(z))))throw Error();
- const cells=new Map(rows.map(([y,x,z])=>[y+','+x,z]));
- let grid=lats.slice(0,m).map(y=>lons.slice(0,m).map(x=>cells.get(y+','+x)));
- if(grid.flat().some(z=>!Number.isFinite(z)))throw Error();
- terrain=grid;relief();el('scaleNote').textContent='NOAA ETOPO 2022 · Gulf of Suez · approximately 28–30° N, 32–34° E · 1 arc-minute spacing. Still too coarse for a crossing simulation.';this.hidden=true;
- }catch{this.disabled=false;this.textContent='Finer grid unavailable · Retry'}
-};
-
+el('turn').oninput=relief;
+function profile(){
+ const j=Number(el('latitude').value),row=terrain[j],p=el('profile').getContext('2d');
+ p.clearRect(0,0,610,210);p.fillStyle='#112c41';p.fillRect(0,95,610,115);
+ p.strokeStyle='#91d7fc';p.beginPath();p.moveTo(0,95);p.lineTo(610,95);p.stroke();
+ p.lineWidth=3;p.strokeStyle='#efc77e';p.beginPath();row.forEach((v,k)=>p.lineTo(17+48*k,95-v*.042));p.stroke();
+ p.font='21px system-ui';p.fillStyle='#c5e8f7';p.fillText('32° E',12,202);p.fillText('38° E',530,202);
+ let min=Math.min(...row);el('depth').textContent=(30.00833-j*.5).toFixed(2)+'° N · '+(min<0?'Deepest sampled point '+(-min)+' m below sea level at '+(32.00833+.5*row.indexOf(min)).toFixed(2)+'° E.':'No submerged sample on this row. Narrow channels can fall between samples.');
+}
+el('latitude').oninput=profile;el('bed').ontoggle=()=>{if(el('bed').open){relief();profile()}};
 img.src='assets/exodus/relief.jpg';go(0);requestAnimationFrame(frame)
 </script></html>
