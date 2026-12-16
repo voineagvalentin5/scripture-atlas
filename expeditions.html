@@ -1,0 +1,80 @@
+<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Field expeditions • Scripture Atlas</title>
+<style>
+*{box-sizing:border-box}body{margin:auto;max-width:1260px;padding:3vw;background:radial-gradient(ellipse at 30% 0,#17344a,#081321 65%);color:#f4eddd;font:16px/1.55 system-ui}header,nav,.line{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}header{padding:12px 0 22px;border-bottom:1px solid #ffffff25}a,b,label,summary{color:#efc578}b,label{font:600 12px/1.6 monospace;letter-spacing:1.4px;text-transform:uppercase}h1,h2,blockquote{font:normal clamp(28px,4vw,52px)/1.14 Georgia;margin:15px 0}h2{font-size:28px}blockquote{font-size:21px;line-height:1.55}small,p{color:#bdcdd9;font-size:14px}button,select,textarea{color:inherit;background:#14293c;border:1px solid #41566a;padding:10px 14px;border-radius:9px;font:inherit;max-width:100%;min-height:44px}button,select,summary{cursor:pointer}button:hover,button[aria-current=true],#next{background:#efc578;color:#102236}button:disabled{opacity:.4}main{display:grid;grid-template-columns:1.7fr 1fr;gap:18px}article,aside{min-width:0;background:#0b1d2e;border:1px solid #32475b;border-radius:18px;padding:clamp(15px,2vw,28px)}nav{margin:18px 0}#rail{display:flex;overflow:auto;gap:6px;padding:6px 2px;margin-bottom:14px}#rail button{flex:none;white-space:nowrap;font-size:14px}svg,textarea,input{width:100%;display:block}svg{background:linear-gradient(#11263a,#214961);border-radius:12px;touch-action:pan-y}input{margin:8px 0;accent-color:#efc578;height:32px}output{display:block;color:#85e3de;margin:10px 0}textarea{margin-top:8px}hr{border:0;border-top:1px solid #ffffff20;margin:22px 0}summary{padding:10px 0}#answers button{margin:4px}strong{color:#8ee6df}@media(max-width:800px){main{grid-template-columns:1fr}body{padding:14px}select{width:100%}nav{margin:12px 0}h1{font-size:33px}}
+</style>
+<header><b>⬡ &nbsp; Codex Hive Labs &nbsp; / &nbsp; Scripture Atlas</b><a href="origins.html">Ur to Hebron · Fly &amp; study ↗</a><a id=globe>Open globe ↗</a></header>
+<nav><label for=routes>Field expeditions</label><select id=routes></select></nav>
+<div id=rail aria-label="Journey stops"></div><main id=work>
+<article><b id=stage></b><h1 id=title></h1><p id=confidence></p>
+<svg viewBox="0 0 640 315" role=img aria-label="Section between map markers" id=chart></svg>
+<input id=probe type=range min=0 value=0 aria-label="Inspect section"><div class=line><strong id=readout></strong><small id=total></small></div>
+<p id=caveat></p><div class=line><button id=prev>← Back</button><button id=next>Next stop →</button></div>
+<hr><b>Test your reading</b><p id=question></p><div id=answers></div><output id=result aria-live=polite></output>
+</article><aside><b id=ref></b><h2 id=event></h2><blockquote id=verse></blockquote><a id=source>Inspect this stop on the globe ↗</a><hr>
+<label for=note>Field journal</label><textarea rows=4 id=note placeholder="What does the passage establish? What does the map add?"></textarea><small id=status></small><p><button id=save>Export journal ↓</button></p>
+<details><summary>Travel model</summary><label for=speed>Assumed km per day</label><input type=range min=5 max=200 step=5 value=25 id=speed><output id=days></output><small>Marker distance divided by the selected rate. Excludes detours, weather and rests. No historical duration is implied.</small></details>
+</aside></main><p id=loading>Loading Atlas records…</p><details><summary>Sources &amp; limits</summary><p>Scripture Atlas journey records · King James Version. Geography from AWS Terrain Tiles (SRTM, ETOPO1, GMTED and others), Wikidata and Natural Earth. <a href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md">Terrain credits</a>. Heights in metres, vertically exaggerated and rescaled for each section. Distances are rounded great-circle estimates. Sea illustrations do not show depth or sailing tracks.</p></details>
+<script type=module>
+const $=id=>document.getElementById(id), root=location.protocol==='file:'?'https://atlas.codex-hive.com/':'./'
+$('globe').href=root
+const load=async name=>(await fetch('data/'+name+'.json')).json()
+async function boot(){
+const [{journeys},{profiles}]=await Promise.all([load('locations'),load('geography')])
+const selector=$('routes'),probe=$('probe'),speed=$('speed'),note=$('note'),key='atlas.expeditions.v1'
+let j,i,notes={},local=true
+try{notes=JSON.parse(localStorage.getItem(key)||'{}')||{}}catch{local=false}
+for(const r of journeys)selector.add(new Option(r.name,r.id))
+selector.value=journeys.find(r=>r.id===location.hash.slice(1))?.id||journeys[0].id
+selector.onchange=()=>show(0)
+$('prev').onclick=()=>show(i-1)
+$('next').onclick=()=>show(i+1)
+note.oninput=()=>{
+ notes[j.id+'/'+i]=note.value
+ try{localStorage.setItem(key,JSON.stringify(notes));$('status').textContent='Saved on this device'}catch{local=false;$('status').textContent='Session only • export before leaving'}
+}
+$('save').onclick=()=>{
+ const a=document.createElement('a')
+ a.href=URL.createObjectURL(new Blob([journeys.flatMap(r=>r.stops.map((s,k)=>notes[r.id+'/'+k]?r.name+' / '+s.name+' • '+s.ref+'\n'+notes[r.id+'/'+k]:'')).filter(Boolean).join('\n\n')||'No entries yet.'],{type:'text/plain'}))
+ a.download='Atlas-journal.txt';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)
+}
+function show(n){
+ j=journeys.find(r=>r.id===selector.value);i=n
+ const stops=j.stops,s=stops[i],a=stops[i?i-1:0],b=stops[i||1],leg=profiles[j.id].find(x=>x.from===(i?i-1:0)&&x.to===(i||1))
+ const put=(id,v)=>$(id).textContent=v
+ $('rail').replaceChildren(...stops.map((t,k)=>{
+ const el=document.createElement('button');el.textContent=(k+1)+' · '+t.name;el.setAttribute('aria-current',k===i);el.onclick=()=>{show(k);$('rail').children[k].focus({preventScroll:true})};return el}))
+ const active=$('rail').children[i];$('rail').scrollLeft=active.offsetLeft-$('rail').offsetLeft-20
+ put('stage','Stop '+(i+1)+' / '+stops.length+' · '+(i?'Arrival':'Departure'))
+ put('title',a.name+' → '+b.name)
+ put('confidence','Location confidence • '+a.name+' ('+a.certainty+') to '+b.name+' ('+b.certainty+')')
+ put('ref',s.ref+' · KJV');put('event',s.title);put('verse',s.text)
+ $('source').href=root+'#journey-'+j.id+'&step='+(i+1)
+ $('prev').disabled=!i;$('next').disabled=i===stops.length-1
+ note.value=notes[j.id+'/'+i]||'';put('status',local?'Private to this browser • export to keep a copy':'Session only • export before leaving')
+ const h=leg?.profile,sea=leg?.mode==='sea',km=leg?.km,known=Number.isFinite(km)
+ const lo=h?Math.min(...h):0,hi=h?Math.max(...h):0
+ let art='<defs><linearGradient id="fill" x2="0" y2="1"><stop stop-color="#61bdb8"/><stop offset="1" stop-color="#102a40"/></linearGradient></defs>'
+ for(let k=0;k<5;k++)art+='<path d="M0 '+(48+k*52)+'h640" stroke="#ffffff21" stroke-dasharray="4 7"/>'
+ const y=k=>h?251-185*(h[k]-lo)/Math.max(1,hi-lo):155
+ if(h){
+ const line=h.map((_,k)=>[24+592*k/(h.length-1),y(k)].join(',')).join(' ')
+ art+='<polygon points="24,315 '+line+' 616,315" fill="url(#fill)"/><polyline points="'+line+'" fill="none" stroke="#9cf1db" stroke-width="3"/>'
+ }else if(sea){for(let k=0;k<15;k++)art+='<path d="M0 '+(161+k*11)+' '+('q20 -10 40 0 t40 0 '.repeat(8))+'" fill="none" stroke="#72d9ed" opacity=".45"/>'}
+ art+='<text x="24" y="33" font-family="monospace" font-size="19" fill="#f5d89a">'+(h?'SECTION   '+lo+' – '+hi+' m':sea?'SEA CROSSING · ILLUSTRATION':'NO TERRAIN SECTION')+'</text>'
+ probe.max=h?h.length-1:100;probe.value=0;probe.disabled=!known
+ probe.oninput=()=>{
+ const k=+probe.value,x=24+592*k/probe.max
+ $('chart').innerHTML=art+(known?'<path stroke="#efc578" d="M'+x+' 43V290"/><circle cx="'+x+'" cy="'+y(k)+'" r="8" fill="#ffda82" stroke="#14293c" stroke-width="3"/>':'')
+ put('readout',known?Math.round(k*km/probe.max)+' km'+(h?' · '+h[k]+' m elevation':''):'No distance available')
+ };probe.oninput()
+ put('total',known?'≈ '+km+' km between markers':'')
+ put('caveat',(leg?.mode==='uncertain'?'Uncertain geography. ':'')+(h?'Slide to inspect the terrain along a direct line. The actual path may have differed.':sea?'Slide to measure the direct span. Waves are illustrative.':'No elevation samples for this pair.'))
+ speed.disabled=!known;speed.oninput=()=>put('days',known?speed.value+' km/day ≈ '+(km/speed.value).toFixed(1)+' days':'Unavailable');speed.oninput()
+ const uphill=h&&h.at(-1)>h[0]
+ const q=h&&h.at(-1)!==h[0]?['Which endpoint is higher?',uphill?b.name:a.name,uphill?a.name:b.name,'The section starts at '+h[0]+' m and ends at '+h.at(-1)+' m.']:['What can this view establish?','The order of the stops','The exact path traveled','The sequence follows the Atlas records. The connecting path is an interpretation.']
+ put('question',q[0]);put('result','');$('answers').replaceChildren(...(i%2?[1,2]:[2,1]).map(k=>{const el=document.createElement('button');el.textContent=q[k];el.onclick=()=>put('result',(k===1?'Correct. ':'Look again. ')+q[3]);return el}))
+}
+show(0);$('loading').hidden=true
+}
+boot().catch(e=>{$('loading').textContent='Atlas records unavailable. Reload or return to the globe.';console.error(e)})
+</script></html>
