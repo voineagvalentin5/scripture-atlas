@@ -786,7 +786,7 @@ function renderJourneysPop() {
   const ot = DATA.journeys.filter((j) => (j.testament || 'OT') === 'OT'), ntj = DATA.journeys.filter((j) => j.testament === 'NT');
   const ap = ntj.filter((j) => j.apostles), rest = ntj.filter((j) => !j.apostles);
   const ntHtml = grp('AP', 'The apostles’ journeys <i>Acts</i>', ap, ' apostles' + (nt ? ' emph' : '')) + (nt && ap.length ? '<p class="fine ap-note">In the New Testament era these routes are traced faintly on the globe.</p>' : '') + grp('NT', ap.length ? 'Gospels' : 'New Testament', rest);
-  pop.innerHTML = '<h4>Journeys</h4>' + (nt ? ntHtml + grp('OT', 'Old Testament', ot) : grp('OT', 'Old Testament', ot) + ntHtml) +
+  pop.innerHTML = '<h4>Journeys</h4>' + (location.protocol === 'file:' ? '' : '<a href="./expeditions.html" style="display:block;padding:12px;color:#efc578">Explore terrain &amp; field journals →</a>') + (nt ? ntHtml + grp('OT', 'Old Testament', ot) : grp('OT', 'Old Testament', ot) + ntHtml) +
     '<p class="fine">Routes connect the stopping places named in scripture; paths between them are drawn as simple arcs.</p>';
   pop.querySelectorAll('.jopt').forEach((b) => b.addEventListener('click', () => { pop.hidden = true; $('#journeys-btn').setAttribute('aria-expanded', 'false'); startJourney(b.dataset.j); }));
 }
