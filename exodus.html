@@ -1,0 +1,140 @@
+<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width, initial-scale=1"><title>Exodus • Scripture Atlas</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#06131e;color:#ecf2ef;font:16px/1.5 system-ui}header,nav,footer{display:flex;align-items:center;gap:10px;justify-content:space-between}header,footer{padding:14px 4%}small,header,summary{color:#edc888;font:bold 11px/1.6 system-ui;letter-spacing:.16em;text-transform:uppercase}button,select,a{font:600 14px system-ui;color:#ade9ef;background:#0c2534;border:1px solid #244652;border-radius:24px;padding:12px 16px;cursor:pointer}a{color:#f2ce8b;background:none;padding:0;border:none}button:hover{border-color:#edc888}button:disabled{opacity:.4}main{display:grid;grid-template-columns:1fr min(370px,36vw);border-block:1px solid #29404a}section{position:relative;min-width:0;height:max(580px,79svh);overflow:hidden;background:radial-gradient(#21465a,#03101c)}canvas,video{width:100%;height:100%;position:absolute;inset:0}video{background:#020910;object-fit:contain}aside{padding:clamp(18px,3vw,46px);align-self:center}h1{font:normal clamp(32px,4vw,54px)/1 Georgia;margin:12px 0}p{color:#c3d4da}#word{font:22px Georgia;color:#9be0ed;border-block:1px solid #233948;padding:14px 0;margin:20px 0}summary{cursor:pointer}details{margin:22px 0;color:#adc1cb;font-size:14px}nav{margin-top:24px}#study{border-block:1px solid #364552;padding:14px 0}#study summary{color:#95e3eb}#question{font:21px/1.4 Georgia;color:#ffe0a6}#solution{margin-bottom:0}#solution summary{color:#efca89}#next{max-width:78%}aside{min-width:0}#next,#watch{background:#f2cf8f;color:#11202a;border:0}#watch{position:absolute;bottom:3%;left:50%;transform:translateX(-50%);white-space:nowrap}#back{position:absolute;top:12px;right:12px}footer{font-size:12px;color:#9bbac7}select{max-width:50vw}#panel{transition:opacity .4s}#track{height:2px;background:#efc87c;transition:width 1s}
+@media(max-width:740px){main{display:block}section{height:44svh;min-height:300px}aside{padding:18px 6%}header{font-size:9px;padding:9px 4%}#word{margin:12px 0;padding:9px 0}p{margin:8px 0}nav{margin:14px 0}details{margin:16px 0}select{padding:10px;font-size:12px}footer{flex-wrap:wrap}}
+.feature{display:block;margin:18px 0;padding:15px;border:1px solid #b89756;border-radius:8px;background:#192b34}#detail{white-space:normal}#bed[hidden]{display:none}#panel{min-height:230px}section{position:sticky;top:0} @media(max-width:740px){section{position:relative}#panel{min-height:0}header a{font-size:12px}}@media(min-width:741px){main{align-items:start}aside{align-self:start}}</style>
+<header><a href="./">Atlas ↗</a> Exodus<select id=stops aria-label="Jump to a stop"></select></header><div id=track></div>
+<main><section><canvas id=map aria-label="Illustrative route across Sinai"></canvas>
+<button id=watch hidden>▶　Part the sea</button><video id=film muted playsinline controls hidden preload=none src="assets/exodus/crossing.mp4"></video><button id=back hidden>× Map</button></section>
+<aside><div id=panel aria-live=polite><small id=count></small><h1 id=title></h1><a id=read target=_blank rel=noopener></a><p id=story></p><div id=word></div></div>
+<nav><button id=prev aria-label="Previous stop">←</button><button id=next></button></nav>
+<div id=extra></div>
+<details id=bed hidden><summary>Explore Red Sea depths</summary>
+<p>Turn the regional relief model. Gold marks land above sea level. Blue marks the seabed. The vertical scale is exaggerated.</p>
+<canvas id=basin width=610 height=420 style="position:static;width:100%;height:auto" aria-label="Rotating terrain grid of the northern Red Sea"></canvas>
+<label>Rotate <input type=range min=-180 max=180 value=-22 id=turn></label>
+<p id=scaleNote>NOAA ETOPO 2022 · 24–30° N, 32–38° E, rounded. Samples every 0.5° from Hive Academy. This grid cannot resolve the crossing.</p>
+<button id=detail>Request finer Gulf of Suez grid</button>
+<p>The film uses a flat bed. Present-day bathymetry cannot establish the ancient shoreline or route.</p>
+<a href="https://www.ncei.noaa.gov/products/etopo-global-relief-model" target=_blank rel=noopener>NOAA relief model ↗</a></details>
+<details id=study><summary id=topic></summary><p id=lesson></p><a id=parallel target=_blank rel=noopener></a><p id=question></p><details id=solution><summary>Reveal answer</summary><p id=answer></p></details></details>
+<details id=learn><summary>Map &amp; field notes</summary><p id=notes></p></details>
+<details><summary>About this reconstruction</summary><p>The Red Sea film uses a flat model bed. The relief map shows the surrounding region only. Selected episodes, with time and distance compressed. All pins are teaching aids. The route, crossing near the head of the Gulf of Suez and southern Sinai location are illustrative. Modern terrain cannot identify the ancient path.</p>
+<p>The film imposes the opening and redistributes the displaced volume across a 240 m model transect. After release, a one-dimensional shallow-water calculation drives the return. Foam, spray-like highlights and surface ripples are artistic. No wind mechanism is inferred.</p>
+Relief from AWS Terrain Tiles / Mapzen, SRTM, ETOPO1, GMTED2010 and NASA Blue Marble NG / GEBCO_08. Rivers from Natural Earth. Hebrew glosses are study aids.</details></aside></main>
+<footer>CODEX HIVE LABS　 ·　 Illustrative route <a href="https://atlas.codex-hive.com/">Scripture Atlas ↗</a></footer>
+<script>
+const lessons=[["Exodus 12:24–27", "A child at the table", "Before the departure, Moses anticipates children asking why the family keeps Passover. Their question turns a household meal into a way to remember deliverance.", "Which detail of the departure could you explain with a piece of bread?", "The dough had no time to rise. Exodus 12:39 connects the bread directly to the haste of leaving."], ["Exodus 13:17–19", "The longer road", "The narrator explains why Israel avoids the nearer road through Philistine territory. Moses also takes Joseph’s bones, carrying an earlier promise out of Egypt.", "Why take a longer route?", "God anticipates that the sight of war could cause the people to turn back to Egypt."], ["Exodus 14:15–20", "Behind the camp", "The pillar changes position. What had led the camp now stands between the two groups through the night.", "Which movement comes before the sea opens?", "The angel and the pillar move from the front of Israel’s camp to the rear."], ["Exodus 15:1–21", "From crossing to song", "After the return of the water, the account changes from narration to poetry. Miriam leads the women with timbrels and dancing. Listen for the opening words of the song returning in her response.", "Which details come from the passage and which come from the film?", "Exodus 14 describes wind through the night, dry ground, water on both sides and a morning return. The film supplies the depth, wall shape, light and camera speed."], ["Exodus 15:22–25", "Three days on foot", "Imagine carrying the last water from the shore. Three days pass before the travelers find water, and even then they cannot drink it. The story gives the place a name tied to taste.", "What changes between finding water and drinking it?", "Moses cries out. The Lord shows him a tree, and the water becomes sweet when he casts it in."], ["Numbers 33:8–11", "Two ways to tell a journey", "Numbers lists departures and camps in quick succession. At Elim the itinerary slows down to count springs and palms, just as Exodus does.", "Where does the list place the next camp after Elim?", "Beside the Red Sea. A later shoreline camp is distinct from the earlier crossing."], ["Exodus 16:19–30", "A weekly rhythm", "On ordinary days stored manna spoils. On the sixth day the people gather twice as much, and the extra portion keeps until the Sabbath.", "Why would an ordinary day’s instructions fail on the seventh day?", "There is no manna to gather on the Sabbath. The sixth day’s double portion provides for it."], ["Exodus 17:8–16", "Hands that grow heavy", "In a second episode at Rephidim, Joshua leads below while Moses stands above. When Moses tires, Aaron and Hur find a stone for him to sit on and support his hands.", "What work do Aaron and Hur share?", "They stand on either side of Moses and hold his hands steady until sunset."], ["Exodus 20:1–17", "Before the commandments", "The speaker first identifies himself as the God who brought Israel out of slavery. The commands follow that reminder of Egypt.", "Whose rest is included in the Sabbath command?", "The household, servants, livestock and the stranger within the gates are included."], ["Exodus 35:20–35", "Who built the dwelling?", "People bring cloth, metal, wood and oil. Skilled women spin yarn. Bezalel and Oholiab receive the ability to teach others as well as to make things.", "How does this scene connect to the cloud at Succoth?", "The cloud that guided the departing camp later rests on the completed dwelling. Its lifting signals another departure in Exodus 40."], ["Numbers 11:35", "A community waits", "The previous chapter ends with the people arriving at Hazeroth. Read the end of chapter 12 to see what must happen before the itinerary resumes.", "Who determines the timing of the next departure in this scene?", "The camp waits until Miriam is received back after seven days outside it."], ["Numbers 14:26–35", "Days become years", "The scouts spent forty days exploring the land. The judgment gives each day a corresponding year in the wilderness.", "Which two men are named as exceptions in verse 30?", "Caleb and Joshua. Compare their response to the land in Numbers 14:6–9."], ["Numbers 20:14–21", "A road refused", "Moses sends messengers from Kadesh asking to pass through Edom. They offer to stay on the highway and pay for water. Edom refuses.", "Why does the route bend south again?", "Israel turns away when passage is refused. Numbers 21:4 describes the detour around Edom."], ["John 3:14–15", "A later echo", "Numbers describes a bronze serpent lifted on a pole. In John, Jesus recalls that wilderness scene in his conversation with Nicodemus.", "What action connects the two passages?", "Both use the image of being lifted up. John draws a comparison between the serpent in the wilderness and the Son of man."], ["Joshua 1:1–9", "A change of leader", "Deuteronomy ends with the death of Moses. Joshua opens with a command to the new leader to cross the Jordan. Read the two books back to back.", "What does Joshua receive alongside the command to cross?", "A promise of God’s presence and instructions to keep the law in his speech and thought."], ["Joshua 4:1–8", "Carry the river with you", "One representative from each tribe takes a stone from where the priests stood. Each carries it on his shoulder toward the new camp.", "Why twelve stones?", "The number corresponds to the tribes. Together the stones become a shared reminder of the crossing."], ["Joshua 5:10–12", "The last manna", "At Gilgal the people keep Passover and eat produce from the land. The food that marked their wilderness years then stops.", "Which two earlier stops does this meal recall?", "Rameses recalls the departure and Passover. The wilderness of Sin recalls the first gathering of manna."], ["Joshua 6:22–25", "Inside the city", "The story follows two scouts back to a particular household. Rahab and her family are brought out in keeping with the oath made earlier in Joshua 2.", "What thread connects Joshua 2 with the ending of this chapter?", "The scouts keep their promise to Rahab. The account closes her story by describing her life among Israel."]];
+const D=[
+[31.83,30.8,'Rameses','Exodus 12:37–39','The families leave Egypt in such haste that their dough has no time to rise. Their first destination is Succoth.','מַצּוֹת · matzot · unleavened bread','Look for the everyday object that carries the memory of departure into the Passover meal.','city'],
+[32.1,30.56,'Succoth','Exodus 13:20–22','The camp moves toward Etham at the edge of the wilderness. A column of cloud guides them by day and fire by night.','עַמּוּד · ammud · pillar','Follow the switch from day to night. What stays constant about the guidance?','camp'],
+[32.42,30.08,'Pi-hahiroth','Exodus 14:1–14','Israel turns back to camp beside the sea. When the people see Pharaoh approaching, Moses tells them to stand firm.','יָם · yam · sea','The narrative names several landmarks. Their modern locations remain debated.','camp'],
+[32.55,29.9,'Red Sea','Exodus 14:21–31','An east wind blows through the night. The people cross on dry ground with water on both sides. At morning the sea returns.','חֹמָה · chomah · wall','Watch the changing perspective. The camera rises before the return so you can see the two fronts meet. The dimensions and timing are imagined.','sea'],
+[32.91,29.46,'Marah','Exodus 15:22–26','Three days into the wilderness of Shur, the people find water too bitter to drink. Moses casts a tree into the water and it becomes sweet.','מַר · mar · bitter','Notice how the place name echoes the problem the travelers face.','well'],
+[33.05,29.26,'Elim','Exodus 15:27','Twelve springs and seventy palms mark a place of rest. The people camp beside the water.','תָּמָר · tamar · date palm','Compare the abundance here with the scarcity at Marah. The projection is a symbol of the oasis.','well'],
+[33.34,28.9,'Wilderness of Sin','Exodus 16:1–18','Hunger spreads through the camp. In the morning the people find fine flakes on the ground and gather enough for each household.','מָן · man · manna','Follow the instructions for gathering. How does the size of a household affect its share?','camp'],
+[33.68,28.65,'Rephidim','Exodus 17:1–7','There is no water at the camp. Moses takes the elders to the rock at Horeb, where water comes out for the people.','צוּר · tsur · rock','The camp and the rock are described separately. The pin represents the episode.','peak'],
+[33.97,28.54,'Mount Sinai','Exodus 19:1–20','The camp faces the mountain. Thunder, lightning and a thick cloud surround the summit as Moses goes up.','הַר · har · mountain','The southern mountain shown here is a traditional candidate. The text does not give coordinates.','peak'],
+[33.985,28.57,'The Tabernacle','Exodus 40:17–38','At Sinai, Moses raises the dwelling and sets up its court. The cloud rests over it. When the cloud lifts, the camp moves.','מִשְׁכָּן · mishkan · dwelling','A second scene at the same campsite. Compare the cloud here with the pillar at Succoth.','tent'],
+[34.25,28.98,'Hazeroth','Numbers 12:1–16','Miriam and Aaron challenge Moses. When Miriam is afflicted, Moses pleads for her healing. The camp waits seven days for her return.','רְפָא · refa · heal','The prayer in verse 13 is brief. Read it aloud and compare its length with the time the whole community waits.','camp'],
+[34.39,30.21,'Wilderness of Paran','Numbers 13:1–33','Twelve scouts explore Canaan. They bring back fruit and describe fortified cities. Caleb urges the people to go up, but the others object.','פְּרִי · peri · fruit','This pin represents a region. Numbers 13:26 places the report at Kadesh in Paran. The next scene moves ahead to Numbers 20.','peak'],
+[34.47,30.65,'Kadesh','Numbers 20:1–13','In the wilderness of Zin, Miriam dies. When the people lack water, Moses strikes the rock twice.','מַיִם · mayim · water','Many stages are compressed on this leg. Numbers 33 lists the camps and Numbers 14 gives the forty-year context.','camp'],
+[35.08,29.78,'Around Edom','Numbers 21:4–9','The road turns toward the Red Sea to go around Edom. The people grow impatient. When serpents enter the camp, Moses prays for the people.','דֶּרֶךְ · derekh · road','The bend marks a change of direction. The campsite and the path around Edom are schematic.','camp'],
+[35.73,31.77,'Mount Nebo','Deuteronomy 34:1–9','From Moab, Moses sees the land across the Jordan. He dies in Moab, and Joshua assumes leadership.','אֶרֶץ · eretz · land','The line condenses the approach through Moab. Moses sees the land but does not cross the Jordan.','peak'],
+[35.55,31.86,'The Jordan','Joshua 3:14–17','As the priests carrying the ark enter the river, the upstream water stops. They stand on dry ground until everyone crosses.','אֲרוֹן · aron · ark','Compare this crossing with Exodus 14. Where does Joshua say the water stood still?','sea'],
+[35.49,31.86,'Gilgal','Joshua 4:19–24','Joshua sets up twelve stones brought from the Jordan. He imagines a child asking what the stones mean and gives the parents a story to tell.','אֶבֶן · even · stone','Joshua places the camp east of Jericho. Its precise position is uncertain.','stones'],
+[35.44,31.87,'Jericho','Joshua 6:1–20','Beyond the Jordan, the people circle Jericho. On the seventh day the trumpets sound and the wall falls.','שׁוֹפָר · shofar · ram’s horn','The city projection illustrates the account. It does not establish the date or appearance of the walls.','city']];
+const el=id=>document.getElementById(id),c=el('map'),g=c.getContext('2d'),img=new Image(),film=el('film'),menu=el('stops'),watch=el('watch'),back=el('back'),next=el('next'),prev=el('prev');
+let i=0,start=0,from=0,initial=true,busy=false;
+D.forEach((d,j)=>menu.add(new Option(String(j+1).padStart(2,'0')+'　'+d[2],j)));
+function closeMovie(){film.pause();film.hidden=back.hidden=true;watch.hidden=i!==3}
+back.onclick=closeMovie;
+film.onended=()=>{closeMovie();watch.textContent='↻　Replay crossing'};
+watch.onclick=()=>{watch.hidden=true;film.hidden=back.hidden=false;film.currentTime=0;film.play().catch(()=>{if(!film.hidden)film.controls=true})};
+function go(j){
+if(j<0||j>=D.length)return;
+closeMovie();watch.hidden=true;from=i;i=j;menu.selectedIndex=i;start=performance.now();busy=true;prev.disabled=next.disabled=true;el('panel').style.opacity=.18;for(const id of ['learn','study','solution'])el(id).open=false;el('track').style.width=100*(i+1)/D.length+'%';if(matchMedia('(max-width:740px)').matches)window.scrollTo(0,0)}
+function arrive(){
+el('bed').hidden=i!==3;el('bed').open=false;
+el('extra').innerHTML=i===9?'<a class="feature" href="https://academy.codex-hive.com/history/tabernacle/" target=_blank rel=noopener>Enter the Tabernacle in 3D ↗</a>':i===0?'<details><summary>Life in the eastern Delta</summary><p>Imagine a city supplied by river channels. Boats carry grain in bulk, while mud from the floodplain becomes building material. Exodus 5 moves from the brick yard to the fields when workers must gather their own straw.</p><a href="https://www.biblegateway.com/passage/?search=Exodus+5&version=KJV" target=_blank rel=noopener>Read Exodus 5 ↗</a><p>The projection suggests a settlement near Qantir, the site of Pi-Ramesses. The city name alone cannot date the departure.</p></details>':'';
+busy=false;initial=false;let d=D[i], [ref,topic,lesson,question,answer]=lessons[i];
+for(const [id,value] of Object.entries({topic:'Explore · '+topic,lesson,question,answer,parallel:ref+'  ↗'}))el(id).textContent=value;
+el('parallel').href='https://www.biblegateway.com/passage/?search='+encodeURIComponent(ref.replace('–','-'))+'&version=KJV';
+['title','read','story','word','notes'].forEach((id,k)=>el(id).textContent=d[k+2]);el('read').href='https://www.biblegateway.com/passage/?search='+encodeURIComponent(d[3].replace('–','-'))+'&version=KJV';el('read').textContent+='  ↗';el('count').textContent=['Departure','Wilderness','Sinai','Toward Moab','Into Canaan'][i<4?0:i<8?1:i<10?2:i<15?3:4]+'  ·  '+(i+1)+'  /  '+D.length;el('panel').style.opacity=1;next.disabled=false;prev.disabled=!i;next.textContent=i===D.length-1?'Restart ↺':'Next · '+D[i+1][2]+' →';watch.hidden=i!==3;
+if(i===3&&!matchMedia('(prefers-reduced-motion: reduce)').matches){film.muted=true;watch.onclick()}
+}
+prev.onclick=()=>go(i-1);next.onclick=()=>go((i+1)%D.length);menu.onchange=()=>go(menu.selectedIndex);
+function line(points,col,width=1){g.beginPath();points.forEach(([x,y],k)=>k?g.lineTo(x,y):g.moveTo(x,y));g.strokeStyle=col;g.lineWidth=width;g.stroke()}
+function ring(x,y,r,b,color){g.beginPath();g.ellipse(x,y,r,b,0,0,Math.PI*2);g.strokeStyle=color;g.lineWidth=1;g.stroke()}
+function model(type,t){
+let C='#90efffc9',angle=.45+.26*Math.sin(t*.45),P=(x,y,z)=>[x*Math.cos(angle)-y*Math.sin(angle),(x*Math.sin(angle)+y*Math.cos(angle))*.34-z-34];
+function box(x,y,w,d,h,roof=1){
+let layer=(z,s)=>[[-1,-1],[1,-1],[1,1],[-1,1],[-1,-1]].map(([a,b])=>P(x+a*w*s,y+b*d*s,z)),A=layer(0,1),B=layer(h,roof);line(A,C);line(B,C);for(let k=0;k<4;k++)line([A[k],B[k]],C)}
+for(let r of [56,64,76])ring(0,-34,r,r*.34,'#6cdffb88');
+for(let a of [-52,52])line([[0,0],[a,-34]],'#8ddffd94');
+if(type==='stones')for(let k=0;k<12;k++){let a=k*Math.PI/6;box(36*Math.cos(a),36*Math.sin(a),6,6,16+5*Math.sin(3*a+1),.68)}
+if(type==='peak'){for(let k=0;k<19;k++){let p=[];for(let l=0;l<26;l++){let x=l*4-50,y=k*4-36;p.push(P(x,y,Math.max(0,70-Math.hypot(x,y)*1.44+6*Math.sin(x*.25+y*.19)+4*Math.cos(y*.51))))}line(p,C)}}
+if(type==='tent'){
+box(0,0,56,28,6);box(-20,0,17,6,12);box(23,0,3,3,4);
+for(let y of [-28,28])for(let x=-56;x<=56;x+=5.6)line([P(x,y,0),P(x,y,6)],C);
+for(let z of [3,4,5])line(Array.from({length:25},(_,k)=>P(7+3*Math.sin(k*.262),3*Math.cos(k*.262),z)),C);
+for(let x=-37;x<-2;x+=3)line([P(x,-6,0),P(x,-6,12),P(x,6,12)],C)}
+if(type==='city'&&i===0){
+for(let x of [-44,-22,0,22,44])for(let y of [-28,28])box(x,y,9,9,9+(x+44)%13);
+for(let y of [-10,10])box(29,y,7,9,33,.76);
+box(-24,0,19,12,21);for(let x=1;x<22;x+=6)for(let y of [-9,9])box(x,y,1.5,1.5,17)}
+else if(type==='city'){box(0,0,48,28,14);box(9,0,24,11,31);for(let k=-45;k<=45;k+=6)for(let y of [-28,28])line([P(k,y,0),P(k,y,14)],C);if(type==='city')for(let x of [-42,42])for(let y of [-24,24])box(x,y,8,8,38,.76)}
+if(type==='camp'&&i===1)for(let k=0;k<23;k++)ring(4*Math.sin(k*.29+t),-46-k*3,5+k*.4,3,'#ffd38a99');
+if(type==='camp')for(let y of [-20,15])for(let x of [-35,0,35])box(x,y,15,12,24,.09);
+if(type==='well'){for(let x of [-30,18,35]){let h=48+x*.3;line([P(x,0,0),P(x+4,0,h)],C,2);for(let k=0;k<10;k++){let a=k*.63;line([0,1,2,3,4].map(r=>P(x+4+6*r*Math.sin(a),6*r*Math.cos(a),h+6*r-2*r*r)),C)}}}
+if(type==='sea'&&i===15)box(0,0,11,6,10);
+if(type==='sea')for(let s of [-1,1])for(let j=0;j<16;j++)line(Array.from({length:24},(_,k)=>P(s*(18+j*.6),k*4-46,j*3+3*Math.sin(k*.5+t+j*.2))),C)
+}
+const ease=u=>u*u*(3-2*u),mix=(a,b,u)=>a+(b-a)*u;
+function frame(now){
+if(!film.hidden){requestAnimationFrame(frame);return}
+let W=c.clientWidth,H=c.clientHeight,r=Math.min(devicePixelRatio,2),t=now/1000,u=Math.min(1,Math.max(0,(now-start)/(matchMedia('(prefers-reduced-motion: reduce)').matches?1:initial?1800:3200)));
+if(c.width!==Math.floor(W*r)||c.height!==Math.floor(H*r)){c.width=W*r;c.height=H*r}
+g.setTransform(r,0,0,r,0,0);
+let p=mix(from,i,ease(u)),j=Math.floor(p),A=D[j],B=D[Math.min(j+1,D.length-1)],lon=mix(A[0],B[0],p-j),lat=mix(A[1],B[1],p-j),z=initial?ease(u):1-Math.sin(Math.PI*u)**2;
+if(initial){lon=mix(33.7,lon,z);lat=mix(30,lat,z)}
+let scale=Math.min(W,H)*(.18+.98*z),X=x=>W/2+(x-lon)*scale,Y=y=>H*.58+(lat-y)*scale*.84;
+g.fillStyle='#061522';g.fillRect(0,0,W,H);
+if(img.naturalWidth)g.drawImage(img,X(30.1),Y(32.7),7*scale,6*.84*scale);
+let fade=g.createRadialGradient(W/2,H/2,0,W/2,H/2,Math.max(W,H)*.68);fade.addColorStop(0,'#06243511');fade.addColorStop(1,'#020b16ee');g.fillStyle=fade;g.fillRect(0,0,W,H);
+let pts=D.map(d=>[X(d[0]),Y(d[1])]),x=X(lon),y=Y(lat);
+g.setLineDash([3,6]);line(pts,'#d9edff70');g.setLineDash([]);g.shadowColor='#ffad37';g.shadowBlur=12;
+let path=pts.slice(0,j+1);if(!initial)path.push([x,y]);line(path,'#ffb52e66',6);line(path,'#ffe299',2);ring(x,y,6,6,'#ffdf96');ring(x,y,12+4*Math.sin(t*3),7,'#ffe789');
+g.shadowBlur=0;g.textAlign='center';g.font='12px system-ui';pts.forEach(([a,b],k)=>{if(k===i||Math.hypot(a-x,b-y)<110)return;ring(a,b,3,3,'#ecc884');if(Math.abs(k-i)===1&&a>57&&a<W-57){g.fillStyle='#def2ff';g.fillText(D[k][2],a,b+20)}});
+g.save();g.translate(x,y);g.shadowColor='#42d9ff';g.shadowBlur=5;let rise=ease(Math.min(1,Math.max(0,(u-.68)/.32)));g.globalAlpha=rise;g.scale(1,rise);model(D[i][7],t);g.restore();
+g.fillStyle='#ffe5ad';g.font='21px Georgia';if(u>.8)g.fillText(D[i][2],x,y+31);
+g.font='11px system-ui';g.fillStyle='#a0c6d4';g.fillText('N ↑',W-32,30);
+if(u===1&&busy)arrive();requestAnimationFrame(frame)}
+let terrain=[[261, 22, 497, 406, 415, 580, 451, 1594, 931, 877, 978, 832, 676], [776, -60, 193, 566, 694, 933, 117, 1017, 814, 867, 1238, 1062, 696], [270, 259, -59, 722, 1252, 533, 774, 1140, 753, 769, 1123, 944, 775], [665, 691, -19, 70, 1837, 34, 261, 1315, 984, 738, 922, 967, 1035], [585, 701, 314, -84, 313, 14, -9, 316, 1104, 1064, 1043, 997, 945], [492, 528, 712, 217, -188, -1014, -765, -595, 369, 509, 1602, 1138, 1024], [450, 529, 434, 968, -491, -899, -955, -730, 117, 280, 1180, 1490, 946], [381, 465, 462, 635, 122, -903, -750, -838, -884, 165, 811, 1095, 610], [124, 189, 151, 453, 379, -569, -730, -1148, -934, -34, 97, 802, 503], [430, 100, 465, 331, 581, 279, -697, -876, -1287, -1084, 2, 568, 471], [478, 176, 111, 245, 470, 575, -283, -610, -1082, -1025, -134, 335, 785], [445, 160, 102, 216, 355, 475, 222, -598, -929, -1129, -301, 97, 207], [446, 253, 225, 372, 323, 376, 652, 117, -659, -1368, -833, -559, -165]];
+function relief(){
+ const b=el('basin').getContext('2d'),ang=el('turn').value*Math.PI/180,co=Math.cos(ang),si=Math.sin(ang),n=terrain.length-1,faces=[];
+ b.clearRect(0,0,610,420);
+ const pt=(i,j)=>{let x=(j/n-.5)*350,y=(i/n-.5)*375,z=terrain[i][j],d=x*si+y*co;return [305+x*co-y*si,215+d*.47-z*.046,d,z]};
+ for(let i=0;i<n;i++)for(let j=0;j<n;j++)faces.push([pt(i,j),pt(i,j+1),pt(i+1,j+1),pt(i+1,j)]);
+ faces.sort((a,b)=>a[0][2]-b[0][2]);
+ for(let p of faces){let z=p.reduce((v,w)=>v+w[3],0)/4;b.beginPath();p.forEach(([x,y])=>b.lineTo(x,y));b.closePath();b.fillStyle=z<0?'hsl(195 76% '+Math.max(12,48+z*.019)+'%)':'hsl(37 47% '+Math.min(77,31+z*.023)+'%)';b.fill();b.strokeStyle='#b7eaff55';b.stroke()}
+ b.fillStyle='#f9e2b5';b.font='22px system-ui';let [x,y]=pt(0,n/2);b.fillText('N ↑',x,y-10)
+}
+el('turn').oninput=relief;el('bed').ontoggle=()=>{if(el('bed').open)relief()};
+el('detail').onclick=async function(){
+ this.disabled=true;this.textContent='Loading NOAA grid…';
+ try{
+ const url='https://oceanwatch.pifsc.noaa.gov/erddap/griddap/ETOPO_2022_v1_60s.csv?z%5B(28):1:(30)%5D%5B(32):1:(34)%5D';
+ const r=await fetch(url,{signal:AbortSignal.timeout(12000)});if(!r.ok)throw Error();
+ const rows=(await r.text()).trim().split('\n').slice(2).map(l=>l.split(',').map(Number));
+ const lats=[...new Set(rows.map(v=>v[0]))].sort((a,b)=>b-a),lons=[...new Set(rows.map(v=>v[1]))].sort((a,b)=>a-b);
+ const m=Math.min(lats.length,lons.length);if(m<118||m>123||rows.some(([y,x,z])=>!(x>31.9&&x<34.1&&y>27.9&&y<30.1&&Number.isFinite(z))))throw Error();
+ const cells=new Map(rows.map(([y,x,z])=>[y+','+x,z]));
+ let grid=lats.slice(0,m).map(y=>lons.slice(0,m).map(x=>cells.get(y+','+x)));
+ if(grid.flat().some(z=>!Number.isFinite(z)))throw Error();
+ terrain=grid;relief();el('scaleNote').textContent='NOAA ETOPO 2022 · Gulf of Suez · approximately 28–30° N, 32–34° E · 1 arc-minute spacing. Still too coarse for a crossing simulation.';this.hidden=true;
+ }catch{this.disabled=false;this.textContent='Finer grid unavailable · Retry'}
+};
+
+img.src='assets/exodus/relief.jpg';go(0);requestAnimationFrame(frame)
+</script></html>
