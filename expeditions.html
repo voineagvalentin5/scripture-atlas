@@ -10,7 +10,7 @@
 <input id=probe type=range min=0 value=0 aria-label="Inspect section"><div class=line><strong id=readout></strong><small id=total></small></div>
 <p id=caveat></p><div class=line><button id=prev>← Back</button><button id=next>Next stop →</button></div>
 <hr><b>Test your reading</b><p id=question></p><div id=answers></div><output id=result aria-live=polite></output>
-</article><aside><b id=ref></b><h2 id=event></h2><blockquote id=verse></blockquote><a id=source>Inspect this stop on the globe ↗</a><hr>
+</article><aside><a id=ref target="_blank" rel="noopener"></a><h2 id=event></h2><blockquote id=verse></blockquote><a id=source>Inspect this stop on the globe ↗</a><hr>
 <label for=note>Field journal</label><textarea rows=4 id=note placeholder="What does the passage establish? What does the map add?"></textarea><small id=status></small><p><button id=save>Export journal ↓</button></p>
 <details><summary>Travel model</summary><label for=speed>Assumed km per day</label><input type=range min=5 max=200 step=5 value=25 id=speed><output id=days></output><small>Marker distance divided by the selected rate. Excludes detours, weather and rests. No historical duration is implied.</small></details>
 </aside></main><p id=loading>Loading Atlas records…</p><details><summary>Sources &amp; limits</summary><p>Scripture Atlas journey records · King James Version. Geography from AWS Terrain Tiles (SRTM, ETOPO1, GMTED and others), Wikidata and Natural Earth. <a href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md">Terrain credits</a>. Heights in metres, vertically exaggerated and rescaled for each section. Distances are rounded great-circle estimates. Sea illustrations do not show depth or sailing tracks.</p></details>
@@ -18,8 +18,13 @@
 const $=id=>document.getElementById(id), root=location.protocol==='file:'?'https://atlas.codex-hive.com/':'./'
 $('globe').href=root
 const load=async name=>(await fetch('data/'+name+'.json')).json()
+function scribePassage(ref,ids){
+ const m=/^(.+?) (\d+)(?::(\d+))?/.exec(ref);
+ if(!m||!ids[m[1]])throw Error('Unmapped Scripture reference '+ref);
+ return 'https://scribe.codex-hive.com/#'+ids[m[1]]+'.'+m[2]+'.'+(m[3]||1);
+}
 async function boot(){
-const [{journeys},{profiles}]=await Promise.all([load('locations'),load('geography')])
+const [{journeys,scribe},{profiles}]=await Promise.all([load('locations'),load('geography')])
 const selector=$('routes'),probe=$('probe'),speed=$('speed'),note=$('note'),key='atlas.expeditions.v1'
 let j,i,notes={},local=true
 try{notes=JSON.parse(localStorage.getItem(key)||'{}')||{}}catch{local=false}
@@ -47,7 +52,7 @@ function show(n){
  put('stage','Stop '+(i+1)+' / '+stops.length+' · '+(i?'Arrival':'Departure'))
  put('title',a.name+' → '+b.name)
  put('confidence','Location confidence • '+a.name+' ('+a.certainty+') to '+b.name+' ('+b.certainty+')')
- put('ref',s.ref+' · KJV');put('event',s.title);put('verse',s.text)
+ $('ref').href=scribePassage(s.ref,scribe);put('ref',s.ref+' · Scribe ↗');put('event',s.title);put('verse',s.text)
  $('source').href=root+'#journey-'+j.id+'&step='+(i+1)
  $('prev').disabled=!i;$('next').disabled=i===stops.length-1
  note.value=notes[j.id+'/'+i]||'';put('status',local?'Private to this browser • export to keep a copy':'Session only • export before leaving')
