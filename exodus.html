@@ -88,7 +88,7 @@ busy=false;initial=false;let d=D[i], [ref,topic,lesson,question,answer]=lessons[
 for(const [id,value] of Object.entries({topic:'Explore · '+topic,lesson,question,answer,parallel:ref+'  ↗'}))el(id).textContent=value;
 el('parallel').href=scribePassage(ref,scribeBooks);
 ['title','read','story','word','notes'].forEach((id,k)=>el(id).textContent=d[k+2]);el('read').href=scribePassage(d[3],scribeBooks);el('read').textContent+=' · Scribe ↗';el('parallel').textContent=ref+' · Scribe ↗';el('count').textContent=['Departure','Wilderness','Sinai','Toward Moab','Into Canaan'][i<4?0:i<8?1:i<10?2:i<15?3:4]+'  ·  '+(i+1)+'  /  '+D.length;el('panel').style.opacity=1;next.disabled=false;prev.disabled=!i;next.textContent=i===D.length-1?'Restart ↺':'Next · '+D[i+1][2]+' →';watch.hidden=i!==3;
-if(i===3&&!compact()&&!matchMedia('(prefers-reduced-motion: reduce)').matches){film.muted=true;watch.onclick()}
+if(window===top&&i===3&&!compact()&&!matchMedia('(prefers-reduced-motion: reduce)').matches){film.muted=true;watch.onclick()}
 }
 prev.onclick=()=>go(i-1);next.onclick=()=>go((i+1)%D.length);menu.onchange=()=>go(menu.selectedIndex);
 function line(points,col,width=1){g.beginPath();points.forEach(([x,y],k)=>k?g.lineTo(x,y):g.moveTo(x,y));g.strokeStyle=col;g.lineWidth=width;g.stroke()}
@@ -202,5 +202,33 @@ function profile(){
  let min=Math.min(...row);el('depth').textContent=(30.00833-j*.5).toFixed(2)+'° N · '+(min<0?'Deepest sampled point '+(-min)+' m below sea level at '+(32.00833+.5*row.indexOf(min)).toFixed(2)+'° E.':'No submerged sample on this row. Narrow channels can fall between samples.');
 }
 el('latitude').oninput=profile;el('bed').ontoggle=()=>{if(el('bed').open){relief();profile()}};
-img.src='assets/exodus/relief.jpg';go(0);requestAnimationFrame(frame)
-</script></html>
+img.src='assets/exodus/relief.jpg';const entry=Number(new URLSearchParams(location.search).get('stop'))-1;from=i=Number.isInteger(entry)&&entry>=0&&entry<D.length?entry:0;go(i);requestAnimationFrame(frame)
+</script><script>
+(()=>{
+if(!window.HTMLDialogElement||!HTMLDialogElement.prototype.showModal)return;
+const names={'scribe.codex-hive.com':'Scribe','atlas.codex-hive.com':'Atlas','academy.codex-hive.com':'Academy'};
+const back={Scribe:'Scripture',Atlas:'journey',Academy:'lesson'}[names[location.hostname]]||'study';
+let open=false;
+document.addEventListener('click',e=>{
+ const a=e.target.closest('a[href]');
+ if(!a||open||e.defaultPrevented||e.button||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;
+ const url=new URL(a.href),name=names[url.hostname];
+ if(!name||url.origin!=='https://'+url.hostname)return;
+ if(!(name==='Scribe'&&/^#[a-z0-9]+\.\d+\.\d+/i.test(url.hash))&&!a.closest('#studyPlaces')&&!a.matches('.feature'))return;
+ if(window!==top&&window.parent!==top)return;
+ const d=document.createElement('dialog');
+ d.setAttribute('aria-label',name+' study');
+ d.style.cssText='position:fixed;inset:0;margin:auto;padding:0;width:min(1180px,100vw);height:96vh;height:96dvh;max-width:100vw;max-height:100%;border:1px solid #395268;border-radius:16px;background:#081726;color:#fff;box-sizing:border-box;overflow:hidden;box-shadow:0 0 0 100vmax #030916b8';
+ d.innerHTML='<div style="display:flex;align-items:center;justify-content:space-between;gap:6px;padding:0 12px;height:54px;background:#081726"><button type="button" autofocus style="background:#183247;color:#ffdc98;padding:10px 13px;border:1px solid #547187;border-radius:24px;font:600 14px system-ui">‹ Back to '+back+'</button><a target="_blank" rel="noopener" style="font:600 14px system-ui;color:#a9e9fc;text-decoration:none" aria-label="Open '+name+' separately">'+name+' ↗</a></div><iframe title="'+name+' study" allow="fullscreen" style="display:block;border:0;width:100%;height:calc(100% - 54px);background:#081726"></iframe>';
+ d.querySelector('a').href=url.href;
+ d.querySelector('button').onclick=()=>d.close();
+ const root=document.documentElement,old=root.style.overflow;
+ d.onclose=()=>{root.style.overflow=old;d.remove();open=false;if(a.isConnected)a.focus({preventScroll:true})};
+ document.body.append(d);
+ try{d.showModal()}catch{d.remove();return}
+ e.preventDefault();open=true;root.style.overflow='hidden';
+ d.querySelector('iframe').src=url.href;
+},true)
+})();
+</script>
+</body></html>
