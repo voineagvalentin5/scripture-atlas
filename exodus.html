@@ -2,9 +2,27 @@
 <style>
 *{box-sizing:border-box}body{margin:0;background:#06131e;color:#ecf2ef;font:16px/1.5 system-ui}header,nav,footer{display:flex;align-items:center;gap:10px;justify-content:space-between}header,footer{padding:14px 4%}small,header,summary{color:#edc888;font:bold 11px/1.6 system-ui;letter-spacing:.16em;text-transform:uppercase}button,select,a{font:600 14px system-ui;color:#ade9ef;background:#0c2534;border:1px solid #244652;border-radius:24px;padding:12px 16px;cursor:pointer}a{color:#f2ce8b;background:none;padding:0;border:none}button:hover{border-color:#edc888}button:disabled{opacity:.4}main{display:grid;grid-template-columns:1fr min(370px,36vw);border-block:1px solid #29404a}section{position:relative;min-width:0;height:max(580px,79svh);overflow:hidden;background:radial-gradient(#21465a,#03101c)}canvas,video{width:100%;height:100%;position:absolute;inset:0}video{background:#020910;object-fit:contain}aside{padding:clamp(18px,3vw,46px);align-self:center}h1{font:normal clamp(32px,4vw,54px)/1 Georgia;margin:12px 0}p{color:#c3d4da}#word{font:22px Georgia;color:#9be0ed;border-block:1px solid #233948;padding:14px 0;margin:20px 0}summary{cursor:pointer}details{margin:22px 0;color:#adc1cb;font-size:14px}nav{margin-top:24px}#study{border-block:1px solid #364552;padding:14px 0}#study summary{color:#95e3eb}#question{font:21px/1.4 Georgia;color:#ffe0a6}#solution{margin-bottom:0}#solution summary{color:#efca89}#next{max-width:78%}aside{min-width:0}#next,#watch{background:#f2cf8f;color:#11202a;border:0}#watch{position:absolute;bottom:3%;left:50%;transform:translateX(-50%);white-space:nowrap}#back{position:absolute;top:12px;right:12px}footer{font-size:12px;color:#9bbac7}select{max-width:50vw}#panel{transition:opacity .4s}#track{height:2px;background:#efc87c;transition:width 1s}
 @media(max-width:740px){main{display:block}section{height:44svh;min-height:300px}aside{padding:18px 6%}header{font-size:9px;padding:9px 4%}#word{margin:12px 0;padding:9px 0}p{margin:8px 0}nav{margin:14px 0}details{margin:16px 0}select{padding:10px;font-size:12px}footer{flex-wrap:wrap}}
-.feature{display:block;margin:18px 0;padding:15px;border:1px solid #b89756;border-radius:8px;background:#192b34}#detail{white-space:normal}#bed[hidden]{display:none}#panel{min-height:230px}section{position:sticky;top:0} @media(max-width:740px){section{position:relative}#panel{min-height:0}header a{font-size:12px}}@media(min-width:741px){main{align-items:start}aside{align-self:start}}</style>
+.feature{display:block;margin:18px 0;padding:15px;border:1px solid #b89756;border-radius:8px;background:#192b34}#detail{white-space:normal}#bed[hidden]{display:none}#panel{min-height:230px}section{position:sticky;top:0} @media(max-width:740px){section{position:relative}#panel{min-height:0}header a{font-size:12px}}@media(min-width:741px){main{align-items:start}aside{align-self:start}}
+#pinNames{position:absolute;inset:0;pointer-events:none}
+#pinNames span{position:absolute;white-space:nowrap;padding:4px 8px;background:#03111ef7;
+ border:1px solid #517587;border-radius:6px;color:#e6f6ff;font:600 14px/18px system-ui;
+ transform:translate(12px,-50%);box-shadow:0 2px 8px #0006}
+#pinNames span:nth-child(n+3){transform:translate(calc(-100% - 12px),-50%)}
+#pinNames span[aria-current=true]{color:#ffe49b;border-color:#e9bf6a}
+@media(max-width:740px),(pointer:coarse){
+ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+ select{font-size:16px;min-width:0;max-width:55vw;min-height:44px}
+ header{letter-spacing:.08em;gap:6px}
+ #watch{bottom:6px;min-height:44px}
+ #map,button{touch-action:manipulation}
+}
+@media(max-width:740px){
+ section{height:44vh;height:44svh;min-height:310px}
+ main{overflow-anchor:none}
+}
+</style>
 <header><a href="./">Atlas ↗</a> Exodus<select id=stops aria-label="Jump to a stop"></select></header><div id=track></div>
-<main><section><canvas id=map aria-label="Illustrative route across Sinai"></canvas>
+<main><section><canvas id=map aria-label="Illustrative route across Sinai"></canvas><div id="pinNames" hidden><span id="pin0">Rameses</span><span id="pin1">Succoth</span><span id="pin2">Pi-hahiroth</span><span id="pin3">Red Sea</span></div>
 <button id=watch hidden>▶　Part the sea</button><video id=film muted playsinline controls hidden preload=none src="assets/exodus/crossing.mp4"></video><button id=back hidden>× Map</button></section>
 <aside><div id=panel aria-live=polite><small id=count></small><h1 id=title></h1><a id=read target=_blank rel=noopener></a><p id=story></p><div id=word></div></div>
 <nav><button id=prev aria-label="Previous stop">←</button><button id=next></button></nav>
@@ -49,13 +67,14 @@ const D=[
 const el=id=>document.getElementById(id),c=el('map'),g=c.getContext('2d'),img=new Image(),film=el('film'),menu=el('stops'),watch=el('watch'),back=el('back'),next=el('next'),prev=el('prev');
 let i=0,start=0,from=0,initial=true,busy=false;
 D.forEach((d,j)=>menu.add(new Option(String(j+1).padStart(2,'0')+'　'+d[2],j)));
+function compact(){return matchMedia('(max-width:740px),(pointer:coarse)').matches}
 function closeMovie(){film.pause();film.hidden=back.hidden=true;watch.hidden=i!==3}
 back.onclick=closeMovie;
 film.onended=()=>{closeMovie();watch.textContent='↻　Replay crossing'};
-watch.onclick=()=>{watch.hidden=true;film.hidden=back.hidden=false;film.currentTime=0;film.play().catch(()=>{if(!film.hidden)film.controls=true})};
+watch.onclick=()=>{el("pinNames").hidden=true;watch.hidden=true;film.hidden=back.hidden=false;film.currentTime=0;film.play().catch(()=>{if(!film.hidden)film.controls=true})};
 function go(j){
 if(j<0||j>=D.length)return;
-closeMovie();watch.hidden=true;from=i;i=j;menu.selectedIndex=i;start=performance.now();busy=true;prev.disabled=next.disabled=true;el('panel').style.opacity=.18;for(const id of ['learn','study','solution'])el(id).open=false;el('track').style.width=100*(i+1)/D.length+'%';if(matchMedia('(max-width:740px)').matches)window.scrollTo(0,0)}
+closeMovie();watch.hidden=true;from=i;i=j;menu.selectedIndex=i;start=performance.now();busy=true;prev.disabled=next.disabled=true;el('panel').style.opacity=.18;for(const id of ['learn','study','solution'])el(id).open=false;el('track').style.width=100*(i+1)/D.length+'%';if(compact() && c.getBoundingClientRect().top < -32)c.scrollIntoView({block:'start',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'})}
 function arrive(){
 el('bed').hidden=i!==3;el('bed').open=false;
 el('extra').innerHTML=i===9?'<a class="feature" href="https://academy.codex-hive.com/history/tabernacle/" target=_blank rel=noopener>Enter the Tabernacle in 3D ↗</a>':i===0?'<details><summary>Life in the eastern Delta</summary><p>Imagine a city supplied by river channels. Boats carry grain in bulk, while mud from the floodplain becomes building material. Exodus 5 moves from the brick yard to the fields when workers must gather their own straw.</p><a href="https://www.biblegateway.com/passage/?search=Exodus+5&version=KJV" target=_blank rel=noopener>Read Exodus 5 ↗</a><p>The projection suggests a settlement near Qantir, the site of Pi-Ramesses. The city name alone cannot date the departure.</p></details>':'';
@@ -63,7 +82,7 @@ busy=false;initial=false;let d=D[i], [ref,topic,lesson,question,answer]=lessons[
 for(const [id,value] of Object.entries({topic:'Explore · '+topic,lesson,question,answer,parallel:ref+'  ↗'}))el(id).textContent=value;
 el('parallel').href='https://www.biblegateway.com/passage/?search='+encodeURIComponent(ref.replace('–','-'))+'&version=KJV';
 ['title','read','story','word','notes'].forEach((id,k)=>el(id).textContent=d[k+2]);el('read').href='https://www.biblegateway.com/passage/?search='+encodeURIComponent(d[3].replace('–','-'))+'&version=KJV';el('read').textContent+='  ↗';el('count').textContent=['Departure','Wilderness','Sinai','Toward Moab','Into Canaan'][i<4?0:i<8?1:i<10?2:i<15?3:4]+'  ·  '+(i+1)+'  /  '+D.length;el('panel').style.opacity=1;next.disabled=false;prev.disabled=!i;next.textContent=i===D.length-1?'Restart ↺':'Next · '+D[i+1][2]+' →';watch.hidden=i!==3;
-if(i===3&&!matchMedia('(prefers-reduced-motion: reduce)').matches){film.muted=true;watch.onclick()}
+if(i===3&&!compact()&&!matchMedia('(prefers-reduced-motion: reduce)').matches){film.muted=true;watch.onclick()}
 }
 prev.onclick=()=>go(i-1);next.onclick=()=>go((i+1)%D.length);menu.onchange=()=>go(menu.selectedIndex);
 function line(points,col,width=1){g.beginPath();points.forEach(([x,y],k)=>k?g.lineTo(x,y):g.moveTo(x,y));g.strokeStyle=col;g.lineWidth=width;g.stroke()}
@@ -100,7 +119,7 @@ function shot(k,W,H){
    const scale=Math.min((W-112)/.72,(H*.41)/(.9*.84));
    return [32.19,30.35,Math.min(scale,close)*.98];
  }
- return [D[k][0],D[k][1],close];
+ return [D[k][0],D[k][1],compact()?shot(0,W,H)[2]:close];
 }
 function frame(now){
 if(!film.hidden){requestAnimationFrame(frame);return}
@@ -111,7 +130,7 @@ let p=mix(from,i,ease(u)),j=Math.floor(p),A=D[j],B=D[Math.min(j+1,D.length-1)],l
 let startShot=shot(from,W,H),endShot=shot(i,W,H),v=ease(u);
 let cx=mix(startShot[0],endShot[0],v),cy=mix(startShot[1],endShot[1],v);
 let distance=Math.hypot(startShot[0]-endShot[0],startShot[1]-endShot[1]);
-let pullback=Math.min(.46,Math.max(0,distance-1)*.22);
+let pullback=compact()?0:Math.min(.46,Math.max(0,distance-1)*.22);
 let scale=mix(startShot[2],endShot[2],v)*(1-pullback*Math.sin(Math.PI*u)**2);
 let X=x=>W/2+(x-cx)*scale,Y=y=>H*.55+(cy-y)*scale*.84;
 g.fillStyle='#061522';g.fillRect(0,0,W,H);
@@ -125,9 +144,20 @@ g.save();g.translate(x,y);g.shadowColor='#42d9ff';g.shadowBlur=5;
 let rise=ease(Math.min(1,Math.max(0,(u-.53)/.47))),size=Math.min(1,y/145,x/83,(W-x)/83);
 g.globalAlpha=rise;g.scale(size,rise*size);model(D[i][7],t);g.restore();
 // Reserve room for the active projection. Anchor names to pins, even in transit.
+const pinned=compact()&&i<4&&(from<4||u===1);
+const layer=el('pinNames');layer.hidden=!pinned;
+if(pinned){
+ for(let k=0;k<4;k++){
+  const label=el('pin'+k);
+  label.style.left=pts[k][0]+'px';label.style.top=(pts[k][1]+(k===2?-7:0))+'px';
+  label.setAttribute('aria-current',String(i===k));
+  ring(...pts[k],4,4,k===i?'#ffe698':'#edcc87');
+ }
+}
 let boxes=[[W-56,0,W,40]];
 if(i>=4)boxes.push([x-77,y-139,x+77,y+9]);
 for(let k of D.map((_,k)=>k).sort((a,b)=>Math.abs(a-i)-Math.abs(b-i))){
+ if(pinned)continue;
  let [a,b]=pts[k];if(a<3||a>W-3||b<4||b>H-5)continue;
  let active=k===i,name=D[k][2];
  ring(a,b,4,4,active?'#ffe698':'#edcc87');
