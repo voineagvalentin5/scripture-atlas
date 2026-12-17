@@ -82,4 +82,32 @@ function show(n){
 show(0);$('loading').hidden=true
 }
 boot().catch(e=>{$('loading').textContent='Atlas records unavailable. Reload or return to the globe.';console.error(e)})
-</script></html>
+</script><script>
+(()=>{
+if(!window.HTMLDialogElement||!HTMLDialogElement.prototype.showModal)return;
+const names={'scribe.codex-hive.com':'Scribe','atlas.codex-hive.com':'Atlas','academy.codex-hive.com':'Academy'};
+const back={Scribe:'Scripture',Atlas:'journey',Academy:'lesson'}[names[location.hostname]]||'study';
+let open=false;
+document.addEventListener('click',e=>{
+ const a=e.target.closest('a[href]');
+ if(!a||open||e.defaultPrevented||e.button||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;
+ const url=new URL(a.href),name=names[url.hostname];
+ if(!name||url.origin!=='https://'+url.hostname)return;
+ if(!(name==='Scribe'&&/^#[a-z0-9]+\.\d+\.\d+/i.test(url.hash))&&!a.closest('#studyPlaces')&&!a.matches('.feature'))return;
+ if(window!==top&&window.parent!==top)return;
+ const d=document.createElement('dialog');
+ d.setAttribute('aria-label',name+' study');
+ d.style.cssText='position:fixed;inset:0;margin:auto;padding:0;width:min(1180px,100vw);height:96vh;height:96dvh;max-width:100vw;max-height:100%;border:1px solid #395268;border-radius:16px;background:#081726;color:#fff;box-sizing:border-box;overflow:hidden;box-shadow:0 0 0 100vmax #030916b8';
+ d.innerHTML='<div style="display:flex;align-items:center;justify-content:space-between;gap:6px;padding:0 12px;height:54px;background:#081726"><button type="button" autofocus style="background:#183247;color:#ffdc98;padding:10px 13px;border:1px solid #547187;border-radius:24px;font:600 14px system-ui">‹ Back to '+back+'</button><a target="_blank" rel="noopener" style="font:600 14px system-ui;color:#a9e9fc;text-decoration:none" aria-label="Open '+name+' separately">'+name+' ↗</a></div><iframe title="'+name+' study" allow="fullscreen" style="display:block;border:0;width:100%;height:calc(100% - 54px);background:#081726"></iframe>';
+ d.querySelector('a').href=url.href;
+ d.querySelector('button').onclick=()=>d.close();
+ const root=document.documentElement,old=root.style.overflow;
+ d.onclose=()=>{root.style.overflow=old;d.remove();open=false;if(a.isConnected)a.focus({preventScroll:true})};
+ document.body.append(d);
+ try{d.showModal()}catch{d.remove();return}
+ e.preventDefault();open=true;root.style.overflow='hidden';
+ d.querySelector('iframe').src=url.href;
+},true)
+})();
+</script>
+</body></html>
