@@ -434,10 +434,40 @@ canvas.onpointermove=e=>{if(!drag)return;let s=Math.min(world.clientWidth/770,wo
 canvas.onlostpointercapture=()=>drag=null
 function resize(){let r=Math.min(1.4,820/world.clientWidth,760/world.clientHeight);canvas.width=Math.round(world.clientWidth*r);canvas.height=Math.round(world.clientHeight*r);draw()}
 async function unpack(src,n){let img=new Image();img.src=src;await img.decode();let c=document.createElement('canvas');c.width=c.height=N;let g=c.getContext('2d');g.drawImage(img,0,0);let d=g.getImageData(0,0,N,N).data,out=new Uint8Array(N*N*n);for(let i=0,j=0;i<d.length;i+=4){out[j++]=d[i];if(n===3){out[j++]=d[i+1];out[j++]=d[i+2]}}return out}
-choose(0)
+const entry=Number(new URLSearchParams(location.search).get('stop'))-1
+const firstStop=Number.isInteger(entry)&&entry>=0&&entry<stops.length?entry:0
+t=stops[firstStop][0];choose(firstStop)
 Promise.all([unpack('assets/origins/westmap.webp',3),unpack('assets/origins/westz.webp',1)]).then(data=>{
  [RGB,Z]=data;ready=true;resize();$('still').hidden=true;window.addEventListener('resize',resize)
  $('hint').textContent='Tap a hologram to inspect it · Guided stops wait for you · Select Overview and drag to explore'
 }).catch(()=>{$('hint').textContent='Terrain unavailable. Showing a still from the journey.'})
 })()
-</script></html>
+</script><script>
+(()=>{
+if(!window.HTMLDialogElement||!HTMLDialogElement.prototype.showModal)return;
+const names={'scribe.codex-hive.com':'Scribe','atlas.codex-hive.com':'Atlas','academy.codex-hive.com':'Academy'};
+const back={Scribe:'Scripture',Atlas:'journey',Academy:'lesson'}[names[location.hostname]]||'study';
+let open=false;
+document.addEventListener('click',e=>{
+ const a=e.target.closest('a[href]');
+ if(!a||open||e.defaultPrevented||e.button||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;
+ const url=new URL(a.href),name=names[url.hostname];
+ if(!name||url.origin!=='https://'+url.hostname)return;
+ if(!(name==='Scribe'&&/^#[a-z0-9]+\.\d+\.\d+/i.test(url.hash))&&!a.closest('#studyPlaces')&&!a.matches('.feature'))return;
+ if(window!==top&&window.parent!==top)return;
+ const d=document.createElement('dialog');
+ d.setAttribute('aria-label',name+' study');
+ d.style.cssText='position:fixed;inset:0;margin:auto;padding:0;width:min(1180px,100vw);height:96vh;height:96dvh;max-width:100vw;max-height:100%;border:1px solid #395268;border-radius:16px;background:#081726;color:#fff;box-sizing:border-box;overflow:hidden;box-shadow:0 0 0 100vmax #030916b8';
+ d.innerHTML='<div style="display:flex;align-items:center;justify-content:space-between;gap:6px;padding:0 12px;height:54px;background:#081726"><button type="button" autofocus style="background:#183247;color:#ffdc98;padding:10px 13px;border:1px solid #547187;border-radius:24px;font:600 14px system-ui">‹ Back to '+back+'</button><a target="_blank" rel="noopener" style="font:600 14px system-ui;color:#a9e9fc;text-decoration:none" aria-label="Open '+name+' separately">'+name+' ↗</a></div><iframe title="'+name+' study" allow="fullscreen" style="display:block;border:0;width:100%;height:calc(100% - 54px);background:#081726"></iframe>';
+ d.querySelector('a').href=url.href;
+ d.querySelector('button').onclick=()=>d.close();
+ const root=document.documentElement,old=root.style.overflow;
+ d.onclose=()=>{root.style.overflow=old;d.remove();open=false;if(a.isConnected)a.focus({preventScroll:true})};
+ document.body.append(d);
+ try{d.showModal()}catch{d.remove();return}
+ e.preventDefault();open=true;root.style.overflow='hidden';
+ d.querySelector('iframe').src=url.href;
+},true)
+})();
+</script>
+</body></html>
