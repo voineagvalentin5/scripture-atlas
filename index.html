@@ -32,6 +32,8 @@
 <meta name="twitter:description" content="An interactive 3D globe of the places of the Bible, with every verse that mentions them.">
 <meta name="twitter:image" content="https://atlas.codex-hive.com/assets/brand/og-image.png">
 <meta name="twitter:image:alt" content="The Scripture Atlas logo on a navy background">
+<meta property="og:url" content="https://atlas.codex-hive.com/">
+<link rel="canonical" href="https://atlas.codex-hive.com/">
 <link rel="preload" href="vendor/fonts/inter-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="vendor/fonts/cormorant-garamond-latin-600-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="vendor/fonts/cinzel-latin-600-normal.woff2" as="font" type="font/woff2" crossorigin>
@@ -44,6 +46,17 @@
 </script>
 </head>
 <body>
+<!-- Crawlable introduction for search engines and no-JS readers; visually hidden so the app layout is unchanged. -->
+<section class="sa-crawl" aria-label="About Scripture Atlas" style="position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap;border:0">
+  <h2>Scripture Atlas</h2>
+  <p>Scripture Atlas is an interactive 3D globe of the places of the Bible, by Codex Hive Labs. Spin the Earth, tap a glowing marker, and the camera flies there and opens a panel with the place's name, era, a short description and key verse references. Each place lists every verse that mentions it and the kingdoms of its time.</p>
+  <ul>
+    <li>Search places, people, events, journeys and verse references.</li>
+    <li>Journeys, including the apostles' journeys in the New Testament era.</li>
+    <li>A timeline from c. 2100 BC to AD 100, with era filters.</li>
+    <li>Overview, History, People, Archaeology, Geography, Sources and All mentions for each place.</li>
+  </ul>
+</section>
 <nav class="bc" aria-label="Breadcrumb">
   <div class="bc__in">
     <ol class="bc__list">
@@ -199,7 +212,32 @@
 </footer>
 
 <div id="loader" class="loader"><div class="ring"></div><p>Unrolling the atlas…</p></div>
-<noscript><p class="noscript">Scripture Atlas needs JavaScript and WebGL.</p></noscript>
+<noscript>
+<style>
+.noscript.sa-intro{position:fixed;inset:0;z-index:70;overflow:auto;background:var(--bg,#080D14);color:var(--parch,#efe6d2);padding:32px 20px;box-sizing:border-box;text-align:left;font-size:17px;line-height:1.55}
+.sa-intro .sa-intro-in{max-width:680px;margin:0 auto}
+.sa-intro h2{font-family:var(--serif,serif);font-size:32px;margin:0 0 12px;color:#F2A900;text-align:center}
+.sa-intro p{margin:0 0 12px}
+.sa-intro ul{margin:0 0 14px;padding-left:22px;text-align:left}
+.sa-intro li{margin:4px 0}
+.sa-intro a{color:#F2A900}
+</style>
+<section class="noscript sa-intro" aria-label="About Scripture Atlas">
+<div class="sa-intro-in">
+  <h2>Scripture Atlas</h2>
+  <p>Scripture Atlas is an interactive 3D globe of the places of the Bible, by Codex Hive Labs. Spin the Earth, tap a glowing marker, and the camera flies there and opens a panel with the place's name, era, a short description and key verse references.</p>
+  <ul>
+    <li>Every verse that mentions a place, and the kingdoms of its time.</li>
+    <li>Search places, people, events, journeys and verse references.</li>
+    <li>Journeys, including the apostles' journeys in the New Testament era.</li>
+    <li>A timeline from c. 2100 BC to AD 100, with era filters.</li>
+    <li>Overview, History, People, Archaeology, Geography, Sources and All mentions for each place.</li>
+  </ul>
+  <p>Scripture Atlas needs JavaScript and WebGL.</p>
+  <p><a href="https://codex-hive.com/">Codex Hive Labs</a> · <a href="https://scribe.codex-hive.com/">Hive Scribe</a> · <a href="https://academy.codex-hive.com/">Hive Academy</a></p>
+</div>
+</section>
+</noscript>
 <script type="module" src="js/app.js"></script>
 </body>
 </html>
