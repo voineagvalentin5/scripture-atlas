@@ -8,8 +8,9 @@
 //
 // Input: hand tracking first (pinch = select / grab), controllers too (trigger = select / grab, grip = grab,
 // thumbstick = spin and resize). Two hands or two controllers grabbing at once resize the globe.
-// Panels are canvas textures: a place card (name, eras, description, KJV verse references) and a menu
-// (eras, timeline, kingdom maps, globe size, recenter, exit). Hive Scribe links open after leaving VR.
+// Panels are canvas textures: a place card (name, eras, description, KJV verse references), a journey card
+// (route stop, Scripture text and references) and a menu (eras, timeline, kingdom maps, journeys, globe size,
+// recenter, exit). Hive Scribe links open after leaving VR.
 // No network requests: no controller or hand models are downloaded (simple shapes are drawn instead).
 // (The camera is never put in a scaled parent: three.js sprites and its two-eye culling camera assume it is not.)
 
@@ -27,7 +28,8 @@ export function createVR(o) {
   scene.add = function (...objs) { if (S.on) { world.add(...objs.filter((x) => x !== rig && x !== world)); return this; } return protoAdd.apply(this, objs); };
   scene.remove = function (...objs) { if (S.on) world.remove(...objs); return protoRemove.apply(this, objs); };
   const S = { on: false, session: null, C: new V3(0, 1.15, -0.95), Q: new THREE.Quaternion(), r: R_DEF, rT: R_DEF, head0: new V3(0, 1.6, 0), fwd: new V3(0, 0, -1), right: new V3(1, 0, 0),
-    frames: 0, saved: null, nearby: [], pendingScribe: null, hover: null, hoverBtn: null, loc: null, lastLayer: null, stateSig: '', presses: 0, lastPress: null };
+    frames: 0, saved: null, nearby: [], pendingScribe: null, hover: null, hoverBtn: null, loc: null, lastLayer: null, stateSig: '', presses: 0, lastPress: null,
+    menuMode: 'home', jPage: 'ot', jSig: '', hoverStop: null };
   const tmp = new V3(), tmp2 = new V3(), headW = new V3(), qd = new THREE.Quaternion(), ray = new THREE.Raycaster(), sphere = new THREE.Sphere(new V3(), R);
 
   // ---------- globe placement: metres = C + Q⁻¹·(globe space)/k, k = R / globe radius in metres ----------
@@ -50,6 +52,17 @@ export function createVR(o) {
       S.Q.setFromRotationMatrix(Mw.multiply(Ml.transpose()));
     }
     applyRig(); layoutPanels();
+  }
+  // turn only the globe so a lat/lng faces the viewer, north up; the head and camera stay put
+  function faceLatLng(lat, lng) {
+    const d = o.toVec(lat, lng, 1); d.y = 0;
+    if (d.lengthSq() < 1e-6) d.copy(o.toVec(lat, lng, 1));
+    d.normalize();
+    const zl = S.fwd.clone().negate(), xl = new V3().crossVectors(Y, zl), xw = new V3().crossVectors(Y, d);
+    if (xl.lengthSq() < 1e-6 || xw.lengthSq() < 1e-6) return;
+    const Mw = new THREE.Matrix4().makeBasis(xw.normalize(), Y, d), Ml = new THREE.Matrix4().makeBasis(xl.normalize(), Y, zl);
+    S.Q.setFromRotationMatrix(Mw.multiply(Ml.transpose()));
+    applyRig();
   }
   // size changes are eased (setRadius sets the target; update() moves toward it), centred on the globe and clamped;
   // only if the near side would come within GAP of the head does the centre step back, so you never end up inside it
@@ -103,7 +116,60 @@ export function createVR(o) {
     g.fillText(t, x + w / 2, y + h / 2 + 1); g.textAlign = 'left'; g.textBaseline = 'alphabetic';
     if (!disabled) p.buttons.push({ id, x, y, w, h });
   }
+  function journeyNow() { return api.journey && api.journey(); }
+  function drawJourney() {
+    const j = journeyNow(); if (!j) { info.mesh.visible = false; return; }
+    const step = Math.max(0, j.step), st = j.stops[step] || j.stops[0];
+    const g = frame(info), W = info.pxW, pad = 56;
+    button(info, 'jclose', W - 150, 28, 110, 84, '✕');
+    g.fillStyle = GOLD; g.font = '600 42px Cinzel, "Cormorant Garamond", Georgia, serif';
+    let y = wrap(g, j.name, pad, 78, W - pad * 2 - 130, 50, 2) + 4;
+    g.fillStyle = MUTED; g.font = '500 26px Inter, system-ui, sans-serif';
+    y = wrap(g, `${api.eraLabel(j.era)} · ${j.date}`, pad, y, W - pad * 2, 34, 2) + 6;
+    if (j.note) { g.fillStyle = '#C9C1AE'; g.font = 'italic 400 26px "Crimson Pro", Georgia, serif'; y = wrap(g, j.note, pad, y, W - pad * 2, 34, 3) + 8; }
+    g.strokeStyle = 'rgba(232,188,101,0.35)'; g.lineWidth = 2; g.beginPath(); g.moveTo(pad, y); g.lineTo(W - pad, y); g.stroke(); y += 42;
+    g.fillStyle = GOLD; g.font = '600 28px Inter, system-ui, sans-serif'; g.fillText(`STOP ${step + 1} OF ${j.stops.length}`, pad, y); y += 40;
+    g.fillStyle = GOLD_HI; g.font = '600 34px Inter, system-ui, sans-serif';
+    y = wrap(g, st.title || st.name || '', pad, y, W - pad * 2, 42, 2) + 4;
+    if (st.certainty === 'uncertain' || st.unc) { g.fillStyle = MUTED; g.font = 'italic 500 26px Inter, system-ui, sans-serif'; y = wrap(g, 'Location uncertain — traditional or proposed identification.', pad, y, W - pad * 2, 34, 2) + 4; }
+    else if (st.certainty === 'probable') { g.fillStyle = MUTED; g.font = 'italic 500 26px Inter, system-ui, sans-serif'; y = wrap(g, 'Identification probable.', pad, y, W - pad * 2, 34, 1) + 4; }
+    if (st.breakBefore) { g.fillStyle = MUTED; g.font = '500 26px Inter, system-ui, sans-serif'; y = wrap(g, 'No line from the previous stop: not one trip.', pad, y, W - pad * 2, 34, 1) + 4; }
+    g.fillStyle = GOLD_HI; g.font = '600 32px Inter, system-ui, sans-serif'; g.fillText(st.ref || '', pad, y); y += 42;
+    if (st.text) { g.fillStyle = '#C9C1AE'; g.font = 'italic 400 30px "Crimson Pro", Georgia, serif'; y = wrap(g, '“' + st.text + '”', pad + 8, y, W - pad * 2 - 8, 38, 7) + 10; }
+    for (const v of st.also || []) {
+      if (y > info.pxH - 280) break;
+      g.fillStyle = GOLD_HI; g.font = '600 28px Inter, system-ui, sans-serif'; g.fillText(v.ref, pad, y); y += 36;
+      if (v.text) { g.fillStyle = '#C9C1AE'; g.font = 'italic 400 28px "Crimson Pro", Georgia, serif'; y = wrap(g, '“' + v.text + '”', pad + 8, y, W - pad * 2 - 8, 34, 2) + 8; }
+    }
+    if (st.caption && y < info.pxH - 280) { g.fillStyle = MUTED; g.font = '400 26px Inter, system-ui, sans-serif'; y = wrap(g, st.caption, pad, y, W - pad * 2, 34, 2) + 6; }
+    if (st.via === 'sea' && st.viaRef && y < info.pxH - 280) { g.fillStyle = MUTED; g.font = '400 26px Inter, system-ui, sans-serif'; y = wrap(g, 'By sea: ' + st.viaRef, pad, y, W - pad * 2, 34, 1) + 6; }
+    const bw = (W - pad * 2 - 24) / 3;
+    button(info, 'jprev', pad, info.pxH - 250, bw, 84, '‹ Prev', { disabled: step <= 0, small: true });
+    button(info, 'jnext', pad + bw + 12, info.pxH - 250, bw, 84, 'Next ›', { disabled: step >= j.stops.length - 1, small: true });
+    button(info, 'jclose', pad + 2 * (bw + 12), info.pxH - 250, bw, 84, 'Close', { small: true });
+    const ref = st.ref, url = ref && api.scribeUrl(ref), queued = S.pendingScribe && S.pendingScribe.url === url;
+    if (url) button(info, 'scribe', pad, info.pxH - 150, W - pad * 2, 84, queued ? `✓ ${ref} opens in Hive Scribe after VR` : `Read ${ref} in Hive Scribe (after VR)`, { on: queued, small: true });
+    g.fillStyle = MUTED; g.font = '400 24px Inter, system-ui, sans-serif'; g.fillText('Scripture: King James Version (public domain) · Places: OpenBible.info (CC BY 4.0)', pad, info.pxH - 28);
+    info.tex.needsUpdate = true; info.mesh.visible = true;
+  }
+  function drawJourneyList() {
+    const all = (api.journeys && api.journeys()) || [], g = frame(menu), W = menu.pxW, pad = 48;
+    g.fillStyle = GOLD; g.font = '600 48px Cinzel, Georgia, serif'; g.fillText('Journeys', pad, 88);
+    button(menu, 'jback', W - pad - 160, 36, 160, 72, 'Back', { small: true });
+    button(menu, 'jpage:ot', pad, 120, 220, 72, 'Old Test.', { on: S.jPage === 'ot', small: true });
+    button(menu, 'jpage:nt', pad + 236, 120, 220, 72, 'New Test.', { on: S.jPage === 'nt', small: true });
+    const list = S.jPage === 'nt'
+      ? [...all.filter((j) => j.testament === 'NT' && j.apostles), ...all.filter((j) => j.testament === 'NT' && !j.apostles)]
+      : all.filter((j) => j.testament !== 'NT');
+    const cur = journeyNow();
+    list.forEach((j, i) => button(menu, 'journey:' + j.id, pad, 214 + i * 92, W - pad * 2, 82, `${j.name}  ·  ${j.stops}`, { on: !!(cur && cur.id === j.id), small: true }));
+    g.fillStyle = MUTED; g.font = '400 24px Inter, system-ui, sans-serif';
+    wrap(g, 'Routes connect named stops with simple arcs. Land, sea and uncertain legs keep their usual line styles.', pad, 214 + list.length * 92 + 28, W - pad * 2, 30, 2);
+    S.stateSig = sig(api.state());
+    menu.tex.needsUpdate = true; menu.mesh.visible = true;
+  }
   function drawInfo() {
+    if (journeyNow()) { drawJourney(); return; }
     const loc = S.loc; if (!loc) { info.mesh.visible = false; return; }
     const g = frame(info), W = info.pxW, pad = 60;
     button(info, 'close', W - 150, 34, 110, 92, '✕');
@@ -137,6 +203,7 @@ export function createVR(o) {
     info.tex.needsUpdate = true; info.mesh.visible = true;
   }
   function drawMenu() {
+    if (S.menuMode === 'journeys') { drawJourneyList(); return; }
     const st = api.state(), g = frame(menu), W = menu.pxW, pad = 48;
     g.fillStyle = GOLD; g.font = '600 52px Cinzel, Georgia, serif'; g.fillText('Scripture Atlas', pad, 96);
     g.fillStyle = MUTED; g.font = '500 30px Inter, system-ui, sans-serif'; g.fillText('VR', W - pad - 46, 92);
@@ -155,18 +222,19 @@ export function createVR(o) {
     g.fillStyle = st.layer ? GOLD_HI : MUTED; g.font = '600 32px Inter, system-ui, sans-serif'; g.textAlign = 'center';
     let ln = st.layerName ? `${st.layerName}` : 'No map shown'; while (g.measureText(ln).width > W - pad * 2 - 260 && ln.length > 4) ln = ln.slice(0, -2) + '…';
     g.fillText(ln, W / 2, 652); g.fillStyle = MUTED; g.font = '400 26px Inter, system-ui, sans-serif'; g.fillText(st.layerDate || '', W / 2, 688); g.textAlign = 'left';
-    button(menu, 'map:toggle', pad, 714, W - pad * 2, 80, st.layer ? 'Hide kingdom map' : 'Show kingdom map', { small: true, on: !!st.layer });
-    lab(`GLOBE SIZE · ${(S.rT * 2).toFixed(1)} m`, 840);
+    button(menu, 'map:toggle', pad, 714, W - pad * 2, 72, st.layer ? 'Hide kingdom map' : 'Show kingdom map', { small: true, on: !!st.layer });
+    button(menu, 'journeys', pad, 798, W - pad * 2, 72, journeyNow() ? 'Journeys · ' + journeyNow().name : 'Journeys', { small: true, on: !!journeyNow() });
+    lab(`GLOBE SIZE · ${(S.rT * 2).toFixed(1)} m`, 892);
     const gw = (W - pad * 2 - 3 * 16) / 4;
-    button(menu, 'size:0.8', pad, 860, gw, 84, '−', { disabled: S.rT <= R_MIN + 1e-6 });
-    button(menu, 'size:1.25', pad + gw + 16, 860, gw, 84, '+', { disabled: S.rT >= R_MAX - 1e-6 });
-    button(menu, 'size:reset', pad + 2 * (gw + 16), 860, gw, 84, 'Reset', { small: true });
-    button(menu, 'recenter', pad + 3 * (gw + 16), 860, gw, 84, 'Recenter', { small: true });
-    button(menu, 'exit', pad, 970, W - pad * 2, 96, 'Exit VR');
+    button(menu, 'size:0.8', pad, 908, gw, 76, '−', { disabled: S.rT <= R_MIN + 1e-6 });
+    button(menu, 'size:1.25', pad + gw + 16, 908, gw, 76, '+', { disabled: S.rT >= R_MAX - 1e-6 });
+    button(menu, 'size:reset', pad + 2 * (gw + 16), 908, gw, 76, 'Reset', { small: true });
+    button(menu, 'recenter', pad + 3 * (gw + 16), 908, gw, 76, 'Recenter', { small: true });
+    button(menu, 'exit', pad, 1000, W - pad * 2, 88, 'Exit VR');
     S.stateSig = sig(st);
     menu.tex.needsUpdate = true; menu.mesh.visible = true;
   }
-  const sig = (st) => [st.era, st.year, st.layer, S.rT.toFixed(2), S.hoverBtn && S.hoverBtn.p === menu ? S.hoverBtn.id : ''].join('|');
+  const sig = (st) => [st.era, st.year, st.layer, S.rT.toFixed(2), S.menuMode, S.jPage, journeyNow() && journeyNow().id, S.hoverBtn && S.hoverBtn.p === menu ? S.hoverBtn.id : ''].join('|');
   function layoutPanels() {   // beside the user (not the globe), so a room-size globe never swallows them
     const y = Math.max(0.8, S.head0.y - 0.2);
     info.mesh.position.copy(S.head0).addScaledVector(S.fwd, 0.62).addScaledVector(S.right, 0.72); info.mesh.position.y = y + 0.02;
@@ -180,8 +248,18 @@ export function createVR(o) {
     S.presses++; S.lastPress = id; pulse(src, 0.5, 30);
     const [k, v] = id.split(':');
     if (k === 'close') { api.closePanel(); return; }
+    if (k === 'jclose') { closeJourneyVR(); return; }
     if (k === 'near') { const cur = S.loc && S.loc.id; S.nearby = [cur, ...S.nearby.filter((x) => x !== v)].filter(Boolean); api.select(v); return; }
-    if (k === 'scribe') { const ref = (S.loc.quotes ? S.loc.quotes[0].ref : S.loc.verses[0]), url = api.scribeUrl(ref); S.pendingScribe = S.pendingScribe && S.pendingScribe.url === url ? null : { url, ref }; drawInfo(); return; }
+    if (k === 'scribe') {
+      const j = journeyNow(), st = j && j.stops[Math.max(0, j.step)];
+      const ref = st ? st.ref : (S.loc.quotes ? S.loc.quotes[0].ref : S.loc.verses[0]), url = api.scribeUrl(ref);
+      S.pendingScribe = S.pendingScribe && S.pendingScribe.url === url ? null : { url, ref }; drawInfo(); return;
+    }
+    if (k === 'journeys') { S.menuMode = 'journeys'; S.jPage = (journeyNow() && (api.journeys() || []).find((x) => x.id === journeyNow().id)?.testament === 'NT') ? 'nt' : 'ot'; drawMenu(); return; }
+    if (k === 'jback') { S.menuMode = 'home'; drawMenu(); return; }
+    if (k === 'jpage') { S.jPage = v; drawMenu(); return; }
+    if (k === 'journey') { openJourneyVR(v); return; }
+    if (k === 'jprev' || k === 'jnext') { const j = journeyNow(); if (!j) return; const n = Math.max(0, j.step) + (k === 'jnext' ? 1 : -1); if (n >= 0 && n < j.stops.length) goJourneyStep(n); return; }
     if (k === 'era') { api.setEra(v); }
     else if (k === 'year') { const st = api.state(); const y = st.year == null ? (+v < 0 ? 100 : -2100) : st.year; api.setYear(THREE.MathUtils.clamp(y + +v, -2100, 100)); }
     else if (k === 'map') {
@@ -208,6 +286,60 @@ export function createVR(o) {
     s = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false, toneMapped: false }));
     s.center.set(0.5, -0.4); s.userData.aspect = w / 72; s.renderOrder = 15; s.visible = false; world.add(s); labelCache.set(text, s);
     return s;
+  }
+  const stopGroup = new THREE.Group(); stopGroup.name = 'vr-journey-stops'; stopGroup.visible = false; world.add(stopGroup);
+  const stopCache = new Map();
+  function stopSprite(text, on, unc) {
+    const key = text + (on ? '|on' : '') + (unc ? '|u' : '');
+    let s = stopCache.get(key); if (s) return s;
+    const c = document.createElement('canvas'); c.width = 96; c.height = 96; const g = c.getContext('2d');
+    g.beginPath(); g.arc(48, 48, 40, 0, Math.PI * 2); g.fillStyle = on ? GOLD : 'rgba(8,13,20,0.88)'; g.fill();
+    g.lineWidth = 6; g.strokeStyle = unc ? '#cfc4a8' : GOLD_HI; if (unc) g.setLineDash([8, 6]); g.stroke();
+    g.fillStyle = on ? '#080D14' : GOLD_HI; g.font = '700 36px Inter, system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.fillText(text, 48, 50);
+    const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace;
+    s = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false, toneMapped: false }));
+    s.renderOrder = 16; s.userData.stop = true; stopCache.set(key, s); return s;
+  }
+  function clearStops() { while (stopGroup.children.length) stopGroup.remove(stopGroup.children[0]); }
+  function syncStops() {
+    const j = journeyNow(); clearStops();
+    if (!j || !S.on) { stopGroup.visible = false; return; }
+    stopGroup.visible = true;
+    const k = R / S.r, hgt = 0.028 * THREE.MathUtils.clamp(Math.sqrt(S.r / R_DEF), 0.85, 1.7);
+    const step = Math.max(0, j.step);
+    for (const mk of j.marks) {
+      const on = mk.idx.includes(step), spr = stopSprite(mk.label, on, mk.unc).clone();
+      const p = o.toVec(mk.lat, mk.lng, R + 2.4);
+      spr.position.copy(p); spr.scale.setScalar(hgt * k * (on ? 1.25 : 1)); spr.visible = true;
+      spr.userData.mark = mk; spr.userData.home = p.clone();
+      stopGroup.add(spr);
+    }
+  }
+  function faceJourneyStop() {
+    const j = journeyNow(); if (!j) return;
+    const st = j.stops[Math.max(0, j.step)] || j.stops[0]; if (st) faceLatLng(st.lat, st.lng);
+  }
+  function goJourneyStep(i) {
+    api.goStep(i); S.jSig = ''; syncJourney(true);
+  }
+  function openJourneyVR(id) {
+    api.startJourney(id); api.goStep(0); S.menuMode = 'home'; S.loc = null; S.nearby = [];
+    syncJourney(true); drawMenu();
+  }
+  function closeJourneyVR() {
+    api.endJourney(); S.menuMode = 'home'; S.jSig = ''; clearStops(); stopGroup.visible = false;
+    S.loc = null; info.mesh.visible = false; recenter(true); drawMenu();
+  }
+  function syncJourney(face) {
+    const j = journeyNow();
+    const sigJ = j ? [j.id, j.step, j.marks.length, S.r.toFixed(3)].join('|') : '';
+    if (sigJ === S.jSig && !face) return;
+    S.jSig = sigJ;
+    if (!j) { clearStops(); stopGroup.visible = false; if (!S.loc) info.mesh.visible = false; return; }
+    if (j.step < 0) { api.goStep(0); return; }
+    syncStops(); drawJourney();
+    if (face) faceJourneyStop();
   }
   const RANKED = ['jerusalem', 'babylon', 'rome', 'sinai', 'nineveh', 'ur', 'athens', 'ephesus', 'galilee', 'bethlehem', 'damascus', 'antioch', 'corinth', 'nazareth'];
   const rankOf = (m) => (S.loc && S.loc.id === m.loc.id ? -2 : m.loc.id === S.hover ? -1 : RANKED.indexOf(m.loc.id));
@@ -277,6 +409,20 @@ export function createVR(o) {
   // where a pin is aimed at, in globe space: its light at the normal VR pin size (steady while pins grow when selected)
   function aimPoint(m, out) { return out.copy(m.home).addScaledVector(tmp2.copy(m.home).normalize(), STEM * pinScale()); }
   const prominence = (m) => (m.minor ? 0 : 1e5) + (m.loc.mentions || 0);
+  function stopHit(r) {
+    if (!stopGroup.visible) return null;
+    const near = [];
+    for (const spr of stopGroup.children) {
+      const mp2 = spr.position.clone(); toM.copy(mp2).sub(r.origin); const d = toM.length(); if (d < 1e-6) continue;
+      const a = Math.acos(THREE.MathUtils.clamp(toM.dot(r.direction) / d, -1, 1));
+      if (a < 0.045) near.push({ spr, a, distance: d, point: mp2, mark: spr.userData.mark });
+    }
+    if (!near.length) return null;
+    near.sort((x, y) => x.a - y.a);
+    const best = near[0];
+    const s = new V3(); if (r.intersectSphere(sphere, s) && s.distanceTo(r.origin) < best.distance - R * 0.08) return null;
+    return best;
+  }
   function markerHit(r) {   // the visible marker nearest the ray, within ~2.3 degrees (forgiving for hand rays);
     const near = [];        // pins closer together than the hand can tell apart go to the better-known place
     for (const m of o.markers) {
@@ -299,7 +445,7 @@ export function createVR(o) {
     const r = rayFrom(st);
     if (!squeeze) { const u = uiHit(r); if (u) { st.mode = 'ui'; if (u.b) press(u.b.id, st.src); return; } }
     st.mode = squeeze ? 'grab' : 'pending'; st.t0 = performance.now(); st.p0.copy(st.ctrl.position); st.moved = 0;
-    sphereHit(r, st.anchor); st.downMarker = markerHit(r);
+    sphereHit(r, st.anchor); st.downStop = stopHit(r); st.downMarker = st.downStop ? null : markerHit(r);
     if (squeeze) pulse(st.src, 0.25, 20);
     startTwoHand();
   }
@@ -308,7 +454,22 @@ export function createVR(o) {
     const wasPending = st.mode === 'pending' || (st.mode === 'grab' && !squeeze && st.moved < 0.015);
     if (squeeze && st.mode !== 'grab') return;
     st.mode = null; two = null;
-    if (wasPending) { const h = markerHit(rayFrom(st)) || st.downMarker; if (h) { S.nearby = h.others || []; api.select(h.m.loc.id); pulse(st.src, 0.6, 40); } }
+    if (wasPending) {
+      const rayNow = rayFrom(st), sh = stopHit(rayNow) || st.downStop;
+      if (sh && sh.mark) {
+        const j = journeyNow(), idx = sh.mark.idx, cur = j ? idx.indexOf(Math.max(0, j.step)) : -1;
+        goJourneyStep(idx[(cur + 1) % idx.length]); pulse(st.src, 0.6, 40); return;
+      }
+      const h = markerHit(rayNow) || st.downMarker;
+      if (h) {
+        const j = journeyNow();
+        if (j) {
+          const hits = j.stops.map((s, i) => s.place === h.m.loc.id ? i : -1).filter((i) => i >= 0);
+          if (hits.length) { const cur = hits.indexOf(Math.max(0, j.step)); goJourneyStep(hits[(cur + 1) % hits.length]); pulse(st.src, 0.6, 40); return; }
+        }
+        S.nearby = h.others || []; api.select(h.m.loc.id); pulse(st.src, 0.6, 40);
+      }
+    }
   }
   let two = null;
   function startTwoHand() {
@@ -337,8 +498,10 @@ export function createVR(o) {
       const u = uiHit(r); let len = 3, hitP = null;   // len in metres; hitP in metres
       if (u) { len = u.distance; hitP = u.point.clone(); if (u.b) hoverB = { p: u.p, id: u.b.id }; }
       else {
-        const m = st.mode == null || st.mode === 'pending' ? markerHit(r) : null;
-        if (m) { hoverM = hoverM || m.m.loc.id; len = m.distance / k; hitP = toMetres(m.point.clone()); }
+        const sh = st.mode == null || st.mode === 'pending' ? stopHit(r) : null;
+        const m = !sh && (st.mode == null || st.mode === 'pending') ? markerHit(r) : null;
+        if (sh) { hoverM = hoverM || ('stop:' + sh.mark.label); len = sh.distance / k; hitP = toMetres(sh.point.clone()); }
+        else if (m) { hoverM = hoverM || m.m.loc.id; len = m.distance / k; hitP = toMetres(m.point.clone()); }
         else { const s = new V3(); if (r.intersectSphere(sphere, s)) { len = s.distanceTo(r.origin) / k; hitP = toMetres(s); } }
       }
       st.line.scale.z = len;
@@ -366,7 +529,7 @@ export function createVR(o) {
     rig.add(camera); rig.visible = true;
     if (o.stars) { S.starParent = o.stars.parent; rig.add(o.stars); o.stars.scale.setScalar(0.012); }   // stars stay put around the user (20-40 m) while the globe turns
     protoAdd.apply(world, scene.children.filter((x) => x !== rig && x !== world));
-    S.session = session; S.on = true; S.frames = 0; S.r = S.rT = R_DEF; S.pendingScribe = null;
+    S.session = session; S.on = true; S.frames = 0; S.r = S.rT = R_DEF; S.pendingScribe = null; S.menuMode = 'home'; S.jSig = '';
     session.addEventListener('end', onEnd);
     xr.setReferenceSpaceType('local-floor');
     await xr.setSession(session);
@@ -374,6 +537,7 @@ export function createVR(o) {
     if (document.fonts && document.fonts.ready) await document.fonts.ready;
     S.loc = api.selectedLoc(); recenter(true); drawMenu(); drawInfo();
     api.onEnter && api.onEnter();
+    if (journeyNow()) { S.loc = null; syncJourney(true); }
     o.button && o.button.setAttribute('aria-pressed', 'true');
   }
   function exit() { if (S.session) S.session.end().catch(() => onEnd()); }
@@ -383,9 +547,10 @@ export function createVR(o) {
     for (const st of inputs) { st.mode = null; st.dot.visible = false; }
     two = null; S.hover = null; api.setHover(null);
     for (const [, s] of labelCache) s.visible = false;
+    clearStops(); stopGroup.visible = false; S.menuMode = 'home'; S.jSig = '';
     info.mesh.visible = false; menu.mesh.visible = false;
     if (o.stars) { (S.starParent || scene).add(o.stars); o.stars.scale.setScalar(1); }
-    protoAdd.apply(scene, world.children.filter((x) => !(x.isSprite && [...labelCache.values()].includes(x))));
+    protoAdd.apply(scene, world.children.filter((x) => x !== stopGroup && !(x.isSprite && [...labelCache.values()].includes(x))));
     world.position.set(0, 0, 0); world.quaternion.identity(); world.scale.setScalar(1); world.updateMatrixWorld(true); worldInv.identity();
     rig.remove(camera);
     const sv = S.saved; if (sv) { camera.position.copy(sv.pos); camera.quaternion.copy(sv.quat); camera.near = sv.near; camera.far = sv.far; controls.enabled = sv.ctrl; }
@@ -406,9 +571,11 @@ export function createVR(o) {
     if (S.frames === 3) recenter(true);   // the real head pose is known after the first frames
     updateInputs(dt);
     const st = api.state(); if (sig(st) !== S.stateSig) drawMenu();
+    syncJourney(false);
     facePanels(); updateLabels();
+    if (stopGroup.visible) { const k = R / S.r, hgt = 0.028 * THREE.MathUtils.clamp(Math.sqrt(S.r / R_DEF), 0.85, 1.7); for (const spr of stopGroup.children) spr.scale.setScalar(hgt * k * (spr.userData.mark && journeyNow() && spr.userData.mark.idx.includes(Math.max(0, journeyNow().step)) ? 1.25 : 1)); }
   }
-  function showPlace(loc) { S.loc = loc || null; if (!loc) S.nearby = []; if (S.on) drawInfo(); }
+  function showPlace(loc) { S.loc = loc || null; if (!loc) S.nearby = []; if (S.on) { if (journeyNow() && loc) { /* place select ends the journey in 2D; keep the card in sync */ } drawInfo(); } }
 
   // ---------- Enter VR button: shown only where immersive-vr is supported ----------
   async function initButton(btn) {
@@ -430,6 +597,8 @@ export function createVR(o) {
     get session() { return S.session; },
     debug: () => ({ on: S.on, r: S.r, rTarget: S.rT, headGap: Math.hypot(S.C.x - camera.position.x, S.C.z - camera.position.z) - S.r, pinMetres: STEM * pinScale() * S.r / R, nearby: [...S.nearby], C: S.C.toArray(), globeScale: R / S.r, hover: S.hover, loc: S.loc && S.loc.id, pendingScribe: S.pendingScribe, presses: S.presses, lastPress: S.lastPress,
       menuVisible: menu.mesh.visible, infoVisible: info.mesh.visible, labels: [...labelCache].filter(([, s]) => s.visible).map(([t]) => t),
+      menuMode: S.menuMode, journey: journeyNow() && { id: journeyNow().id, step: journeyNow().step, stops: journeyNow().stops.length, marks: stopGroup.children.length },
+      cam: camera.position.toArray(),
       calls: renderer.info.render.calls, triangles: renderer.info.render.triangles,
       inputs: inputs.map((s) => ({ connected: !!s.src, hand: !!(s.src && s.src.hand), mode: s.mode })), markersVisible: o.markers.filter((m) => m.group.visible).length }),
     press: (id) => press(id, null),
@@ -437,6 +606,7 @@ export function createVR(o) {
     targetLocal(kind, id) {
       let w = null;
       if (kind === 'marker') { const m = o.markers.find((x) => x.loc.id === id); if (!m) return null; w = toMetres(aimPoint(m, new V3())); }   // metres
+      else if (kind === 'stop') { const spr = stopGroup.children.find((s) => s.userData.mark && s.userData.mark.idx.map(String).includes(String(id))); if (!spr) return null; w = toMetres(spr.position.clone()); }
       else { const p = kind === 'info' ? info : menu, b = p.buttons.find((x) => x.id === id); if (!b) return null; p.mesh.updateWorldMatrix(true, false); w = new V3(((b.x + b.w / 2) / p.pxW - 0.5) * p.w, (0.5 - (b.y + b.h / 2) / p.pxH) * p.h, 0).applyMatrix4(p.mesh.matrixWorld); }
       return w.toArray();
     },

@@ -1812,10 +1812,12 @@ function frameVR(now, t) {
   for (let i = floaters.length - 1; i >= 0; i--) { const o = floaters[i]; if (!o.parent) { floaters.splice(i, 1); continue; } o.position.copy(o.userData.fl.dir).multiplyScalar(R + o.userData.fl.h); }
   if (clouds) { clouds.rotation.y = t * 0.004; clouds.visible = true; }
   // sensible counts for a headset: the 42 main places always, the minor ones only once an era is chosen
+  const jPlaces = JR ? new Set(JR.j.stops.map((s) => s.place).filter(Boolean)) : null;
   for (const m of markers) {
     const isSel = selected && selected.id === m.loc.id;
+    const onJourney = jPlaces && jPlaces.has(m.loc.id);
     m.label.visible = false;
-    const want = m.shown && (!m.minor || activeEra !== 'all' || isSel || hovered === m.loc.id);
+    const want = (m.shown || onJourney) && (!m.minor || activeEra !== 'all' || isSel || hovered === m.loc.id || onJourney);
     m.group.visible = want && (isSel || facing(m.group));
     if (!m.group.visible) continue;
     m.group.scale.setScalar(VR.pinScale() * (isSel ? 1.35 : m.minor ? 0.75 : 1));   // (hover shows a label instead: a growing pin would move under the ray)
@@ -1838,6 +1840,15 @@ const VR = createVR({ THREE, renderer, scene, camera, controls, R, STEM, toVec, 
   api: {
     select: (id) => { if (byId.get(id) && !byId.get(id).shown) setEra('all', true); select(id); },
     closePanel: () => closePanel(),
+    journeys: () => (DATA.journeys || []).map((j) => ({ id: j.id, name: j.name, date: j.date, testament: j.testament || 'OT', apostles: !!j.apostles, stops: j.stops.length })),
+    journey: () => JR && {
+      id: JR.j.id, name: JR.j.name, date: JR.j.date, note: JR.j.note, era: JR.j.era, year: JR.j.year, layer: JR.j.layer,
+      step: JR.step, stops: JR.j.stops,
+      marks: JR.stops.map((s) => ({ idx: s.idx, lat: JR.j.stops[s.idx[0]].lat, lng: JR.j.stops[s.idx[0]].lng, unc: s.idx.some((i) => JR.j.stops[i].unc), label: s.idx.map((i) => i + 1).join('·') })),
+    },
+    startJourney: (id, step = 0) => startJourney(id, step),
+    goStep: (i) => goStep(i),
+    endJourney: () => endJourney(),
     setEra: (id) => setEra(id, true),
     setYear: (y) => { $('#tl-range').value = y; setYear(y); },
     setLayer: (id) => setLayer(id),
@@ -1848,7 +1859,7 @@ const VR = createVR({ THREE, renderer, scene, camera, controls, R, STEM, toVec, 
     openReader: (url, label) => openReader(url, label),
     toast: (msg) => toast(msg),
     state: () => { const lay = GEO && GEO.layers.find((l) => l.id === activeLayer); return { era: activeEra, year: TL.year, yearLabel: TL.year == null ? '' : fmtYear(TL.year), layer: activeLayer, layerName: lay ? lay.name : null, layerDate: lay ? lay.date || '' : '', eras: DATA ? DATA.eras : [], layers: GEO ? GEO.layers.filter((l) => l.from != null) : [] }; },
-    onEnter: () => { vrTiles = DETAIL.stats().enabled !== false; DETAIL.setEnabled(false); closeSpread(); closePops(); restoreGlobeForVR(); },
+    onEnter: () => { vrTiles = DETAIL.stats().enabled !== false; DETAIL.setEnabled(false); closeSpread(); closePops(); restoreGlobeForVR(); if (JR && JR.step < 0) goStep(0); },
     onExit: () => { DETAIL.setEnabled(vrTiles); controls.enabled = true; globeMat.uniforms.modelRot.value.identity(); FLAT.applied = ''; poke(); },
   } });
 
