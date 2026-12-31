@@ -103,6 +103,10 @@ SINGLE-FILE BUILD
 
 SOFTWARE & FONTS (vendored, no CDN)
 - three.js r170 + OrbitControls + CSS2DRenderer: MIT License, © 2010-2024 three.js authors. See vendor/three/LICENSE.
+  The VR mode (js/vr.js) uses three.js's built-in WebXR support; no extra addon and no controller or hand models are
+  downloaded.
+- Test-only (not loaded by the app): Immersive Web Emulation Runtime (IWER) 2.9.2 by Meta Platforms, MIT License,
+  tools/vendor/iwer-2.9.2.min.js, license in tools/vendor/iwer-LICENSE.txt. Used by tools/vr_test.py to emulate a Quest 3.
 - Inter (Rasmus Andersson): SIL Open Font License 1.1. See vendor/fonts/Inter-OFL-LICENSE.txt.
 - Cormorant Garamond (Christian Thalmann / Catharsis Fonts): SIL Open Font License 1.1.
   See vendor/fonts/CormorantGaramond-OFL-LICENSE.txt.

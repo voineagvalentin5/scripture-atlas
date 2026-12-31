@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { CSS2DRenderer, CSS2DObject } from 'three/addons/renderers/CSS2DRenderer.js';
+import { createVR } from './vr.js';
 import { createEngine } from './engine.js';
 import { createDetail } from './detail.js';
 import { separateFlatMarkers, labelSlots } from './flatmap.js';
@@ -15,6 +16,9 @@ const isMobile = () => innerWidth <= 760;
 const MIN_ALT = isMobile() ? 0.3 : 0.2, MIN_D = R + MIN_ALT;
 // the single-file build inlines images as data: URLs; the folder build loads them from assets/
 const asset = (p) => (window.__SA_ASSETS && window.__SA_ASSETS[p]) || p;
+// headset browsers (Meta Quest, Pico, Wolvic): 4K imagery to fit headset memory, bigger 2D hit targets (v0.4.3 VR)
+const XR_DEVICE = /OculusBrowser|Quest|Pico|Wolvic/i.test(navigator.userAgent) || /[?&]quest=1\b/.test(location.search);
+if (XR_DEVICE) document.documentElement.classList.add('xr-device');
 const LOW_FX = isMobile() || (navigator.deviceMemory && navigator.deviceMemory <= 4) || (navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 4);
 const ERA_LAYER = { patriarchs: 'patriarchs', exodus: 'exodus', judges: 'judges', kingdoms: 'divided', prophets: 'assyria', between: 'ptolemaic', nt: 'rome' };
 const ICONS = {
@@ -37,6 +41,7 @@ const renderer = new THREE.WebGLRenderer({ antialias: !LOW_FX, alpha: true, powe
 renderer.setPixelRatio(Math.min(devicePixelRatio, LOW_FX ? 1.5 : 2));
 renderer.setSize(innerWidth, innerHeight);
 renderer.setClearColor(0x000000, 0);
+renderer.xr.enabled = true;   // WebXR (VR mode, js/vr.js); has no effect until a session starts
 stage.appendChild(renderer.domElement);
 const labelRenderer = new CSS2DRenderer();
 labelRenderer.setSize(innerWidth, innerHeight);
@@ -46,7 +51,7 @@ const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(45, innerWidth / innerHeight, 0.1, 6000);
 const controls = new OrbitControls(camera, renderer.domElement);
 Object.assign(controls, { enableDamping: true, dampingFactor: 0.07, enablePan: false, enableZoom: false, minDistance: MIN_D, maxDistance: MAX_D, rotateSpeed: 0.55, zoomSpeed: 0.8, autoRotate: true, autoRotateSpeed: 0.4 });
-const BIG = !LOW_FX && renderer.capabilities.maxTextureSize >= 8192;
+const BIG = !LOW_FX && !XR_DEVICE && renderer.capabilities.maxTextureSize >= 8192;
 
 function fromVec(v) {   // inverse of toVec -> [lat, lng]
   const len = Math.hypot(v.x, v.y, v.z) || 1, nx = v.x / len, ny = v.y / len, nz = v.z / len;
@@ -62,13 +67,13 @@ function toVec(lat, lng, r = R) {   // matches THREE.SphereGeometry equirectangu
 // ---------- globe: Blue Marble topo-bathy, relief shading from GEBCO elevation, warm sun from upper left ----------
 const SUN = new THREE.Vector3(-0.62, 0.55, 0.56).normalize();   // view space
 const globeMat = new THREE.ShaderMaterial({
-  uniforms: { map: { value: null }, relief: { value: null }, texel: { value: new THREE.Vector2(1 / 8192, 1 / 4096) }, sun: { value: SUN }, bumpK: { value: 7.0 }, mode: { value: 0 }, fade: { value: 1 } },
+  uniforms: { modelRot: { value: new THREE.Matrix3() }, map: { value: null }, relief: { value: null }, texel: { value: new THREE.Vector2(1 / 8192, 1 / 4096) }, sun: { value: SUN }, bumpK: { value: 7.0 }, mode: { value: 0 }, fade: { value: 1 } },
   transparent: true,
   vertexShader: /* glsl */`
     varying vec2 vUv; varying vec3 vObjN; varying vec3 vV;
     void main(){ vUv = uv; vObjN = normalize(position); vec4 mv = modelViewMatrix * vec4(position,1.0); vV = normalize(-mv.xyz); gl_Position = projectionMatrix * mv; }`,
   fragmentShader: /* glsl */`
-    uniform sampler2D map; uniform sampler2D relief; uniform vec2 texel; uniform vec3 sun; uniform float bumpK; uniform float mode; uniform float fade;
+    uniform sampler2D map; uniform sampler2D relief; uniform vec2 texel; uniform vec3 sun; uniform float bumpK; uniform float mode; uniform float fade; uniform mat3 modelRot;
     varying vec2 vUv; varying vec3 vObjN; varying vec3 vV;
     void main(){
       vec3 tex = texture2D(map, vUv).rgb;
@@ -80,7 +85,7 @@ const globeMat = new THREE.ShaderMaterial({
       float hx = texture2D(relief, vUv + vec2(texel.x, 0.0)).r - texture2D(relief, vUv - vec2(texel.x, 0.0)).r;
       float hy = texture2D(relief, vUv + vec2(0.0, texel.y)).r - texture2D(relief, vUv - vec2(0.0, texel.y)).r;
       vec3 pn = normalize(n - bumpK * (mode > 1.5 && mode < 2.5 ? 1.7 : 1.0) * (1.0 - water) * (hx * east + hy * north));
-      vec3 N = normalize(mat3(viewMatrix) * pn), N0 = normalize(mat3(viewMatrix) * n);
+      vec3 N = normalize(mat3(viewMatrix) * (modelRot * pn)), N0 = normalize(mat3(viewMatrix) * (modelRot * n));   // modelRot: identity, or the VR globe turn
       float ndl = dot(N, sun);
       float diff = smoothstep(-0.25, 1.0, ndl);
       vec3 sunCol = vec3(1.08, 0.94, 0.74);
@@ -122,11 +127,12 @@ if (!LOW_FX) {
   }));
   scene.add(clouds);
 }
+let STARS = null;
 { // stars
   const n = 2400, pos = new Float32Array(n * 3), v = new THREE.Vector3();
   for (let i = 0; i < n; i++) { v.randomDirection().multiplyScalar(1700 + Math.random() * 1700); pos.set([v.x, v.y, v.z], i * 3); }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-  scene.add(new THREE.Points(g, new THREE.PointsMaterial({ color: 0xF5E3B7, size: 1.3, sizeAttenuation: false, transparent: true, opacity: 0.55, depthWrite: false })));
+  STARS = new THREE.Points(g, new THREE.PointsMaterial({ color: 0xF5E3B7, size: 1.3, sizeAttenuation: false, transparent: true, opacity: 0.55, depthWrite: false })); scene.add(STARS);
 }
 
 // ---------- v0.4.2 close range: things drawn above the ground (routes, labels, the overlay) sink toward it as the camera comes down ----------
@@ -688,7 +694,7 @@ function openPanel(loc) {
 function closePanel() {
   endJourney(true); closeEntity();
   panel.classList.remove('open', 'wide', 'tall', 'journey'); panel.setAttribute('aria-hidden', 'true'); document.body.classList.remove('panel-open', 'panel-wide');
-  panelOpen = false; selected = null; selRing.visible = false; if (selRing.parent) selRing.parent.remove(selRing);
+  panelOpen = false; selected = null; VR.showPlace(null); selRing.visible = false; if (selRing.parent) selRing.parent.remove(selRing);
   showSites();
   if (hlFeature) setLayer(activeLayer);
   scheduleHash();
@@ -751,7 +757,7 @@ function select(id) {
   if (ENT) closeEntity();
   selected = m.loc;
   m.group.add(selRing); selRing.visible = true;
-  openPanel(m.loc); flyTo(m.loc); showSites();
+  openPanel(m.loc); flyTo(m.loc); showSites(); VR.showPlace(m.loc);
   scheduleHash(0);
 }
 
@@ -1231,6 +1237,7 @@ function renderPlaceNames(loc) {
 // ---------- camera flight ----------
 const ease = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
 function flyTo(loc, dist = null) {
+  if (renderer.xr.isPresenting) return;   // VR: the app never moves the viewer's head
   const from = camera.position.clone(), d0 = from.length();
   const dirTo = loc.dir ? loc.dir.clone().normalize() : toVec(loc.lat, loc.lng, 1).normalize(), dirFrom = from.clone().normalize();
   const fd = isMobile() ? FLY_D + 25 : FLY_D, d1 = dist != null ? dist : d0 < fd ? Math.max(d0, MIN_D) : fd;   // v0.4.2: a close view stays close
@@ -1451,9 +1458,10 @@ function applyOffset() {
 
 // ---------- picking ----------
 const ray = new THREE.Raycaster(), ndc = new THREE.Vector2(), camDir = new THREE.Vector3(), mp = new THREE.Vector3();
+const camW = new THREE.Vector3();
 function facing(obj) {
-  if (FLAT.k > 0.35 && obj.userData.dir) return obj.userData.dir.dot(camera.position) > 0.2;
-  obj.getWorldPosition(mp); camDir.copy(camera.position).sub(mp).normalize(); return mp.normalize().dot(camDir) > 0.08;
+  if (!renderer.xr.isPresenting && FLAT.k > 0.35 && obj.userData.dir) return obj.userData.dir.dot(camera.position) > 0.2;
+  obj.getWorldPosition(mp); const vr = renderer.xr.isPresenting; if (vr) VR.toGlobe(mp); camDir.copy(vr ? camW : camera.position).sub(mp).normalize(); return mp.normalize().dot(camDir) > 0.08;
 }
 function pick(cx, cy) {
   const r = renderer.domElement.getBoundingClientRect();
@@ -1635,6 +1643,7 @@ const clock = new THREE.Clock(), sp = new THREE.Vector3();
 function prio(m) { if (selected && selected.id === m.loc.id) return 1000; if (hovered === m.loc.id) return 900; const r = RANK.indexOf(m.loc.id); return r >= 0 ? 100 - r : (m.minor ? 0 : 20) + Math.min(9, (m.loc.mentions || 0) / 60); }
 function frame() {
   const now = performance.now(), t = clock.getElapsedTime();
+  if (renderer.xr.isPresenting) { frameVR(now, t); return; }
   if (flight) stepFlight(now); else { controls.autoRotate = !panelOpen && now - lastInteraction > IDLE_MS && camera.position.length() - R > 15; controls.update(); }   // no idle spin close to the ground
   if (zoomTo != null && !flight) {   // eased wheel / pinch zoom on altitude
     const a = camera.position.length() - R; let na = a + (zoomTo - a) * 0.22;
@@ -1774,8 +1783,74 @@ function frame() {
     haloGlow.scale.setScalar(7 + 1.2 * Math.sin(t * 2.6)); haloGlow.material.opacity = 0.4 + 0.1 * Math.sin(t * 2.6);
   }
   renderer.render(scene, camera); labelRenderer.render(scene, camera);
-  requestAnimationFrame(frame);
 }
+
+// ---------- VR frame (WebXR, js/vr.js): the globe is a tabletop model; no flights, no camera moves, no close-zoom tiles ----------
+// The 2D close-zoom flat map is a globe-space layout. VR always shows the sphere, including when Enter VR is used from the flat map.
+function restoreGlobeForVR() {
+  FLAT.k = 0; FLAT.applied = '';
+  globeMat.uniforms.fade.value = 1; globeMat.depthWrite = true; globe.visible = true;
+  if (atmo) atmo.visible = true;
+  if (overlay) overlay.visible = true;
+  flatPlane.visible = false;
+  DETAIL.setFlat(0, fromVec, flatPoint);
+  document.body.classList.remove('flat-map', 'close-zoom', 'nav-close');
+  for (const m of markers) {
+    m.split = null; placeMarker(m);
+    m.rim.visible = false;
+    m.core.material = m.unc ? SH.coreU : SH.coreM;
+    if (m.ring) { m.ring.material.color.set(0xe8dfc8); m.ring.scale.setScalar(2.4); m.ring.material.opacity = 0.9; }
+    m.w = 0; m.h = 0;
+  }
+}
+function frameVR(now, t) {
+  if (flight) { flight = null; controls.enabled = false; }
+  if (FLAT.k > 0.001 || flatPlane.visible) restoreGlobeForVR();
+  VR.headGlobe(camW);   // the head, in globe space
+  LIFT.value = 1; THICK.value = 1;
+  if (overlay) { overlay.scale.setScalar((R + 0.16) / (R * 1.0016)); overlay.material.opacity = 1; }
+  for (let i = floaters.length - 1; i >= 0; i--) { const o = floaters[i]; if (!o.parent) { floaters.splice(i, 1); continue; } o.position.copy(o.userData.fl.dir).multiplyScalar(R + o.userData.fl.h); }
+  if (clouds) { clouds.rotation.y = t * 0.004; clouds.visible = true; }
+  // sensible counts for a headset: the 42 main places always, the minor ones only once an era is chosen
+  for (const m of markers) {
+    const isSel = selected && selected.id === m.loc.id;
+    m.label.visible = false;
+    const want = m.shown && (!m.minor || activeEra !== 'all' || isSel || hovered === m.loc.id);
+    m.group.visible = want && (isSel || facing(m.group));
+    if (!m.group.visible) continue;
+    m.group.scale.setScalar(VR.pinScale() * (isSel ? 1.35 : m.minor ? 0.75 : 1));   // (hover shows a label instead: a growing pin would move under the ray)
+    m.glow.scale.setScalar((m.minor ? 3.0 : 3.8) * (1 + 0.18 * Math.sin(t * 2.2 + m.phase)));
+  }
+  for (const tl of terrLabels) tl.obj.visible = false;
+  for (const mt of SH.glowM.map((g, i) => [g, i])) mt[0].opacity = 0.32 + 0.1 * Math.sin(t * 2.2 + mt[1] * 1.57);
+  stepJourney(t);
+  if (selRing.visible) {
+    haloRings.forEach((r, i) => { const f = ((t * 0.5 + i / 3) % 1); r.scale.setScalar(0.8 + f * 5); r.material.opacity = 0.45 * (1 - f); });
+    target.scale.setScalar(15 + 1.2 * Math.sin(t * 2.4)); target.material.rotation = t * 0.12;
+    haloGlow.scale.setScalar(7 + 1.2 * Math.sin(t * 2.6)); haloGlow.material.opacity = 0.4 + 0.1 * Math.sin(t * 2.6);
+  }
+  VR.update(t);
+  globeMat.uniforms.modelRot.value.setFromMatrix4(globe.matrixWorld);
+  renderer.render(scene, camera);
+}
+let vrTiles = true;
+const VR = createVR({ THREE, renderer, scene, camera, controls, R, STEM, toVec, markers, get stars() { return STARS; },
+  api: {
+    select: (id) => { if (byId.get(id) && !byId.get(id).shown) setEra('all', true); select(id); },
+    closePanel: () => closePanel(),
+    setEra: (id) => setEra(id, true),
+    setYear: (y) => { $('#tl-range').value = y; setYear(y); },
+    setLayer: (id) => setLayer(id),
+    setHover: (id) => { hovered = id; },
+    selectedLoc: () => selected,
+    eraLabel: (id) => eraLabel(id),
+    scribeUrl: (ref) => scribeUrl(ref),
+    openReader: (url, label) => openReader(url, label),
+    toast: (msg) => toast(msg),
+    state: () => { const lay = GEO && GEO.layers.find((l) => l.id === activeLayer); return { era: activeEra, year: TL.year, yearLabel: TL.year == null ? '' : fmtYear(TL.year), layer: activeLayer, layerName: lay ? lay.name : null, layerDate: lay ? lay.date || '' : '', eras: DATA ? DATA.eras : [], layers: GEO ? GEO.layers.filter((l) => l.from != null) : [] }; },
+    onEnter: () => { vrTiles = DETAIL.stats().enabled !== false; DETAIL.setEnabled(false); closeSpread(); closePops(); restoreGlobeForVR(); },
+    onExit: () => { DETAIL.setEnabled(vrTiles); controls.enabled = true; globeMat.uniforms.modelRot.value.identity(); FLAT.applied = ''; poke(); },
+  } });
 
 // ---------- boot ----------
 async function boot() {
@@ -1798,13 +1873,14 @@ async function boot() {
   { let m = null; try { m = localStorage.getItem('sa-mode'); } catch { /* private mode */ } if (m && m !== 'geographic') setMode(m, false); }
   camera.position.copy(toVec(31, 38, 1).normalize().multiplyScalar(startDistance())); camera.lookAt(0, 0, 0); controls.update();
   lastInteraction = performance.now() - IDLE_MS + 2500;
-  frame();
+  renderer.setAnimationLoop(frame);   // (WebXR needs the renderer's loop; outside VR it is requestAnimationFrame)
+  VR.initButton($('#vr-btn'));
   $('#loader').classList.add('done');
   setTimeout(() => $('#help').classList.add('fade'), 9000);
   setTimeout(routeHash, 400);
   window.__atlas = { openReader, closeReader, get readerOpen() { return readerOpen(); }, stateHash, zoomBy, resetView, get clusters() { return CL.list.map((c) => ({ lead: c.lead.loc.id, n: c.mem.length })); }, getSaved, copyLink, select, setEra, setLayer, setYear, closePanel, showTab, startJourney, goStep, endJourney, markers, camera, controls, get panelOpen() { return panelOpen; }, get selected() { return selected && { id: selected.id }; }, get layer() { return activeLayer; }, get hl() { return hlFeature; },
     get era() { return activeEra; }, get year() { return TL.year; }, get engine() { return ENG; }, loadEngine, openEntity, setMode, get mode() { return MODE; },
-    get entity() { return ENT && { ...ENT }; }, get focus() { return FOCUS ? [...FOCUS] : null; }, get geog() { return GEOG; }, get journeyMeshes() { return JR ? JR.meshes.length : 0; }, get detail() { return DETAIL.stats(); }, viewAt, tiles: (on) => DETAIL.setEnabled(on),  minAlt: MIN_ALT, pickNear, screenOf: (id) => { const m = byId.get(id); return m && { ...screenOf(m), shown: m.shown && m.group.visible && !CL.member.has(m) }; }, get spread() { return spread ? spread.items.map((i) => i.m.loc.id) : null; }, openSpreadAt: (x, y) => { const n = pickNear(x, y); if (n.length) openSpread(n); return n.length; }, get apostleRoutes() { return APR && APR.visible ? APR.children.length : 0; }, get journey() { return JR && { id: JR.j.id, step: JR.step, stops: JR.j.stops.length }; }, M, lowFx: LOW_FX, big: BIG, openPlaces, closePlaces, jumpRegion, goListedPlace, placeRegion: (id) => { const m = byId.get(id); return m && placeRegion(m.loc); }, get placesOpen() { return !$('#places').hidden; }, get flat() { return FLAT.k; } };
+    get entity() { return ENT && { ...ENT }; }, get focus() { return FOCUS ? [...FOCUS] : null; }, get geog() { return GEOG; }, get journeyMeshes() { return JR ? JR.meshes.length : 0; }, get detail() { return DETAIL.stats(); }, viewAt, tiles: (on) => DETAIL.setEnabled(on),  minAlt: MIN_ALT, pickNear, screenOf: (id) => { const m = byId.get(id); return m && { ...screenOf(m), shown: m.shown && m.group.visible && !CL.member.has(m) }; }, get spread() { return spread ? spread.items.map((i) => i.m.loc.id) : null; }, openSpreadAt: (x, y) => { const n = pickNear(x, y); if (n.length) openSpread(n); return n.length; }, get apostleRoutes() { return APR && APR.visible ? APR.children.length : 0; }, get journey() { return JR && { id: JR.j.id, step: JR.step, stops: JR.j.stops.length }; }, M, lowFx: LOW_FX, big: BIG, openPlaces, closePlaces, jumpRegion, goListedPlace, placeRegion: (id) => { const m = byId.get(id); return m && placeRegion(m.loc); }, get placesOpen() { return !$('#places').hidden; }, get flat() { return FLAT.k; }, vr: VR, xrDevice: XR_DEVICE };
 }
 // ---------- URLs carry the full state ----------
 // #place-babylon[&tab=people][&era=prophets|&year=-600]   #journey-paul2[&step=3]   #era-kingdoms[&year=-850][&layer=divided][&cam=lat,lng,dist]

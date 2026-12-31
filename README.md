@@ -183,6 +183,24 @@ Key verses must be in that list, or the build fails. Every journey step’s vers
   `preview/zoom/`), `python3 tools/brand_test.py` (`preview/brand/`), `python3 tests/kjv_verbatim.py`,
   `python3 tools/nav_test.py`.
 
+## VR mode (v0.4.3 preview, Quest browser)
+- On a headset browser that supports WebXR (Meta Quest 3 / 3S first), an **Enter VR** button appears under the zoom
+  buttons. Elsewhere it stays hidden. Details and what to try: `docs/VR.md`.
+- In VR the globe starts as a 1.1 m tabletop globe in front of you at chest height, against the starfield. Point and pinch
+  (hands) or pull the trigger (controllers) on a light to open its card: name, eras, description and KJV references.
+  Pinch-drag or grip-drag spins the globe; two hands pulling apart or together resize it from 0.3 m up to room size
+  (3 m), as do − / + / Reset in the menu; the thumbstick spins and resizes too. A floating menu has the eras, a timeline (100-year steps), kingdom and empire maps, globe size, Recenter
+  and Exit VR. A Hive Scribe reference picked in VR opens in the reader when you leave VR.
+- Comfort: the app never moves your head (no flights in VR), stars stay still while the globe turns, 72 Hz target.
+  Headsets get the 4K imagery, 42 main places (minor ones once an era is chosen) and no close-zoom tiles in VR.
+- On a headset the 2D page has 44 px or larger targets and larger text (also with `?quest=1` on any browser).
+- Test: `python3 tools/vr_test.py [url]` (emulates a Quest 3 with Meta's IWER, vendored test-only in `tools/vendor/`;
+  screenshots in `preview/vr/`).
+- **Integration preview (31 Dec 2026):** this unpublished branch brings the VR mode from draft PR #1 up to date with
+  current main (journeys, field expeditions, study return, Hive Scribe links, easier globe navigation and the flat
+  regional map). Entering VR from the flat map shows the tabletop globe; leaving VR restores the 2D view, including
+  the flat map. Preview only: do not merge or deploy without Valentin's approval.
+
 ## Notes & limitations
 Full list: `docs/LIMITATIONS.md`.
 - Coordinates and confidence come from OpenBible.info’s top identification. Many sites are debated, and the pin
