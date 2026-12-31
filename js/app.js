@@ -48,8 +48,9 @@ Object.assign(controls, { enableDamping: true, dampingFactor: 0.07, enablePan: f
 const BIG = !LOW_FX && renderer.capabilities.maxTextureSize >= 8192;
 
 function fromVec(v) {   // inverse of toVec -> [lat, lng]
-  const n = v.clone().normalize(), lat = 90 - THREE.MathUtils.radToDeg(Math.acos(THREE.MathUtils.clamp(n.y, -1, 1)));
-  let lng = THREE.MathUtils.radToDeg(Math.atan2(n.z, -n.x)) - 180; if (lng < -180) lng += 360;
+  const len = Math.hypot(v.x, v.y, v.z) || 1, nx = v.x / len, ny = v.y / len, nz = v.z / len;
+  const lat = 90 - THREE.MathUtils.radToDeg(Math.acos(THREE.MathUtils.clamp(ny, -1, 1)));
+  let lng = THREE.MathUtils.radToDeg(Math.atan2(nz, -nx)) - 180; if (lng < -180) lng += 360;
   return [lat, lng];
 }
 function toVec(lat, lng, r = R) {   // matches THREE.SphereGeometry equirectangular UVs
@@ -60,12 +61,13 @@ function toVec(lat, lng, r = R) {   // matches THREE.SphereGeometry equirectangu
 // ---------- globe: Blue Marble topo-bathy, relief shading from GEBCO elevation, warm sun from upper left ----------
 const SUN = new THREE.Vector3(-0.62, 0.55, 0.56).normalize();   // view space
 const globeMat = new THREE.ShaderMaterial({
-  uniforms: { map: { value: null }, relief: { value: null }, texel: { value: new THREE.Vector2(1 / 8192, 1 / 4096) }, sun: { value: SUN }, bumpK: { value: 7.0 }, mode: { value: 0 } },
+  uniforms: { map: { value: null }, relief: { value: null }, texel: { value: new THREE.Vector2(1 / 8192, 1 / 4096) }, sun: { value: SUN }, bumpK: { value: 7.0 }, mode: { value: 0 }, fade: { value: 1 } },
+  transparent: true,
   vertexShader: /* glsl */`
     varying vec2 vUv; varying vec3 vObjN; varying vec3 vV;
     void main(){ vUv = uv; vObjN = normalize(position); vec4 mv = modelViewMatrix * vec4(position,1.0); vV = normalize(-mv.xyz); gl_Position = projectionMatrix * mv; }`,
   fragmentShader: /* glsl */`
-    uniform sampler2D map; uniform sampler2D relief; uniform vec2 texel; uniform vec3 sun; uniform float bumpK; uniform float mode;
+    uniform sampler2D map; uniform sampler2D relief; uniform vec2 texel; uniform vec3 sun; uniform float bumpK; uniform float mode; uniform float fade;
     varying vec2 vUv; varying vec3 vObjN; varying vec3 vV;
     void main(){
       vec3 tex = texture2D(map, vUv).rgb;
@@ -93,7 +95,7 @@ const globeMat = new THREE.ShaderMaterial({
       lit += vec3(1.0, 0.82, 0.5) * pow(max(dot(N0, H), 0.0), 55.0) * 0.55 * water;   // golden glint on water
       float fres = pow(1.0 - max(dot(N0, vV), 0.0), 2.6);
       lit += (mode > 2.5 ? vec3(0.91, 0.74, 0.40) : vec3(0.25, 0.55, 1.0)) * fres * 0.65;
-      gl_FragColor = vec4(lit, 1.0);
+      gl_FragColor = vec4(lit, fade);
     }`,
 });
 const globe = new THREE.Mesh(new THREE.SphereGeometry(R, LOW_FX ? 128 : 192, LOW_FX ? 96 : 144), globeMat);
@@ -300,7 +302,7 @@ const SH = {
 };
 function makeMarker(loc) {
   const group = new THREE.Group(), p = toVec(loc.lat, loc.lng, R);
-  group.position.copy(p); group.lookAt(p.clone().multiplyScalar(2));
+  group.position.copy(p); group.lookAt(p.clone().multiplyScalar(2)); group.userData.dir = p.clone().normalize();
   const unc = loc.conf && loc.conf.level === 'low', minor = loc.tier === 2;
   const parts = [new THREE.Line(SH.stemG, unc ? SH.stemU : SH.stemM)];
   if (!minor) { const foot = new THREE.Mesh(SH.footG, SH.footM); foot.position.z = 0.08; const shade = new THREE.Sprite(SH.shadeM); shade.position.z = STEM - 0.05; shade.scale.setScalar(3.2); parts.push(foot, shade); }
@@ -646,7 +648,7 @@ function renderMenu() {
   $('#menu-reset').onclick = () => { closePops(); resetView(); };
   if ($('#menu-copy')) $('#menu-copy').onclick = () => copyLink(selected.id);
 }
-function closePops() { for (const [p, b] of [['#menu-pop', '#menu-btn'], ['#journeys-pop', '#journeys-btn'], ['#layers-pop', '#layers-btn']]) { $(p).hidden = true; $(b).setAttribute('aria-expanded', 'false'); } }
+function closePops() { for (const [p, b] of [['#menu-pop', '#menu-btn'], ['#journeys-pop', '#journeys-btn'], ['#layers-pop', '#layers-btn']]) { $(p).hidden = true; $(b).setAttribute('aria-expanded', 'false'); } closePlaces(); }
 $('#menu-btn').addEventListener('click', (e) => { e.stopPropagation(); const open = $('#menu-pop').hidden; closePops(); if (open) { renderMenu(); $('#menu-pop').hidden = false; $('#menu-btn').setAttribute('aria-expanded', 'true'); } });
 document.addEventListener('pointerdown', (e) => { if (!e.target.closest('#menu-pop') && !e.target.closest('#menu-btn')) { $('#menu-pop').hidden = true; $('#menu-btn').setAttribute('aria-expanded', 'false'); } });
 $('#p-explore').addEventListener('click', () => showTab('mentions'));
@@ -688,7 +690,7 @@ $('#p-close').addEventListener('click', closePanel);
 addEventListener('keydown', (e) => {
   if (JR && document.activeElement.tagName !== 'INPUT' && (e.key === 'ArrowRight' || e.key === 'ArrowLeft')) { goStep(Math.max(0, Math.min(JR.j.stops.length - 1, JR.step + (e.key === 'ArrowRight' ? 1 : -1)))); return; }
   if (e.key === 'Escape' && readerOpen()) { closeReader(); return; }
-  if (e.key === 'Escape') { if (!$('#menu-pop').hidden) { closePops(); return; } if (!$('#journeys-pop').hidden) { $('#journeys-pop').hidden = true; return; } if (!$('#layers-pop').hidden) { $('#layers-pop').hidden = true; return; } if (panelOpen && document.activeElement !== $('#m-q')) closePanel(); }
+  if (e.key === 'Escape') { if (!$('#places').hidden) { closePlaces(); return; } if (!$('#menu-pop').hidden) { closePops(); return; } if (!$('#journeys-pop').hidden) { $('#journeys-pop').hidden = true; return; } if (!$('#layers-pop').hidden) { $('#layers-pop').hidden = true; return; } if (panelOpen && document.activeElement !== $('#m-q')) closePanel(); }
   if (e.key === '/' && document.activeElement.tagName !== 'INPUT') { e.preventDefault(); search.focus(); }
 });
 { let y0 = null;
@@ -1261,10 +1263,119 @@ renderer.domElement.addEventListener('wheel', (e) => { e.preventDefault(); const
   const up = (e) => { pts.delete(e.pointerId); pd = 0; };
   renderer.domElement.addEventListener('pointerup', up); renderer.domElement.addEventListener('pointercancel', up);
 }
-function resetView() { poke(); flyTo({ dir: toVec(31, 38, 1) }, startDistance()); }
+function resetView() { poke(); closePlaces(); flyTo({ dir: toVec(31, 38, 1) }, startDistance()); }
 $('#zoom-in').addEventListener('click', () => zoomBy(0.72));
 $('#zoom-out').addEventListener('click', () => zoomBy(1.38));
 $('#zoom-reset').addEventListener('click', resetView);
+
+// ---------- easier navigation: region jumps and a browsable place list ----------
+const NAV_REGIONS = [
+  { id: 'judea', name: 'Israel & Judea', jump: 'Israel & Judea', lat: 31.72, lng: 35.15, dist: 158 },
+  { id: 'galilee', name: 'Galilee & Samaria', jump: 'Galilee', lat: 32.82, lng: 35.52, dist: 150 },
+  { id: 'jerusalem', name: 'Jerusalem', jump: 'Jerusalem', lat: 31.7767, lng: 35.2345, dist: 101.15 },
+  { id: 'egypt', name: 'Egypt & Sinai', jump: 'Egypt & Sinai', lat: 29.5, lng: 32.7, dist: 188 },
+  { id: 'east', name: 'East of the Jordan', jump: null, lat: 31.6, lng: 36.1, dist: 176 },
+  { id: 'mesopotamia', name: 'Mesopotamia', jump: 'Mesopotamia', lat: 33.4, lng: 43.8, dist: 210 },
+  { id: 'asia', name: 'Asia Minor', jump: null, lat: 38.4, lng: 29.2, dist: 214 },
+  { id: 'greece', name: 'Greece & the islands', jump: null, lat: 38.0, lng: 23.8, dist: 206 },
+  { id: 'paul', name: 'Asia Minor & Greece', jump: 'Asia Minor & Greece', lat: 38.3, lng: 27.2, dist: 205 },
+  { id: 'italy', name: 'Italy & Rome', jump: 'Rome', lat: 41.7, lng: 12.6, dist: 168 },
+  { id: 'persia', name: 'Persia', jump: null, lat: 32.2, lng: 48.5, dist: 210 },
+  { id: 'far', name: 'Farther lands', jump: null, lat: 28.0, lng: 30.0, dist: 280 },
+];
+function placeRegion(loc) {
+  const lat = loc.lat, lng = loc.lng;
+  if (lat >= 27.6 && lat <= 31.70 && lng >= 29.4 && lng <= 35.05) return 'egypt';
+  if (lat >= 30.95 && lat <= 32.08 && lng >= 34.40 && lng <= 35.78) return 'judea';
+  if (lat > 32.08 && lat <= 33.85 && lng >= 34.85 && lng <= 36.15) return 'galilee';
+  if (lat >= 28.1 && lat <= 35.4 && lng >= 34.9 && lng <= 37.4) return 'east';
+  if (lat >= 33.8 && lat <= 37.2 && lng >= 35.4 && lng <= 38.2) return 'east';
+  if (lat >= 34.4 && lat <= 36.0 && lng >= 32.2 && lng <= 34.6) return 'greece';
+  if (lat >= 28.8 && lat <= 37.8 && lng >= 38.2 && lng <= 49.2) return 'mesopotamia';
+  if (lat >= 36.0 && lat <= 42.4 && lng >= 26.0 && lng <= 36.8) return 'asia';
+  if (lat >= 34.2 && lat <= 41.8 && lng >= 19.2 && lng <= 29.0) return 'greece';
+  if (lat >= 35.4 && lat <= 46.0 && lng >= 7.0 && lng <= 19.2) return 'italy';
+  if (lat >= 24.0 && lat <= 40.5 && lng >= 44.0 && lng <= 64.0) return 'persia';
+  return 'far';
+}
+function labelReady(m, dist) {
+  if (clusterOn()) return false;
+  const famous = RANK.indexOf(m.loc.id);
+  if (dist > 200) return famous >= 0 && famous < 12;
+  if (m.minor) return dist < 138;
+  return dist < 190;
+}
+const PLACES = { tab: 'region', q: '' };
+function closePlaces() {
+  const box = $('#places'); if (!box || box.hidden) return;
+  box.hidden = true; document.body.classList.remove('places-open');
+}
+function openPlaces(tab) {
+  if (tab) PLACES.tab = tab;
+  closePops(); closeSpread();
+  const box = $('#places'); box.hidden = false; document.body.classList.add('places-open');
+  renderPlaces(); $('#places-q').focus({ preventScroll: true });
+}
+function jumpRegion(id) {
+  const r = NAV_REGIONS.find((x) => x.id === id); if (!r) return;
+  closePlaces(); if (panelOpen) closePanel(); poke();
+  flyTo({ lat: r.lat, lng: r.lng }, isMobile() ? r.dist + 18 : r.dist);
+}
+function goListedPlace(id) {
+  closePlaces();
+  if (!byId.get(id)?.shown) setEra('all');
+  select(id);
+}
+function bookOfRef(ref) { return String(ref || '').replace(/\s+\d+:\d+.*$/, ''); }
+function placeMatches(loc, q) {
+  if (!q) return true;
+  const hay = (loc.name + ' ' + loc.id + ' ' + (loc.site || '')).toLowerCase();
+  return hay.includes(q);
+}
+function placeRow(loc) {
+  return `<button type="button" class="place-row" data-id="${esc(loc.id)}"><b>${esc(shortName(loc.name))}</b><small>${esc(loc.eras.map(eraLabel).join(' · '))}</small></button>`;
+}
+function renderPlaces() {
+  const body = $('#places-body'); if (!body || !DATA) return;
+  const q = PLACES.q.trim().toLowerCase();
+  for (const t of ['region', 'book', 'journey']) $('#places-tab-' + t).setAttribute('aria-selected', String(PLACES.tab === t));
+  let html = '';
+  if (PLACES.tab === 'region') {
+    for (const r of NAV_REGIONS) {
+      const list = DATA.locations.filter((loc) => placeRegion(loc) === r.id && placeMatches(loc, q)).sort((a, b) => a.name.localeCompare(b.name));
+      if (!list.length) continue;
+      html += `<h3><button type="button" data-jump="${r.id}">${esc(r.name)} · ${list.length}</button></h3>` + list.map(placeRow).join('');
+    }
+  } else if (PLACES.tab === 'book') {
+    for (const book of DATA.books) {
+      const list = DATA.locations.filter((loc) => (loc.verses || []).some((v) => bookOfRef(v) === book) && placeMatches(loc, q)).sort((a, b) => a.name.localeCompare(b.name));
+      if (!list.length) continue;
+      html += `<h3>${esc(book)} · ${list.length}</h3>` + list.map(placeRow).join('');
+    }
+  } else {
+    for (const j of DATA.journeys || []) {
+      const seen = new Set(), list = [];
+      for (const st of j.stops) { if (!st.place || seen.has(st.place) || !byId.has(st.place)) continue; seen.add(st.place); const loc = byId.get(st.place).loc; if (placeMatches(loc, q) || j.name.toLowerCase().includes(q)) list.push(loc); }
+      if (!list.length) continue;
+      html += `<h3>${esc(j.name)} · ${list.length}</h3>` + list.map(placeRow).join('');
+    }
+  }
+  body.innerHTML = html || '<p class="places-empty">No places match that filter.</p>';
+  body.querySelectorAll('.place-row').forEach((b) => b.addEventListener('click', () => goListedPlace(b.dataset.id)));
+  body.querySelectorAll('[data-jump]').forEach((b) => b.addEventListener('click', () => jumpRegion(b.dataset.jump)));
+}
+function buildNav() {
+  const host = $('#regions'); if (!host) return;
+  host.innerHTML = '<button type="button" class="places-open" id="places-btn">Places</button>' +
+    NAV_REGIONS.filter((r) => r.jump).map((r) => `<button type="button" data-jump="${r.id}">${esc(r.jump)}</button>`).join('') +
+    '<button type="button" data-jump="globe">World</button>';
+  host.querySelector('#places-btn').addEventListener('click', () => openPlaces());
+  host.querySelectorAll('[data-jump]').forEach((b) => b.addEventListener('click', () => b.dataset.jump === 'globe' ? resetView() : jumpRegion(b.dataset.jump)));
+  $('#places-close').addEventListener('click', closePlaces);
+  $('#places').addEventListener('pointerdown', (e) => { if (e.target.id === 'places') closePlaces(); });
+  $('#places-q').addEventListener('input', () => { PLACES.q = $('#places-q').value; renderPlaces(); });
+  document.querySelectorAll('.places-tabs [data-tab]').forEach((b) => b.addEventListener('click', () => { PLACES.tab = b.dataset.tab; renderPlaces(); }));
+}
 
 // ---------- clusters: nearby places merge into numbered bubbles when zoomed out ----------
 const CL = { t: 0, list: [], els: [], member: new Set() };
@@ -1307,8 +1418,8 @@ function drawClusters(placed, free) {
     const n = String(c.mem.length), nm = shortName(c.lead.loc.name);
     if (el.firstChild.textContent !== n) el.firstChild.textContent = n;
     if (el.lastChild.textContent !== nm) { el.lastChild.textContent = nm; el.setAttribute('aria-label', `${n} places around ${nm}. Zoom in`); }
-    const b = [x - 15, y - 15, x + 15, y + 15]; placed.push(b);
-    const w = nm.length * 7.6 + 8, cb = [x - w / 2, y + 16, x + w / 2, y + 34], cap = free(cb); if (cap) placed.push(cb);
+    const b = [x - 22, y - 22, x + 22, y + 22]; placed.push(b);
+    const w = nm.length * 7.6 + 8, cb = [x - w / 2, y + 24, x + w / 2, y + 42], cap = free(cb); if (cap) placed.push(cb);
     el.classList.toggle('cap', cap); i++;
   }
   for (; i < CL.els.length; i++) if (!CL.els[i].hidden) CL.els[i].hidden = true;
@@ -1332,7 +1443,10 @@ function applyOffset() {
 
 // ---------- picking ----------
 const ray = new THREE.Raycaster(), ndc = new THREE.Vector2(), camDir = new THREE.Vector3(), mp = new THREE.Vector3();
-function facing(obj) { obj.getWorldPosition(mp); camDir.copy(camera.position).sub(mp).normalize(); return mp.normalize().dot(camDir) > 0.08; }
+function facing(obj) {
+  if (FLAT.k > 0.35 && obj.userData.dir) return obj.userData.dir.dot(camera.position) > 0.2;
+  obj.getWorldPosition(mp); camDir.copy(camera.position).sub(mp).normalize(); return mp.normalize().dot(camDir) > 0.08;
+}
 function pick(cx, cy) {
   const r = renderer.domElement.getBoundingClientRect();
   ndc.set(((cx - r.left) / r.width) * 2 - 1, -((cy - r.top) / r.height) * 2 + 1);
@@ -1411,6 +1525,99 @@ fitPlaceholder();
 function measureFoot() { fitPlaceholder(); document.documentElement.style.setProperty('--foot-h', $('.foot').offsetHeight + 'px'); }
 addEventListener('resize', () => { measureFoot(); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); labelRenderer.setSize(innerWidth, innerHeight); });
 
+// ---------- flat regional map: zooming in eases the globe into a flat map, zooming out returns ----------
+const FLAT = { k: 0, lat: 31, lng: 35, applied: '', origin: new THREE.Vector3(), east: new THREE.Vector3(), north: new THREE.Vector3(), normal: new THREE.Vector3() };
+const FLAT_START = 7.5, FLAT_FULL = 2.4;
+const flatPlane = (() => {
+  const seg = 36, g = new THREE.PlaneGeometry(1, 1, seg, seg);
+  const mat = new THREE.MeshBasicMaterial({ map: null, transparent: true, opacity: 0, depthWrite: false });
+  const mesh = new THREE.Mesh(g, mat); mesh.visible = false; mesh.renderOrder = -3.5; mesh.frustumCulled = false; scene.add(mesh);
+  return mesh;
+})();
+function flatAmount(alt) {
+  if (alt >= FLAT_START) return 0;
+  if (alt <= FLAT_FULL) return 1;
+  const t = (FLAT_START - alt) / (FLAT_START - FLAT_FULL);
+  return t * t * (3 - 2 * t);
+}
+function setFlatFrame() {
+  const [lat, lng] = fromVec(camera.position);
+  FLAT.lat = lat; FLAT.lng = lng;
+  FLAT.normal.copy(toVec(lat, lng, 1)).normalize();
+  FLAT.origin.copy(FLAT.normal).multiplyScalar(R);
+  const up = Math.abs(FLAT.normal.y) > 0.92 ? new THREE.Vector3(1, 0, 0) : new THREE.Vector3(0, 1, 0);
+  FLAT.east.crossVectors(up, FLAT.normal).normalize();
+  FLAT.north.crossVectors(FLAT.normal, FLAT.east).normalize();
+}
+function flatPoint(lat, lng, h = 0) {
+  let dlng = lng - FLAT.lng; if (dlng > 180) dlng -= 360; if (dlng < -180) dlng += 360;
+  const north = (lat - FLAT.lat) * Math.PI / 180 * R;
+  const east = dlng * Math.PI / 180 * R * Math.cos(FLAT.lat * Math.PI / 180);
+  return FLAT.origin.clone().addScaledVector(FLAT.east, east).addScaledVector(FLAT.north, north).addScaledVector(FLAT.normal, h);
+}
+const _sphere = new THREE.Vector3(), _flat = new THREE.Vector3(), _out = new THREE.Vector3();
+function flatPointInto(lat, lng, h, out) {
+  let dlng = lng - FLAT.lng; if (dlng > 180) dlng -= 360; if (dlng < -180) dlng += 360;
+  const north = (lat - FLAT.lat) * Math.PI / 180 * R;
+  const east = dlng * Math.PI / 180 * R * Math.cos(FLAT.lat * Math.PI / 180);
+  return out.copy(FLAT.origin).addScaledVector(FLAT.east, east).addScaledVector(FLAT.north, north).addScaledVector(FLAT.normal, h);
+}
+function blendPoint(lat, lng, radius = R) {
+  const sphere = toVec(lat, lng, radius);
+  if (FLAT.k <= 0.001) return sphere;
+  return sphere.lerp(flatPoint(lat, lng, radius - R), FLAT.k);
+}
+function placeMarker(m) {
+  if (FLAT.k <= 0.001) {
+    m.group.position.copy(m.home);
+    m.group.lookAt(_out.copy(m.home).multiplyScalar(2));
+    return;
+  }
+  _sphere.copy(m.home);
+  flatPointInto(m.loc.lat, m.loc.lng, 0, _flat);
+  m.group.position.copy(_sphere.lerp(_flat, FLAT.k));
+  m.group.lookAt(_out.copy(m.group.position).add(FLAT.normal));
+}
+function updateFlatPlane() {
+  const map = globeMat.uniforms.map.value;
+  if (map && flatPlane.material.map !== map) { flatPlane.material.map = map; flatPlane.material.needsUpdate = true; }
+  flatPlane.visible = FLAT.k > 0.01;
+  flatPlane.material.opacity = FLAT.k;
+  if (FLAT.k <= 0.01) return;
+  const alt = Math.max(0.25, camera.position.length() - R);
+  const span = THREE.MathUtils.clamp(alt * 2.4, 0.55, 16);
+  const pos = flatPlane.geometry.attributes.position, uv = flatPlane.geometry.attributes.uv;
+  const seg = 36;
+  for (let j = 0; j <= seg; j++) for (let i = 0; i <= seg; i++) {
+    const u = i / seg, v = j / seg, idx = j * (seg + 1) + i;
+    const lat = FLAT.lat + (v - 0.5) * span * 2, lng = FLAT.lng + (u - 0.5) * span * 2 / Math.max(0.25, Math.cos(FLAT.lat * Math.PI / 180));
+    const p = blendPoint(lat, lng, R * 1.0003);
+    pos.setXYZ(idx, p.x, p.y, p.z);
+    uv.setXY(idx, (lng + 180) / 360, (lat + 90) / 180);
+  }
+  pos.needsUpdate = true; uv.needsUpdate = true;
+  flatPlane.geometry.computeBoundingSphere();
+}
+function updateFlat() {
+  const alt = camera.position.length() - R;
+  FLAT.k = flatAmount(alt);
+  setFlatFrame();
+  globeMat.uniforms.fade.value = 1 - FLAT.k;
+  globeMat.depthWrite = FLAT.k < 0.2;
+  globe.visible = FLAT.k < 0.995;
+  if (atmo) atmo.visible = FLAT.k < 0.55;
+  if (clouds && FLAT.k > 0.2) clouds.visible = false;
+  if (overlay) overlay.visible = FLAT.k < 0.85;
+  updateFlatPlane();
+  const key = FLAT.k.toFixed(3) + ':' + FLAT.lat.toFixed(3) + ':' + FLAT.lng.toFixed(3);
+  if (key !== FLAT.applied) {
+    FLAT.applied = key;
+    DETAIL.setFlat(FLAT.k, fromVec, flatPoint);
+    for (const m of markers) if (!m.split) placeMarker(m);
+  }
+  document.body.classList.toggle('flat-map', FLAT.k > 0.55);
+}
+
 // ---------- loop ----------
 const clock = new THREE.Clock(), sp = new THREE.Vector3();
 function prio(m) { if (selected && selected.id === m.loc.id) return 1000; if (hovered === m.loc.id) return 900; const r = RANK.indexOf(m.loc.id); return r >= 0 ? 100 - r : (m.minor ? 0 : 20) + Math.min(9, (m.loc.mentions || 0) / 60); }
@@ -1433,7 +1640,9 @@ function frame() {
     }
     for (let i = floaters.length - 1; i >= 0; i--) { const o = floaters[i]; if (!o.parent) { floaters.splice(i, 1); continue; } o.position.copy(o.userData.fl.dir).multiplyScalar(R + o.userData.fl.h * LIFT.value); }
     DETAIL.update(camera, innerHeight);
+    updateFlat();
     document.body.classList.toggle('close-zoom', alt < 12);
+    document.body.classList.toggle('nav-close', camera.position.length() < 155);
     const rd = DETAIL.riversDetailed; if (rd !== riversDetailed) { riversDetailed = rd; if (GEO) paintOverlay(); }
     if (spread) positionSpread();
   }
@@ -1450,7 +1659,7 @@ function frame() {
   for (const m of markers.slice().sort((a, b) => prio(b) - prio(a))) {
     if (!m.shown) { m.label.visible = false; continue; }
     if (CL.member.has(m)) { m.group.visible = false; m.label.visible = false; m.el.classList.remove('on'); continue; }
-    if (m.split) { const f = Math.min(1, (now - m.split.t0) / 380); m.group.position.lerpVectors(m.split.from, m.home, ease(f)); if (f >= 1) { m.group.position.copy(m.home); m.split = null; } }
+    if (m.split) { const f = Math.min(1, (now - m.split.t0) / 380); m.group.position.lerpVectors(m.split.from, blendPoint(m.loc.lat, m.loc.lng, R), ease(f)); if (f >= 1) { placeMarker(m); m.split = null; } }
     const isSel = selected && selected.id === m.loc.id;
     const face = facing(m.group); m.label.visible = face; m.group.visible = face || isSel;   // cull the far side (fewer draw calls)
     if (!m.group.visible) continue;
@@ -1463,7 +1672,7 @@ function frame() {
       if (!m.w && m.el.offsetWidth) { m.w = m.el.offsetWidth; m.h = m.el.offsetHeight; }      // real rendered size (fixes phone collisions)
       const w = (isSel ? (m.w || 120) * 1.3 : (m.w || m.loc.name.length * 8.4)) + 10;
       const b = boxAt(m.label, w, isSel ? 30 : Math.max(22, (m.h || 20) + 4), isSel ? -58 : -20);
-      if (isSel || hovered === m.loc.id || (dist < (m.minor ? 140 : 175) && free(b))) { on = true; placed.push(b); }
+      if (isSel || hovered === m.loc.id || (labelReady(m, dist) && free(b))) { on = true; placed.push(b); }
     }
     m.el.classList.toggle('on', on); m.el.classList.toggle('sel', !!isSel);
   }
@@ -1500,7 +1709,7 @@ async function boot() {
   if (clouds && cl) clouds.material.uniforms.map.value = cl;
   DATA = data;
   for (const loc of data.locations) { const m = makeMarker(loc); markers.push(m); byId.set(loc.id, m); }
-  buildChips(); buildOverlay(geo); renderLayersPop(); buildTimeline(); measureFoot();
+  buildChips(); buildNav(); buildOverlay(geo); renderLayersPop(); buildTimeline(); measureFoot();
   loadEngine().catch((e) => console.warn('engine not loaded', e)); loadTerrain();
   { let m = null; try { m = localStorage.getItem('sa-mode'); } catch { /* private mode */ } if (m && m !== 'geographic') setMode(m, false); }
   camera.position.copy(toVec(31, 38, 1).normalize().multiplyScalar(startDistance())); camera.lookAt(0, 0, 0); controls.update();
@@ -1511,7 +1720,7 @@ async function boot() {
   setTimeout(routeHash, 400);
   window.__atlas = { openReader, closeReader, get readerOpen() { return readerOpen(); }, stateHash, zoomBy, resetView, get clusters() { return CL.list.map((c) => ({ lead: c.lead.loc.id, n: c.mem.length })); }, getSaved, copyLink, select, setEra, setLayer, setYear, closePanel, showTab, startJourney, goStep, endJourney, markers, camera, controls, get panelOpen() { return panelOpen; }, get selected() { return selected && { id: selected.id }; }, get layer() { return activeLayer; }, get hl() { return hlFeature; },
     get era() { return activeEra; }, get year() { return TL.year; }, get engine() { return ENG; }, loadEngine, openEntity, setMode, get mode() { return MODE; },
-    get entity() { return ENT && { ...ENT }; }, get focus() { return FOCUS ? [...FOCUS] : null; }, get geog() { return GEOG; }, get journeyMeshes() { return JR ? JR.meshes.length : 0; }, get detail() { return DETAIL.stats(); }, viewAt, tiles: (on) => DETAIL.setEnabled(on),  minAlt: MIN_ALT, pickNear, screenOf: (id) => { const m = byId.get(id); return m && { ...screenOf(m), shown: m.shown && m.group.visible && !CL.member.has(m) }; }, get spread() { return spread ? spread.items.map((i) => i.m.loc.id) : null; }, openSpreadAt: (x, y) => { const n = pickNear(x, y); if (n.length) openSpread(n); return n.length; }, get apostleRoutes() { return APR && APR.visible ? APR.children.length : 0; }, get journey() { return JR && { id: JR.j.id, step: JR.step, stops: JR.j.stops.length }; }, M, lowFx: LOW_FX, big: BIG };
+    get entity() { return ENT && { ...ENT }; }, get focus() { return FOCUS ? [...FOCUS] : null; }, get geog() { return GEOG; }, get journeyMeshes() { return JR ? JR.meshes.length : 0; }, get detail() { return DETAIL.stats(); }, viewAt, tiles: (on) => DETAIL.setEnabled(on),  minAlt: MIN_ALT, pickNear, screenOf: (id) => { const m = byId.get(id); return m && { ...screenOf(m), shown: m.shown && m.group.visible && !CL.member.has(m) }; }, get spread() { return spread ? spread.items.map((i) => i.m.loc.id) : null; }, openSpreadAt: (x, y) => { const n = pickNear(x, y); if (n.length) openSpread(n); return n.length; }, get apostleRoutes() { return APR && APR.visible ? APR.children.length : 0; }, get journey() { return JR && { id: JR.j.id, step: JR.step, stops: JR.j.stops.length }; }, M, lowFx: LOW_FX, big: BIG, openPlaces, closePlaces, jumpRegion, goListedPlace, placeRegion: (id) => { const m = byId.get(id); return m && placeRegion(m.loc); }, get placesOpen() { return !$('#places').hidden; }, get flat() { return FLAT.k; } };
 }
 // ---------- URLs carry the full state ----------
 // #place-babylon[&tab=people][&era=prophets|&year=-600]   #journey-paul2[&step=3]   #era-kingdoms[&year=-850][&layer=divided][&cam=lat,lng,dist]

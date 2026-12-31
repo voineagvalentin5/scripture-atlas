@@ -72,7 +72,11 @@ The older `#jerusalem` form still works. Other apps (e.g. Hive Scribe) can link 
 
 ## Using it
 - **Drag** to rotate, **scroll / pinch** to zoom. The globe auto-rotates when idle (never while a panel is open).
-- **Zoom buttons** (left on desktop, right on phones): `+`, `−` and reset view.
+- **Zoom buttons** (left on desktop, lower right on phones, large enough for a thumb): `+`, `−` and **Back to globe**.
+- **Globe first.** The atlas opens on the globe. Zoom in on a region and the view eases into a flat regional map, where pins and labels are easier to pick, especially on a phone. Zoom out and the globe returns. The same places, search, region jumps and place panels work in both views.
+- **Region jumps** under the era chips: Israel & Judea, Galilee, Jerusalem, Egypt & Sinai, Mesopotamia, Asia Minor & Greece, Rome, and World.
+- **Places** opens a list of every place, grouped by region, Bible book or journey. Tap a name and the globe flies there.
+  The search box still finds places, people, events and verses.
 - **Clusters**: when zoomed out, nearby places merge into numbered gold bubbles (labelled with the main place when
   there is room). Tap a bubble to zoom in on that group.
 - **202 places**: the original 25 plus 177 from OpenBible.info's Bible Geocoding Data. Main places have gold pins.
@@ -176,7 +180,8 @@ Key verses must be in that list, or the build fails. Every journey step’s vers
   Jerusalem, Bethlehem, Bethany, the Mount of Olives and Emmaus are separate targets; a tap between pins that are too
   close fans them out into large labelled buttons.
 - Phones load fewer, coarser tiles (max z12, 3 at a time). Tests: `python3 tools/zoom_test.py` (screenshots in
-  `preview/zoom/`), `python3 tools/brand_test.py` (`preview/brand/`), `python3 tests/kjv_verbatim.py`.
+  `preview/zoom/`), `python3 tools/brand_test.py` (`preview/brand/`), `python3 tests/kjv_verbatim.py`,
+  `python3 tools/nav_test.py`.
 
 ## Notes & limitations
 Full list: `docs/LIMITATIONS.md`.

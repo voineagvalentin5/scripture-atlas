@@ -103,6 +103,25 @@
 </header>
 
 <nav class="eras" id="eras" aria-label="Filter by era"></nav>
+<nav class="regions" id="regions" aria-label="Jump to a region"></nav>
+<div class="places" id="places" hidden role="dialog" aria-modal="true" aria-labelledby="places-title">
+  <div class="places-in">
+    <header class="places-head">
+      <h2 id="places-title">Places</h2>
+      <button type="button" class="places-close" id="places-close" aria-label="Close places">✕</button>
+    </header>
+    <div class="places-tabs" role="tablist" aria-label="Browse places by">
+      <button type="button" role="tab" id="places-tab-region" data-tab="region" aria-selected="true">Region</button>
+      <button type="button" role="tab" id="places-tab-book" data-tab="book" aria-selected="false">Book</button>
+      <button type="button" role="tab" id="places-tab-journey" data-tab="journey" aria-selected="false">Journey</button>
+    </div>
+    <label class="places-filter">
+      <span class="sr-only">Filter this list</span>
+      <input id="places-q" type="search" placeholder="Filter places…" autocomplete="off" spellcheck="false">
+    </label>
+    <div class="places-body" id="places-body"></div>
+  </div>
+</div>
 
 <div class="timeline" id="timeline">
   <div class="tl-top"><span class="tl-label" id="tl-label">Timeline · all eras</span><span class="tl-btns"><button class="tl-reset tl-info" id="tl-info" hidden>What was happening</button><button class="tl-reset" id="tl-reset" hidden>All eras</button></span></div>
@@ -184,7 +203,7 @@
 <div class="zoomctl" role="group" aria-label="Zoom">
   <button id="zoom-in" aria-label="Zoom in" title="Zoom in">+</button>
   <button id="zoom-out" aria-label="Zoom out" title="Zoom out">−</button>
-  <button id="zoom-reset" aria-label="Reset view" title="Reset view"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="12" cy="12" r="7.5"/><path d="M12 2.5v4M12 17.5v4M2.5 12h4M17.5 12h4"/><circle cx="12" cy="12" r="1.6" fill="currentColor"/></svg></button>
+  <button id="zoom-reset" aria-label="Back to globe" title="Back to globe"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="12" cy="12" r="7.5"/><path d="M12 2.5v4M12 17.5v4M2.5 12h4M17.5 12h4"/><circle cx="12" cy="12" r="1.6" fill="currentColor"/></svg></button>
 </div>
 <aside id="reader" class="reader" hidden aria-hidden="true" role="dialog" aria-label="Hive Scribe reader">
   <header class="r-head">
@@ -198,7 +217,7 @@
   </div>
 </aside>
 <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
-<p class="help" id="help">Drag to rotate · Scroll or pinch to zoom · Tap a light to explore</p>
+<p class="help" id="help">Search or open Places · Drag to rotate · Pinch to zoom · Tap a light to explore</p>
 
 <footer class="foot">
   <span class="foot-c">© <span id="year">2026</span> Codex Hive Labs LLC</span>

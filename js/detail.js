@@ -204,8 +204,31 @@ export function createDetail({ THREE, scene, R, toVec, mobile, asset, getMode, s
     }
     return { alt, detail: df };
   }
+  // Flatten curved detail onto the regional map. k = 0 restores the globe.
+  function setFlat(k, fromVec, flatPoint) {
+    const apply = (mesh, radius) => {
+      const pos = mesh.geometry.attributes.position; if (!pos) return;
+      if (!mesh.userData.sphere) mesh.userData.sphere = pos.array.slice();
+      const src = mesh.userData.sphere;
+      if (k <= 0.001) { pos.array.set(src); pos.needsUpdate = true; return; }
+      for (let i = 0; i < pos.count; i++) {
+        const sx = src[i * 3], sy = src[i * 3 + 1], sz = src[i * 3 + 2];
+        const [lat, lng] = fromVec({ x: sx, y: sy, z: sz });
+        const f = flatPoint(lat, lng, radius - R);
+        pos.array[i * 3] = sx + (f.x - sx) * k;
+        pos.array[i * 3 + 1] = sy + (f.y - sy) * k;
+        pos.array[i * 3 + 2] = sz + (f.z - sz) * k;
+      }
+      pos.needsUpdate = true;
+      mesh.geometry.computeBoundingSphere();
+    };
+    for (const [, t] of tiles) apply(t.mesh, R * 1.00002);
+    for (const h of st.hs) apply(h.mesh, R * 1.00004);
+    if (VEC.coast) { apply(VEC.coast, R * 1.00012); apply(VEC.rivers, R * 1.00012); apply(VEC.lakeLines, R * 1.00012); apply(VEC.lakeFill, R * 1.00008); }
+  }
   return {
     update,
+    setFlat,
     setRivers(on) { showRivers = on; },
     get riversDetailed() { return !!VEC.rivers && vecGroup.visible; },
     stats() { return { requested: st.requested, loaded: st.loaded, failed: st.failed, visible: st.visible, z: st.z, inflight: inflight.size, cached: tiles.size, host: TILE_HOST, detail: !!st.detail, hillshade: st.hs.filter((h) => h.mesh.visible).length, vectors: vecGroup.visible, config: CFG }; },
