@@ -1,6 +1,7 @@
-# Scripture Atlas — VR mode (v0.4.3 preview)
+# Scripture Atlas — VR mode (v0.4.3)
 
-Status: **preview on a branch, not deployed.** Tested in desktop Chromium with an emulated Quest 3 (Meta IWER);
+Status: VR mode is on `main` after PR #10. Journeys in VR are an **unpublished preview on a branch**: do not merge
+or deploy without Valentin's approval. Tested in desktop Chromium with an emulated Quest 3 (Meta IWER);
 not yet tried on a real headset.
 
 ## What it does
@@ -21,7 +22,16 @@ not yet tried on a real headset.
   Bethlehem, Bethel…) go to the better-known place, and the others are listed under **Also here** as buttons.
   **Read … in Hive Scribe (after VR)** queues the chapter; it opens in the Hive Scribe reader as soon as you exit.
 - **Menu** (left of you): era buttons, timeline in 100-year steps, kingdom/empire maps (◀ ▶ and show/hide),
-  globe size (− / + / Reset, with the current width), Recenter, Exit VR. Everything stays in sync with the 2D page underneath.
+  **Journeys**, globe size (− / + / Reset, with the current width), Recenter, Exit VR. Everything stays in sync with the 2D page underneath.
+- **Journeys.** Pinch or trigger **Journeys**, then any of the 13 existing routes (Old Testament, then New Testament
+  with the apostles’ journeys first). The tabletop globe shows the same route as 2D: land (solid), sea (long dashes),
+  uncertain or illustrative (dots), and no line between separate trips. Numbered stops sit on the globe, including
+  places the current era would otherwise hide, and a sea stop with no place pin. The right-hand card shows the stop
+  title, dating or reconstruction note, certainty, and the existing KJV text and references. Prev / Next, or pinch a
+  numbered stop, steps through the journey. The globe turns to face the current stop; your head and camera do not move.
+  Hands alone are enough. If you enter VR while a 2D journey is open, that journey continues at the current stop
+  (or the first stop if none is chosen yet). **Close** returns to the normal VR tabletop view. Exit VR keeps the
+  existing restoration: the 2D view comes back as it was, including an open journey and step.
 - **Exit VR** (menu, or the headset's own button) restores the 2D view exactly as it was, including the flat regional
   map if that is where you entered from. In VR the atlas is always the tabletop globe.
 
@@ -41,7 +51,8 @@ Nothing needs hover: every hover effect also has a tap or click.
 
 ## Not covered yet / known limits
 - Not tried on real hardware: hand-ray feel, pinch reliability, text sharpness, frame rate on the Quest 3S.
-- No journeys, search, tabs (History, People, Archaeology…) or the full concordance inside VR; these stay in 2D.
+- No search, tabs (History, People, Archaeology…) or the full concordance inside VR; these stay in 2D.
+- Journey terrain profiles stay in the 2D panel. VR shows the route, numbered stops, notes and Scripture text.
 - Panels float beside you at fixed spots (re-placed by Recenter), not a wrist menu. At room size the Holy Land sits
   near the top of the globe; spin it toward you.
 - No passthrough / mixed reality (immersive-ar) yet.
@@ -52,4 +63,6 @@ Nothing needs hover: every hover effect also has a tap or click.
 external requests), the Quest 2D page (44 px targets), and an emulated Quest 3 session: enter VR, controller hover and
 trigger select, Also here, menu era/year/map buttons, grip spin, two-handed resize, + eased and clamped at 3 m (head gap, pin size, labels), − clamped
 at 0.3 m, Reset, Recenter, hand-tracking pinch
-select, queue Hive Scribe, exit and reader opens. Screenshots in `preview/vr/`.
+select, queue Hive Scribe, exit and reader opens. Journey checks: all 13 journeys listed, controller and hands-only
+choose / step / close, numbered stops, era-hidden stops, continue a 2D journey and step, camera unmoved, exit restores
+the 2D journey. Screenshots in `preview/vr/`.

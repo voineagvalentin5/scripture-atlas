@@ -196,10 +196,11 @@ Key verses must be in that list, or the build fails. Every journey step’s vers
 - On a headset the 2D page has 44 px or larger targets and larger text (also with `?quest=1` on any browser).
 - Test: `python3 tools/vr_test.py [url]` (emulates a Quest 3 with Meta's IWER, vendored test-only in `tools/vendor/`;
   screenshots in `preview/vr/`).
-- **Integration preview (31 Dec 2026):** this unpublished branch brings the VR mode from draft PR #1 up to date with
-  current main (journeys, field expeditions, study return, Hive Scribe links, easier globe navigation and the flat
-  regional map). Entering VR from the flat map shows the tabletop globe; leaving VR restores the 2D view, including
-  the flat map. Preview only: do not merge or deploy without Valentin's approval.
+- **Journeys in VR (unpublished preview, 31 Dec 2026):** in VR, **Journeys** lists the 13 existing routes. The
+  tabletop globe shows the route and numbered stops; Prev / Next or a pinch on a stop shows the same Scripture text
+  and references as 2D. Hands alone work. Entering VR with a journey open continues that journey and stop. Close
+  returns to the tabletop globe; Exit VR still restores the 2D view. Preview only: do not merge or deploy without
+  Valentin's approval.
 
 ## Notes & limitations
 Full list: `docs/LIMITATIONS.md`.
