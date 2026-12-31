@@ -4,6 +4,7 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { CSS2DRenderer, CSS2DObject } from 'three/addons/renderers/CSS2DRenderer.js';
 import { createEngine } from './engine.js';
 import { createDetail } from './detail.js';
+import { separateFlatMarkers, labelSlots } from './flatmap.js';
 
 const R = 100, MAX_D = 620, FLY_D = 146, IDLE_MS = 6000, STEM = 3.4;
 const HONEY = new THREE.Color('#E8BC65');   // PDF palette: Radiant Gold
@@ -299,6 +300,11 @@ const SH = {
   // a few shared glow materials with different pulse phases (glow toned down ~50% in v0.3)
   glowM: [0, 1, 2, 3].map(() => new THREE.SpriteMaterial({ map: GLOW, color: HONEY, transparent: true, opacity: 0.4, blending: THREE.AdditiveBlending, depthWrite: false })),
   glowU: new THREE.SpriteMaterial({ map: GLOW, color: 0xbfb7a2, transparent: true, opacity: 0.25, blending: THREE.AdditiveBlending, depthWrite: false }),
+  coreFlat: new THREE.MeshBasicMaterial({ color: new THREE.Color('#F0C56A') }),
+  coreFlatU: new THREE.MeshBasicMaterial({ color: new THREE.Color('#E7D7B0') }),
+  coreSel: new THREE.MeshBasicMaterial({ color: new THREE.Color('#FFE7A8') }),
+  rimG: new THREE.RingGeometry(0.78, 1.08, 24),
+  rimM: new THREE.MeshBasicMaterial({ color: 0x080D14, side: THREE.DoubleSide, depthWrite: false }),
 };
 function makeMarker(loc) {
   const group = new THREE.Group(), p = toVec(loc.lat, loc.lng, R);
@@ -307,7 +313,9 @@ function makeMarker(loc) {
   const parts = [new THREE.Line(SH.stemG, unc ? SH.stemU : SH.stemM)];
   if (!minor) { const foot = new THREE.Mesh(SH.footG, SH.footM); foot.position.z = 0.08; const shade = new THREE.Sprite(SH.shadeM); shade.position.z = STEM - 0.05; shade.scale.setScalar(3.2); parts.push(foot, shade); }
   const core = new THREE.Mesh(SH.coreG, unc ? SH.coreU : SH.coreM); core.position.z = STEM; parts.push(core);
-  if (unc) { const ring = new THREE.Sprite(new THREE.SpriteMaterial({ map: RING_TEX, color: 0xe8dfc8, transparent: true, opacity: 0.9, depthWrite: false })); ring.position.z = STEM; ring.scale.setScalar(2.4); parts.push(ring); }
+  const rim = new THREE.Mesh(SH.rimG, SH.rimM); rim.position.z = STEM - 0.02; rim.visible = false; parts.push(rim);
+  let ring = null;
+  if (unc) { ring = new THREE.Sprite(new THREE.SpriteMaterial({ map: RING_TEX, color: 0xe8dfc8, transparent: true, opacity: 0.9, depthWrite: false })); ring.position.z = STEM; ring.scale.setScalar(2.4); parts.push(ring); }
   const gi = Math.floor(Math.random() * 4);
   const glow = new THREE.Sprite(unc ? SH.glowU : SH.glowM[gi]); glow.position.z = STEM; glow.scale.setScalar(minor ? 3.0 : 3.8);
   if (!(LOW_FX && minor)) parts.push(glow);
@@ -317,7 +325,7 @@ function makeMarker(loc) {
   const label = new CSS2DObject(el); label.position.z = STEM + 0.8; parts.push(label);
   group.add(...parts);
   markerRoot.add(group); hitTargets.push(hit);
-  return { loc, group, glow, hit, label, el, minor, unc, phase: gi * 1.57, shown: true, w: 0, h: 0, home: group.position.clone(), split: null, clLead: null };
+  return { loc, group, glow, hit, label, el, core, rim, ring, minor, unc, phase: gi * 1.57, shown: true, w: 0, h: 0, home: group.position.clone(), split: null, clLead: null };
 }
 
 // ---------- state & UI ----------
@@ -1583,6 +1591,8 @@ function updateFlatPlane() {
   if (map && flatPlane.material.map !== map) { flatPlane.material.map = map; flatPlane.material.needsUpdate = true; }
   flatPlane.visible = FLAT.k > 0.01;
   flatPlane.material.opacity = FLAT.k;
+  const dim = 1 - 0.72 * FLAT.k;
+  flatPlane.material.color.setRGB(dim * 0.72, dim * 0.78, dim * 0.86);
   if (FLAT.k <= 0.01) return;
   const alt = Math.max(0.25, camera.position.length() - R);
   const span = THREE.MathUtils.clamp(alt * 2.4, 0.55, 16);
@@ -1615,7 +1625,9 @@ function updateFlat() {
     DETAIL.setFlat(FLAT.k, fromVec, flatPoint);
     for (const m of markers) if (!m.split) placeMarker(m);
   }
-  document.body.classList.toggle('flat-map', FLAT.k > 0.55);
+  const flatNow = FLAT.k > 0.55;
+  if (flatNow !== document.body.classList.contains('flat-map')) for (const m of markers) { m.w = 0; m.h = 0; }
+  document.body.classList.toggle('flat-map', flatNow);
 }
 
 // ---------- loop ----------
@@ -1651,28 +1663,100 @@ function frame() {
   const dist = camera.position.length();
   // v0.4.2: pins keep their screen size all the way down, and grow a little near the ground so they read against sharp imagery
   const s = THREE.MathUtils.clamp((dist - R) / 125, 0.0012, 1.8) * (1 + 0.6 * THREE.MathUtils.clamp((12 - (dist - R)) / 10, 0, 1));
+  const flatOn = FLAT.k > 0.55;
   const placed = [];
   const boxAt = (obj, w, h, dy) => { obj.getWorldPosition(sp).project(camera); const x = (sp.x + 1) / 2 * innerWidth, y = (1 - sp.y) / 2 * innerHeight + dy; return [x - w / 2, y - h / 2, x + w / 2, y + h / 2]; };
   const free = (b) => !placed.some((p) => b[0] < p[2] && b[2] > p[0] && b[1] < p[3] && b[3] > p[1]);
+  if (flatOn) {
+    const fan = [];
+    for (const m of markers) {
+      if (!m.shown || m.split || CL.member.has(m)) continue;
+      placeMarker(m);
+      const isSel = selected && selected.id === m.loc.id;
+      m.group.scale.setScalar(s * (isSel ? 1.85 * 1.2 : m.minor ? 1.35 : 1.55));
+      if (!facing(m.group) && !isSel) continue;
+      const p = screenOf(m);
+      fan.push({ m, ox: p.x, oy: p.y });
+    }
+    const onScreen = fan.filter((it) => it.ox > -30 && it.ox < innerWidth + 30 && it.oy > -30 && it.oy < innerHeight + 30);
+    separateFlatMarkers(onScreen, isMobile() ? 40 : 32, isMobile() ? 58 : 46);
+    fan.length = 0; fan.push(...onScreen);
+    const alt = Math.max(0.25, dist - R);
+    const pxPer = innerHeight / (2 * Math.tan(camera.fov * Math.PI / 360) * alt);
+    const right = new THREE.Vector3().setFromMatrixColumn(camera.matrixWorld, 0);
+    const up = new THREE.Vector3().setFromMatrixColumn(camera.matrixWorld, 1);
+    for (const it of fan) {
+      if (!it.dx && !it.dy) continue;
+      it.m.group.position.addScaledVector(right, it.dx / pxPer).addScaledVector(up, -it.dy / pxPer);
+    }
+  }
+  if (flatOn) {
+    const top = Math.max($('.searchwrap').getBoundingClientRect().bottom, $('#regions').getBoundingClientRect().bottom, $('#eras').classList.contains('hidden') ? 0 : $('#eras').getBoundingClientRect().bottom);
+    placed.push([0, 0, innerWidth, top + 4]);
+    const tl = $('#timeline').getBoundingClientRect(); placed.push([tl.left, tl.top, tl.right, innerHeight]);
+    const zc = $('.zoomctl').getBoundingClientRect(); placed.push([zc.left - 4, zc.top - 4, zc.right + 4, zc.bottom + 4]);
+  }
   if (now - CL.t > 140) { CL.t = now; computeClusters(); }
   drawClusters(placed, free);
-  for (const m of markers.slice().sort((a, b) => prio(b) - prio(a))) {
+  const labelOrder = markers.slice().sort((a, b) => {
+    if (flatOn) {
+      const ca = screenOf(a), cb = screenOf(b);
+      const da = Math.hypot(ca.x - innerWidth / 2, ca.y - innerHeight / 2);
+      const db = Math.hypot(cb.x - innerWidth / 2, cb.y - innerHeight / 2);
+      const pr = prio(b) - prio(a); if (pr) return pr;
+    return da - db;
+    }
+    return prio(b) - prio(a);
+  });
+  if (flatOn) {
+    for (const m of markers) {
+      if (!m.shown || !m.group.visible || CL.member.has(m)) continue;
+      const p = screenOf(m);
+      if (p.x < -20 || p.x > innerWidth + 20 || p.y < -20 || p.y > innerHeight + 20) continue;
+      placed.push([p.x - 16, p.y - 16, p.x + 16, p.y + 16]);
+    }
+  }
+  for (const m of labelOrder) {
     if (!m.shown) { m.label.visible = false; continue; }
     if (CL.member.has(m)) { m.group.visible = false; m.label.visible = false; m.el.classList.remove('on'); continue; }
     if (m.split) { const f = Math.min(1, (now - m.split.t0) / 380); m.group.position.lerpVectors(m.split.from, blendPoint(m.loc.lat, m.loc.lng, R), ease(f)); if (f >= 1) { placeMarker(m); m.split = null; } }
     const isSel = selected && selected.id === m.loc.id;
     const face = facing(m.group); m.label.visible = face; m.group.visible = face || isSel;   // cull the far side (fewer draw calls)
     if (!m.group.visible) continue;
+    if (flatOn) {
+      const p = screenOf(m);
+      const onScreen = p.x > -20 && p.x < innerWidth + 20 && p.y > -20 && p.y < innerHeight + 20;
+      if (!onScreen && !isSel) { m.label.visible = false; m.group.visible = false; m.el.classList.remove('on'); continue; }
+    }
     // minor places shrink when zoomed out ("decluttered"), and only get labels when close
     const far = m.minor && !isSel ? THREE.MathUtils.clamp((dist - 170) / 160, 0, 1) : 0;
-    m.group.scale.setScalar(s * (isSel ? 1.2 : m.minor ? 0.8 - 0.35 * far : 1));
+    const flatBoost = flatOn ? (isSel ? 1.85 : m.minor ? 1.35 : 1.55) : 1;
+    m.group.scale.setScalar(s * flatBoost * (isSel ? 1.2 : m.minor ? 0.8 - 0.35 * far : 1));
+    m.core.material = isSel ? SH.coreSel : flatOn ? (m.unc ? SH.coreFlatU : SH.coreFlat) : (m.unc ? SH.coreU : SH.coreM);
+    m.rim.visible = flatOn;
+    if (m.ring) { m.ring.material.color.set(flatOn ? 0xF5E3B7 : 0xe8dfc8); m.ring.scale.setScalar(flatOn ? 3.1 : 2.4); m.ring.material.opacity = flatOn ? 1 : 0.9; }
     m.glow.scale.setScalar((m.minor ? 3.0 : 3.8) * (1 + 0.18 * Math.sin(t * 2.2 + m.phase)));
     let on = false;
+    m.el.classList.remove('pos-above', 'pos-below', 'pos-left', 'pos-right');
+    m.el.style.marginLeft = '';
     if (face) {
       if (!m.w && m.el.offsetWidth) { m.w = m.el.offsetWidth; m.h = m.el.offsetHeight; }      // real rendered size (fixes phone collisions)
-      const w = (isSel ? (m.w || 120) * 1.3 : (m.w || m.loc.name.length * 8.4)) + 10;
-      const b = boxAt(m.label, w, isSel ? 30 : Math.max(22, (m.h || 20) + 4), isSel ? -58 : -20);
-      if (isSel || hovered === m.loc.id || (labelReady(m, dist) && free(b))) { on = true; placed.push(b); }
+      if (flatOn) {
+        const w = Math.max(isSel ? 100 : 78, (m.w || 0), m.loc.name.length * 9.4 + (m.unc ? 22 : 16));
+        const h = Math.max(26, (m.h || 22) + 8);
+        const p = screenOf(m);
+        for (const slot of labelSlots(w, h, isSel)) {
+          const b = [p.x + slot.dx - slot.bw / 2, p.y + slot.dy - slot.bh / 2, p.x + slot.dx + slot.bw / 2, p.y + slot.dy + slot.bh / 2];
+          const inside = b[0] > 8 && b[2] < innerWidth - 8 && b[1] > 8 && b[3] < innerHeight - 8;
+          const edgeSafe = slot.cls === 'pos-right' ? p.x > 8 : slot.cls === 'pos-left' ? p.x < innerWidth - 8 : (p.x - w / 2 > 8 && p.x + w / 2 < innerWidth - 8);
+          if (isSel || hovered === m.loc.id || m.loc.id === 'jerusalem' || (inside && edgeSafe && free(b))) { on = true; placed.push(b); m.el.classList.add(slot.cls); if (slot.cls === 'pos-left' || slot.cls === 'pos-right') m.el.style.marginLeft = `${slot.dx}px`; break; }
+        }
+        if (!on && !isSel && hovered !== m.loc.id) { m.group.visible = false; m.label.visible = false; }
+      } else {
+        const w = (isSel ? (m.w || 120) * 1.3 : (m.w || m.loc.name.length * 8.4)) + 10;
+        const b = boxAt(m.label, w, isSel ? 30 : Math.max(22, (m.h || 20) + 4), isSel ? -58 : -20);
+        if (isSel || hovered === m.loc.id || (labelReady(m, dist) && free(b))) { on = true; placed.push(b); }
+      }
     }
     m.el.classList.toggle('on', on); m.el.classList.toggle('sel', !!isSel);
   }

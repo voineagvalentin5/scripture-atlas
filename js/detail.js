@@ -10,7 +10,7 @@ export function createDetail({ THREE, scene, R, toVec, mobile, asset, getMode, s
   // phones: one zoom level coarser, fewer tiles, fewer parallel requests, a smaller cache
   const CFG = mobile ? { maxZ: 12, maxTiles: 16, conc: 3, cache: 40, bias: -1 } : { maxZ: 14, maxTiles: 48, conc: 6, cache: 140, bias: 0 };   // z14 is Sentinel-2's native 10 m
   const TILE_ALT = 26, DETAIL_ALT = 30, CORE_ALT = 7;   // altitudes (globe units; R = 100 = 6371 km) where each layer begins
-  const st = { enabled: true, requested: 0, loaded: 0, failed: 0, visible: 0, z: 0, pauseUntil: 0, fails: 0, lastKey: '', detail: null, detailP: null, hs: [], hsP: null, fade: 0 };
+  const st = { enabled: true, requested: 0, loaded: 0, failed: 0, visible: 0, z: 0, pauseUntil: 0, fails: 0, lastKey: '', detail: null, detailP: null, hs: [], hsP: null, fade: 0, flat: 0 };
   const merc = (lat) => { const s = Math.sin(Math.max(-85.05, Math.min(85.05, lat)) * Math.PI / 180); return 0.5 - Math.log((1 + s) / (1 - s)) / (4 * Math.PI); };
   const lat2 = (my) => 90 - 360 * Math.atan(Math.exp((my - 0.5) * 2 * Math.PI)) / Math.PI;
   const colorFrag = /* glsl */`
@@ -28,12 +28,19 @@ export function createDetail({ THREE, scene, R, toVec, mobile, asset, getMode, s
   const vert = 'varying vec2 vUv; varying vec3 vN; void main(){ vUv = uv; vN = normalize(normalMatrix * normalize(position)); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }';
   // same colour treatment and sun as the globe shader (js/app.js), without its coarse relief bump
   const tileMat = (tex) => new THREE.ShaderMaterial({
-    uniforms: { map: { value: tex }, mode: { value: 0 }, sun: { value: sun }, op: { value: 0 } },
+    uniforms: { map: { value: tex }, mode: { value: 0 }, sun: { value: sun }, op: { value: 0 }, flatK: { value: st.flat } },
     vertexShader: vert, transparent: true, depthWrite: false,   // depth-tested: pins and labels above the ground stay on top
-    fragmentShader: colorFrag + `uniform sampler2D map; varying vec2 vUv; varying vec3 vN;
+    fragmentShader: colorFrag + `uniform sampler2D map; uniform float flatK; varying vec2 vUv; varying vec3 vN;
       void main(){ vec3 tex = texture2D(map, vUv).rgb * vec3(0.84, 0.86, 0.92);   // Sentinel-2 colours are warmer than Blue Marble
         float diff = smoothstep(-0.25, 1.0, dot(normalize(vN), sun));
         vec3 lit = styled(tex) * (vec3(0.13, 0.16, 0.24) + vec3(1.08, 0.94, 0.74) * diff * 1.05);
+        if (flatK > 0.001) {
+          float lum = dot(lit, vec3(0.299, 0.587, 0.114));
+          float water = smoothstep(0.02, 0.10, tex.b - max(tex.r, tex.g * 0.92));
+          vec3 shade = mix(vec3(0.045, 0.062, 0.086), vec3(0.27, 0.30, 0.28), smoothstep(0.10, 0.78, lum));
+          shade = mix(shade, vec3(0.035, 0.09, 0.15), water);
+          lit = mix(lit, shade, flatK);
+        }
         gl_FragColor = vec4(lit, op); }`,
   });
   // a curved patch between two longitudes and two Mercator rows; v runs linearly in Mercator y (as the image does)
@@ -180,6 +187,7 @@ export function createDetail({ THREE, scene, R, toVec, mobile, asset, getMode, s
     for (const [k, t] of tiles) {
       const on = want.has(k) && tf > 0; t.mesh.visible = on; if (on) { t.used = now; visible++; }
       t.mesh.material.uniforms.op.value = st.fade; t.mesh.material.uniforms.mode.value = mode;
+      t.mesh.material.uniforms.flatK.value = st.flat;
     }
     st.visible = group.visible ? visible : 0;
     onCredit(st.visible > 0);
@@ -206,6 +214,8 @@ export function createDetail({ THREE, scene, R, toVec, mobile, asset, getMode, s
   }
   // Flatten curved detail onto the regional map. k = 0 restores the globe.
   function setFlat(k, fromVec, flatPoint) {
+    st.flat = k;
+    for (const [, t] of tiles) t.mesh.material.uniforms.flatK.value = k;
     const apply = (mesh, radius) => {
       const pos = mesh.geometry.attributes.position; if (!pos) return;
       if (!mesh.userData.sphere) mesh.userData.sphere = pos.array.slice();

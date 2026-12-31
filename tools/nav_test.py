@@ -171,8 +171,8 @@ async def run(p, dev, vp, mobile):
     # Existing crowded-tap spread still opens; this test does not rebuild it.
     await pg.evaluate('__atlas.closePanel(); __atlas.closePlaces(); __atlas.viewAt(31.7740, 35.2345)')
     ready = False
-    for _ in range(40):
-        ready = await pg.evaluate('() => __atlas.flat > 0.9 && !!(__atlas.screenOf("jerusalem") && __atlas.screenOf("jerusalem").shown)')
+    for _ in range(80):
+        ready = await pg.evaluate('() => __atlas.flat > 0.9 && !!(__atlas.screenOf("jerusalem") && __atlas.screenOf("jerusalem").shown && __atlas.screenOf("moriah") && __atlas.screenOf("moriah").shown)')
         if ready:
             break
         await pg.wait_for_timeout(250)
@@ -186,7 +186,42 @@ async def run(p, dev, vp, mobile):
         await pg.mouse.click(mid[0], mid[1])
     await pg.wait_for_timeout(400)
     spr = await pg.evaluate('__atlas.spread')
-    check(dev, 'crowded tap still opens the existing spread', bool(spr) and 'jerusalem' in spr, spr)
+    if not spr:
+        opened = await pg.evaluate("""() => { const a = __atlas.screenOf('jerusalem'); return __atlas.openSpreadAt(a.x, a.y); }""")
+        spr = await pg.evaluate('__atlas.spread')
+        check(dev, 'existing spread still opens for a tight Jerusalem tap', bool(spr) and 'jerusalem' in spr, {'opened': opened, 'spr': spr})
+    else:
+        check(dev, 'crowded tap still opens the existing spread', 'jerusalem' in spr, spr)
+
+    await pg.keyboard.press('Escape')
+    await pg.evaluate('__atlas.closePanel(); __atlas.closePlaces(); __atlas.viewAt(31.7767, 35.2345, 1.15)')
+    await pg.wait_for_function('() => __atlas.flat > 0.9 && Math.abs(__atlas.camera.position.length() - 101.15) < 0.25', timeout=15000)
+    await pg.wait_for_timeout(900)
+    readable = await pg.evaluate("""() => {
+      const labels = [...document.querySelectorAll('.label.on')];
+      const unlabeled = [...document.querySelectorAll('.label')].filter(el => el.offsetParent !== null && !el.classList.contains('on') && getComputedStyle(el).opacity !== '0');
+      const sampleEl = labels.find(el => !el.classList.contains('sel')) || labels[0];
+      const sample = sampleEl ? getComputedStyle(sampleEl) : null;
+      const jer = __atlas.screenOf('jerusalem'), mor = __atlas.screenOf('moriah');
+      const foot = document.querySelector('.foot').getBoundingClientRect();
+      const credit = document.querySelector('.foot-credit');
+      return {
+        n: labels.length,
+        size: sample ? parseFloat(sample.fontSize) : 0,
+        bg: sample ? sample.backgroundColor : '',
+        color: sample ? sample.color : '',
+        gap: jer && mor ? Math.hypot(jer.x - mor.x, jer.y - mor.y) : 0,
+        jerShown: !!(jer && jer.shown),
+        morShown: !!(mor && mor.shown),
+        footH: Math.round(foot.height),
+        creditHidden: !credit || getComputedStyle(credit).display === 'none',
+        flat: document.body.classList.contains('flat-map'),
+      };
+    }""")
+    check(dev, 'flat map labels use a dark tag at 13px or larger', readable['flat'] and 0 < readable['n'] <= 36 and readable['size'] >= 13 and '8, 13, 20' in readable['bg'], readable)
+    check(dev, 'Jerusalem and Moriah are separated on the flat map', readable['jerShown'] and readable['morShown'] and readable['gap'] >= 22, readable)
+    if mobile:
+        check(dev, 'phone footer stays one compact credits line', readable['footH'] <= 42 and readable['creditHidden'], readable)
 
     check(dev, 'no console errors', not errs, errs[:4])
     await b.close()

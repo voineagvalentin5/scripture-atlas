@@ -73,7 +73,7 @@ The older `#jerusalem` form still works. Other apps (e.g. Hive Scribe) can link 
 ## Using it
 - **Drag** to rotate, **scroll / pinch** to zoom. The globe auto-rotates when idle (never while a panel is open).
 - **Zoom buttons** (left on desktop, lower right on phones, large enough for a thumb): `+`, `−` and **Back to globe**.
-- **Globe first.** The atlas opens on the globe. Zoom in on a region and the view eases into a flat regional map, where pins and labels are easier to pick, especially on a phone. Zoom out and the globe returns. The same places, search, region jumps and place panels work in both views.
+- **Globe first.** The atlas opens on the globe. Zoom in on a region and the view eases into a flat regional map, where pins and labels are easier to pick, especially on a phone. Zoom out and the globe returns. The same places, search, region jumps and place panels work in both views. On the flat map the imagery darkens, pins grow a gold fill with a dark rim, and names sit on dark tags. Nearby pins that would overlap are fanned apart, and a pin whose name cannot fit is hidden until you zoom in.
 - **Region jumps** under the era chips: Israel & Judea, Galilee, Jerusalem, Egypt & Sinai, Mesopotamia, Asia Minor & Greece, Rome, and World.
 - **Places** opens a list of every place, grouped by region, Bible book or journey. Tap a name and the globe flies there.
   The search box still finds places, people, events and verses.
