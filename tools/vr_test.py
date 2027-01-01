@@ -3,7 +3,8 @@ tools/vendor/) emulating a Quest 3: the Enter VR button only appears where immer
 a tabletop globe and the menu in front of the viewer; a controller trigger and a hand pinch on a marker select it and show
 the place card; the menu changes era, year and kingdom map; grab spins the globe, two hands resize it; Exit VR restores the
 2D view and opens the Hive Scribe reference chosen in VR. Also: desktop and phone show no VR button without WebXR support,
-the Quest 2D page (?quest=1) has 44 px targets, and nothing outside the site is requested.
+the Quest 2D page (?quest=1) has 44 px targets, the glasses layout (?glasses=1) keeps essential UI inside 58° × 54°,
+and nothing outside the site is requested.
 Serve the folder (python3 -m http.server <port>) and run: python3 tools/vr_test.py [url]. Exit code 1 on any failure.
 Screenshots: preview/vr/."""
 import asyncio, math, pathlib, sys
@@ -66,6 +67,7 @@ async def frames(pg, n=6):   # wait for n real XR frames (software GL is slow; f
 async def aim(pg, kind, tgt_kind, tgt_id, side='right', at=None):
     t = await pg.evaluate(f"() => __atlas.vr.targetLocal({tgt_kind!r}, {tgt_id!r})")
     src = at or ([0.12, 1.25, -0.05] if side == 'right' else [-0.12, 1.25, -0.05])
+    if not t: raise RuntimeError(f'no VR target for {tgt_kind}:{tgt_id}')
     q = quat_to(src, t)
     await pg.evaluate(f"""() => {{ const d = window.__xrDevice, inp = d.{'controllers' if kind == 'controller' else 'hands'}[{side!r}];
       inp.position.set({src[0]}, {src[1]}, {src[2]}); inp.quaternion.set({q[0]}, {q[1]}, {q[2]}, {q[3]}); }}""")
@@ -237,12 +239,122 @@ async def vr(p):
     check(dev, 'the atlas page itself requests nothing outside the site except main analytics, close-zoom tiles, and the Hive Scribe reader frame', not bad, bad[:3])
     await b.close()
 
+async def glasses(p):
+    """Meta VR Glasses layout: URL force, hands-only use, and 58° × 54° angular bounds."""
+    ART = pathlib.Path('/opt/cursor/artifacts'); ART.mkdir(parents=True, exist_ok=True)
+
+    async def report_ok(pg, dev, name):
+        r = await pg.evaluate('() => __atlas.vr.angularReport()')
+        check(dev, name, r['layout'] == 'glasses' and r['inside'] and r['maxH'] <= 29.75 and r['maxV'] <= 27.75, {k: r[k] for k in ('layout', 'maxH', 'maxV', 'inside', 'r')})
+        return r
+
+    # Quest 3 stays on the Quest layout unless asked; glasses=1 forces the narrow layout
+    dev = 'glasses'
+    b = await p.chromium.launch(args=ARGS)
+    ctx = await b.new_context(viewport={'width': 1440, 'height': 900})
+    await ctx.add_init_script(IWER + "\n;(() => { const d = new IWER.XRDevice(IWER.metaQuest3); d.installRuntime({ forceInstall: true }); window.__xrDevice = d; })();")
+    pg, errs, ext = await boot(ctx, URL)
+    await pg.wait_for_function("() => !document.querySelector('#vr-btn').hidden", timeout=10000)
+    check(dev, 'Quest 3: Glasses layout control appears with Enter VR', await pg.evaluate("() => !document.querySelector('#vr-glasses').hidden"))
+    await pg.click('#vr-btn'); await pg.wait_for_function('() => __atlas.vr.presenting', timeout=15000); await frames(pg, 12)
+    d = await pg.evaluate('() => __atlas.vr.debug()')
+    check(dev, 'emulated Quest 3 keeps the Quest layout and 1.1 m globe', d['layout'] == 'quest' and abs(d['r'] - 0.55) < 1e-6, d)
+    await pg.evaluate("() => __atlas.vr.session.end()"); await pg.wait_for_function('() => !__atlas.vr.presenting', timeout=10000)
+    await b.close()
+
+    b = await p.chromium.launch(args=ARGS)
+    ctx = await b.new_context(viewport={'width': 1440, 'height': 900})
+    await ctx.add_init_script(IWER + "\n;(() => { const d = new IWER.XRDevice(IWER.metaVRGlasses); d.installRuntime({ forceInstall: true }); window.__xrDevice = d; })();")
+    pg, errs, ext = await boot(ctx, URL + '?glasses=1')
+    await pg.wait_for_function("() => !document.querySelector('#vr-btn').hidden", timeout=10000)
+    check(dev, '?glasses=1 marks the Glasses layout control pressed', await pg.evaluate("() => document.querySelector('#vr-glasses').getAttribute('aria-pressed')") == 'true')
+    await pg.click('#vr-btn'); await pg.wait_for_function('() => __atlas.vr.presenting', timeout=15000); await frames(pg, 16)
+    d = await pg.evaluate('() => __atlas.vr.debug()')
+    check(dev, '?glasses=1 uses the glasses layout and a 0.56 m globe', d['layout'] == 'glasses' and abs(d['r'] - 0.28) < 1e-6 and d['menuVisible'] and not d['infoVisible'], d)
+    await report_ok(pg, dev, 'glasses start: menu, globe and key labels sit inside 58° × 54°')
+    await snap(pg, OUT / 'vr-glasses-after-globe.png'); await snap(pg, ART / 'vr-glasses-after-globe.png')
+
+    await pg.evaluate("() => { window.__xrDevice.primaryInputMode = 'hand'; }"); await frames(pg, 10)
+    d = await pg.evaluate('() => __atlas.vr.debug()')
+    check(dev, 'glasses: both hands connect', sum(1 for i in d['inputs'] if i['connected'] and i['hand']) == 2, d['inputs'])
+    await aim(pg, 'hand', 'marker', 'jerusalem'); await pinch(pg); await frames(pg, 8)
+    d = await pg.evaluate('() => __atlas.vr.debug()'); sel = await pg.evaluate('() => __atlas.selected')
+    check(dev, 'glasses hands: pinch Jerusalem opens the place card', sel and sel['id'] == 'jerusalem' and d['infoVisible'] and d['loc'] == 'jerusalem', [sel, d])
+    check(dev, 'glasses: Jerusalem card lists nearby places that a hand cannot separate', len(d['nearby']) >= 1, d['nearby'])
+    await report_ok(pg, dev, 'glasses Jerusalem card (About) stays inside 58° × 54°')
+    await snap(pg, OUT / 'vr-glasses-after-jerusalem.png'); await snap(pg, ART / 'vr-glasses-after-jerusalem.png')
+
+    await aim(pg, 'hand', 'info', 'gpage:1'); await pinch(pg); await frames(pg, 6)
+    d = await pg.evaluate('() => __atlas.vr.debug()')
+    check(dev, 'glasses card: next page shows the KJV verses', d['infoPage'] == 1, d)
+    await report_ok(pg, dev, 'glasses Jerusalem verses page stays inside 58° × 54°')
+    await aim(pg, 'hand', 'info', 'scribe'); await pinch(pg)
+    ps = (await pg.evaluate('() => __atlas.vr.debug()'))['pendingScribe']
+    check(dev, 'glasses card: Hive Scribe reference can be queued by pinch', bool(ps) and 'scribe.codex-hive.com' in ps['url'], ps)
+    await aim(pg, 'hand', 'info', 'gpage:1'); await pinch(pg); await frames(pg, 6)
+    d = await pg.evaluate('() => __atlas.vr.debug()')
+    check(dev, 'glasses card: Also here page lists the nearby places', d['infoPage'] == 2 and len(d['nearby']) >= 1, d)
+    await report_ok(pg, dev, 'glasses Also here page stays inside 58° × 54°')
+    nb = d['nearby'][0]
+    await aim(pg, 'hand', 'info', 'near:' + nb); await pinch(pg); await frames(pg, 6)
+    s2 = await pg.evaluate('() => __atlas.selected')
+    check(dev, f'glasses Also here: pinch opens {nb}', s2 and s2['id'] == nb, s2)
+    await report_ok(pg, dev, 'glasses nearby place card stays inside 58° × 54°')
+
+    await aim(pg, 'hand', 'info', 'gview:menu'); await pinch(pg); await frames(pg, 6)
+    check(dev, 'glasses: Menu returns to the control panel', (await pg.evaluate('() => __atlas.vr.debug()'))['menuVisible'])
+    await aim(pg, 'hand', 'menu', 'era:nt'); await pinch(pg); await frames(pg, 6)
+    check(dev, 'glasses menu: New Test. era by pinch', await pg.evaluate('() => __atlas.era') == 'nt')
+    await aim(pg, 'hand', 'menu', 'gpage:1'); await pinch(pg); await frames(pg, 4)
+    await aim(pg, 'hand', 'menu', 'year:-100'); await pinch(pg); await frames(pg, 4)
+    check(dev, 'glasses menu: timeline step by pinch', await pg.evaluate('() => __atlas.year') == -70)
+    await aim(pg, 'hand', 'menu', 'gpage:1'); await pinch(pg); await frames(pg, 4)
+    await report_ok(pg, dev, 'glasses globe-size page stays inside 58° × 54°')
+    await aim(pg, 'hand', 'menu', 'size:1.25'); await pinch(pg); await frames(pg, 30)
+    d = await pg.evaluate('() => __atlas.vr.debug()')
+    check(dev, 'glasses: + enlarges the globe without moving the head', d['r'] > 0.28, d['r'])
+    await report_ok(pg, dev, 'glasses after resize: controls, globe and labels stay inside 58° × 54°')
+    cam = await pg.evaluate('() => [__atlas.camera.position.x, __atlas.camera.position.y, __atlas.camera.position.z]')
+    await aim(pg, 'hand', 'menu', 'recenter'); await pinch(pg); await frames(pg, 10)
+    d = await pg.evaluate('() => __atlas.vr.debug()')
+    cam2 = await pg.evaluate('() => [__atlas.camera.position.x, __atlas.camera.position.y, __atlas.camera.position.z]')
+    check(dev, 'glasses Recenter restores the 0.56 m globe and does not move the head', abs(d['r'] - 0.28) < 1e-6 and cam == cam2, [d['r'], cam, cam2])
+    await report_ok(pg, dev, 'glasses after Recenter stays inside 58° × 54°')
+    await aim(pg, 'hand', 'menu', 'exit'); await pinch(pg)
+    await pg.wait_for_function('() => !__atlas.vr.presenting', timeout=10000)
+    check(dev, 'glasses hands: Exit VR restores the 2D view', not await pg.evaluate('() => __atlas.vr.presenting'))
+    check(dev, 'glasses session: no console errors', not errs, errs[:3])
+    await b.close()
+
+    # Reliable auto-detect: narrow the emulated XR projection (IWER glasses keep a wide projection and only mask)
+    b = await p.chromium.launch(args=ARGS)
+    ctx = await b.new_context(viewport={'width': 1440, 'height': 900})
+    await ctx.add_init_script(IWER + "\n;(() => { const d = new IWER.XRDevice(IWER.metaQuest3); d.installRuntime({ forceInstall: true }); window.__xrDevice = d; })();")
+    pg, errs, ext = await boot(ctx, URL)
+    await pg.click('#vr-btn'); await pg.wait_for_function('() => __atlas.vr.presenting', timeout=15000); await frames(pg, 10)
+    await pg.evaluate('() => { window.__xrDevice.fovy = 50 * Math.PI / 180; }'); await frames(pg, 16)
+    d = await pg.evaluate('() => __atlas.vr.debug()')
+    check(dev, 'narrow XR view FOV switches to the glasses layout', d['layout'] == 'glasses' and d['fov'] and d['fov']['h'] <= 80 and d['fov']['v'] <= 76, d)
+    await report_ok(pg, dev, 'auto glasses layout from narrow XR view stays inside 58° × 54°')
+    await b.close()
+
+    b = await p.chromium.launch(args=ARGS)
+    ctx = await b.new_context(viewport={'width': 1440, 'height': 900})
+    await ctx.add_init_script(IWER + "\n;(() => { const d = new IWER.XRDevice(IWER.metaQuest3); d.installRuntime({ forceInstall: true }); window.__xrDevice = d; })();")
+    pg, errs, ext = await boot(ctx, URL + '?glasses=0')
+    await pg.click('#vr-btn'); await pg.wait_for_function('() => __atlas.vr.presenting', timeout=15000)
+    await pg.evaluate('() => { window.__xrDevice.fovy = 50 * Math.PI / 180; }'); await frames(pg, 16)
+    d = await pg.evaluate('() => __atlas.vr.debug()')
+    check(dev, '?glasses=0 keeps the Quest layout even if the XR view is narrowed', d['layout'] == 'quest' and abs(d['r'] - 0.55) < 1e-6, d)
+    await b.close()
+
 async def main():
     async with async_playwright() as p:
         await no_xr(p, 'desktop', {'width': 1440, 'height': 900}, False)
         await no_xr(p, 'phone', {'width': 390, 'height': 844}, True)
         await quest_2d(p)
         await vr(p)
+        await glasses(p)
     print(f'\n{len(fails)} failure(s)')
     sys.exit(1 if fails else 0)
 asyncio.run(main())
