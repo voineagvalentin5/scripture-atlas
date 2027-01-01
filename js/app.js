@@ -1641,9 +1641,9 @@ function updateFlat() {
 // ---------- loop ----------
 const clock = new THREE.Clock(), sp = new THREE.Vector3();
 function prio(m) { if (selected && selected.id === m.loc.id) return 1000; if (hovered === m.loc.id) return 900; const r = RANK.indexOf(m.loc.id); return r >= 0 ? 100 - r : (m.minor ? 0 : 20) + Math.min(9, (m.loc.mentions || 0) / 60); }
-function frame() {
+function frame(_xrTime, xrFrame) {
   const now = performance.now(), t = clock.getElapsedTime();
-  if (renderer.xr.isPresenting) { frameVR(now, t); return; }
+  if (renderer.xr.isPresenting) { frameVR(now, t, xrFrame); return; }
   if (flight) stepFlight(now); else { controls.autoRotate = !panelOpen && now - lastInteraction > IDLE_MS && camera.position.length() - R > 15; controls.update(); }   // no idle spin close to the ground
   if (zoomTo != null && !flight) {   // eased wheel / pinch zoom on altitude
     const a = camera.position.length() - R; let na = a + (zoomTo - a) * 0.22;
@@ -1803,7 +1803,7 @@ function restoreGlobeForVR() {
     m.w = 0; m.h = 0;
   }
 }
-function frameVR(now, t) {
+function frameVR(now, t, xrFrame) {
   if (flight) { flight = null; controls.enabled = false; }
   if (FLAT.k > 0.001 || flatPlane.visible) restoreGlobeForVR();
   VR.headGlobe(camW);   // the head, in globe space
@@ -1829,7 +1829,7 @@ function frameVR(now, t) {
     target.scale.setScalar(15 + 1.2 * Math.sin(t * 2.4)); target.material.rotation = t * 0.12;
     haloGlow.scale.setScalar(7 + 1.2 * Math.sin(t * 2.6)); haloGlow.material.opacity = 0.4 + 0.1 * Math.sin(t * 2.6);
   }
-  VR.update(t);
+  VR.update(t, xrFrame);
   globeMat.uniforms.modelRot.value.setFromMatrix4(globe.matrixWorld);
   renderer.render(scene, camera);
 }

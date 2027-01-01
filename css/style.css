@@ -643,7 +643,9 @@ body.flat-map .cluster span{font-size:14px;color:#F5E3B7;background:rgba(8,13,20
 .vr-btn[hidden]{display:none}
 .vr-btn svg{width:22px;height:22px;flex:none}
 .vr-btn:hover,.vr-btn:focus-visible{border-color:var(--honey-hi);outline:none;box-shadow:0 0 18px rgba(232,188,101,.25)}
-@media (max-width:760px){ .vr-btn{top:auto;bottom:calc(var(--foot-h) + 150px)} }
+.vr-glasses{top:calc(50% + 128px);font-size:13px}
+.vr-glasses[aria-pressed="true"]{border-color:var(--honey);background:rgba(232,188,101,.18)}
+@media (max-width:760px){ .vr-btn{top:auto;bottom:calc(var(--foot-h) + 150px)} .vr-glasses{bottom:calc(var(--foot-h) + 96px)} }
 
 /* ---------- headset browsers (Quest, Pico, Wolvic; or ?quest=1): every target at least 44 px, larger text, nothing hover-only ---------- */
 html.xr-device .chip{height:44px;padding:0 18px;font-size:15px}
@@ -663,6 +665,7 @@ html.xr-device .layers-pop .grp,html.xr-device .layers-pop .fine,html.xr-device 
 html.xr-device .foot{font-size:13px}
 html.xr-device .label{font-size:18px}
 html.xr-device .vr-btn{min-height:52px;font-size:16px}
+html.xr-device .vr-glasses{min-height:52px;font-size:15px}
 html.xr-device .help{font-size:15px}
 html.xr-device .e-chips button,html.xr-device .e-place,html.xr-device .e-link{min-height:44px;font-size:15px;padding-left:12px;padding-right:12px}
 html.xr-device .p-terr{min-height:44px;align-items:center}

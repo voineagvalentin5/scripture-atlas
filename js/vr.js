@@ -1,4 +1,5 @@
 // Scripture Atlas — VR mode (WebXR immersive-vr), Codex Hive Labs. Built for the Meta Quest 3 / 3S browser first.
+// A glasses layout keeps essential UI inside Meta VR Glasses' 58° × 54° design area. Quest stays the default.
 //
 // How it works: the atlas scene is left as it is (globe of radius R scene units, markers, territories, routes), but
 // while in VR its objects sit in one "world" group, scaled and placed so the globe is a ~0.8 m tabletop globe in front
@@ -18,7 +19,11 @@ export function createVR(o) {
   const xr = renderer.xr;
   const V3 = THREE.Vector3, Y = new V3(0, 1, 0);
   const R_MIN = 0.15, R_MAX = 1.5, R_DEF = 0.55;           // globe radius in metres: 0.3 m to 3 m (room size) wide, 1.1 m at start
+  const R_GLASSES = 0.28;                                   // glasses default: 0.56 m globe, small enough for the 58° × 54° design area
   const GAP = 0.35;                                         // the globe's near side never comes closer than this to the head
+  const DESIGN_H = 29, DESIGN_V = 27;                       // half of Meta's 58° × 54° recommended design area
+  const NARROW_H = 80, NARROW_V = 76;                       // XR view FOV at or below this is treated as a glasses-class view
+  const GLASSES_Q = /[?&]glasses=1\b/.test(location.search), QUEST_Q = /[?&]glasses=0\b/.test(location.search);
   const rig = new THREE.Group(); rig.name = 'vr-rig'; rig.visible = false; scene.add(rig);      // the viewer, in metres (identity)
   const world = new THREE.Group(); world.name = 'vr-world'; scene.add(world);                     // the atlas, in globe space
   const worldInv = new THREE.Matrix4();
@@ -27,7 +32,9 @@ export function createVR(o) {
   scene.add = function (...objs) { if (S.on) { world.add(...objs.filter((x) => x !== rig && x !== world)); return this; } return protoAdd.apply(this, objs); };
   scene.remove = function (...objs) { if (S.on) world.remove(...objs); return protoRemove.apply(this, objs); };
   const S = { on: false, session: null, C: new V3(0, 1.15, -0.95), Q: new THREE.Quaternion(), r: R_DEF, rT: R_DEF, head0: new V3(0, 1.6, 0), fwd: new V3(0, 0, -1), right: new V3(1, 0, 0),
-    frames: 0, saved: null, nearby: [], pendingScribe: null, hover: null, hoverBtn: null, loc: null, lastLayer: null, stateSig: '', presses: 0, lastPress: null };
+    frames: 0, saved: null, nearby: [], pendingScribe: null, hover: null, hoverBtn: null, loc: null, lastLayer: null, stateSig: '', presses: 0, lastPress: null,
+    layout: GLASSES_Q ? 'glasses' : 'quest', layoutLock: GLASSES_Q || QUEST_Q ? (GLASSES_Q ? 'glasses' : 'quest') : null,
+    glassesView: 'menu', menuPage: 0, infoPage: 0, fov: null, fovVotes: 0 };
   const tmp = new V3(), tmp2 = new V3(), headW = new V3(), qd = new THREE.Quaternion(), ray = new THREE.Raycaster(), sphere = new THREE.Sphere(new V3(), R);
 
   // ---------- globe placement: metres = C + Q⁻¹·(globe space)/k, k = R / globe radius in metres ----------
@@ -42,7 +49,8 @@ export function createVR(o) {
     if (f.lengthSq() < 1e-4) f.set(0, 0, -1); f.normalize();
     S.fwd.copy(f); S.right.set(-f.z, 0, f.x);
     S.head0.copy(h);
-    S.C.copy(h).addScaledVector(f, 0.45 + S.r); S.C.y = Math.max(0.65, h.y - 0.33);   // in front, at chest height
+    if (S.layout === 'glasses') { S.C.copy(h).addScaledVector(f, 1.28); S.C.y = h.y - 0.16; }   // smaller globe, farther, still in front
+    else { S.C.copy(h).addScaledVector(f, 0.45 + S.r); S.C.y = Math.max(0.65, h.y - 0.33); }   // Quest: in front, at chest height
     if (resetOrientation) {   // the Holy Land faces the viewer, north up
       const d = o.toVec(31.5, 35.5, 1); d.y = 0; d.normalize();
       const zl = f.clone().negate(), xl = new V3().crossVectors(Y, zl), xw = new V3().crossVectors(Y, d);
@@ -58,10 +66,14 @@ export function createVR(o) {
     S.r = THREE.MathUtils.clamp(r, R_MIN, R_MAX);
     const h = camera.position, dx = S.C.x - h.x, dz = S.C.z - h.z, d = Math.hypot(dx, dz), need = S.r + GAP;
     if (d < need) { const ux = d > 1e-3 ? dx / d : S.fwd.x, uz = d > 1e-3 ? dz / d : S.fwd.z; S.C.x = h.x + ux * need; S.C.z = h.z + uz * need; }
+    if (S.layout === 'glasses') {   // keep the globe inside the design area by moving the globe, never the head
+      const dx2 = S.C.x - h.x, dz2 = S.C.z - h.z, d2 = Math.hypot(dx2, dz2), needG = (S.r + 0.05) / Math.tan(24 * Math.PI / 180);
+      if (d2 < needG) { const ux = d2 > 1e-3 ? dx2 / d2 : S.fwd.x, uz = d2 > 1e-3 ? dz2 / d2 : S.fwd.z; S.C.x = h.x + ux * needG; S.C.z = h.z + uz * needG; }
+    }
     applyRig();
   }
   // pins keep a readable size in metres at every globe size (they grow less than the globe and shrink less)
-  const pinScale = () => 1.15 * Math.pow(R_DEF / S.r, 0.7);
+  const pinScale = () => 1.15 * Math.pow((S.layout === 'glasses' ? R_GLASSES : R_DEF) / S.r, 0.7);
   function spin(q) { S.Q.premultiply(q.clone().invert()); S.Q.normalize(); applyRig(); }   // turn the globe by q (globe space)
 
   // ---------- canvas panels ----------
@@ -104,6 +116,7 @@ export function createVR(o) {
     if (!disabled) p.buttons.push({ id, x, y, w, h });
   }
   function drawInfo() {
+    if (glassesOn()) { drawInfoGlasses(); return; }
     const loc = S.loc; if (!loc) { info.mesh.visible = false; return; }
     const g = frame(info), W = info.pxW, pad = 60;
     button(info, 'close', W - 150, 34, 110, 92, '✕');
@@ -137,6 +150,7 @@ export function createVR(o) {
     info.tex.needsUpdate = true; info.mesh.visible = true;
   }
   function drawMenu() {
+    if (glassesOn()) { drawMenuGlasses(); return; }
     const st = api.state(), g = frame(menu), W = menu.pxW, pad = 48;
     g.fillStyle = GOLD; g.font = '600 52px Cinzel, Georgia, serif'; g.fillText('Scripture Atlas', pad, 96);
     g.fillStyle = MUTED; g.font = '500 30px Inter, system-ui, sans-serif'; g.fillText('VR', W - pad - 46, 92);
@@ -166,8 +180,99 @@ export function createVR(o) {
     S.stateSig = sig(st);
     menu.tex.needsUpdate = true; menu.mesh.visible = true;
   }
-  const sig = (st) => [st.era, st.year, st.layer, S.rT.toFixed(2), S.hoverBtn && S.hoverBtn.p === menu ? S.hoverBtn.id : ''].join('|');
+  const sig = (st) => [st.era, st.year, st.layer, S.rT.toFixed(2), S.layout, S.glassesView, S.menuPage, S.infoPage, S.hoverBtn && S.hoverBtn.p === menu ? S.hoverBtn.id : ''].join('|');
+  const glassesOn = () => S.layout === 'glasses';
+  function glassesFooter(p, y, extra) {
+    const W = p.pxW, pad = 48;
+    button(p, 'gpage:-1', pad, y, 112, 92, '◀', { small: true });
+    button(p, 'gpage:1', pad + 124, y, 112, 92, '▶', { small: true });
+    if (extra) extra(pad + 248, y);
+    button(p, 'recenter', W - pad - 372, y, 176, 92, 'Recenter', { small: true });
+    button(p, 'exit', W - pad - 184, y, 184, 92, 'Exit VR', { small: true });
+  }
+  function drawMenuGlasses() {
+    const st = api.state(), g = frame(menu), W = menu.pxW, pad = 48;
+    g.fillStyle = GOLD; g.font = '600 52px Cinzel, Georgia, serif'; g.fillText('Scripture Atlas', pad, 88);
+    g.fillStyle = MUTED; g.font = '500 28px Inter, system-ui, sans-serif'; g.fillText('Glasses', W - pad - 110, 84);
+    const pages = ['Era', 'Time & maps', 'Globe'];
+    g.fillStyle = PARCH; g.font = '600 32px Inter, system-ui, sans-serif'; g.fillText(pages[S.menuPage] + `  ·  ${S.menuPage + 1} / 3`, pad, 140);
+    if (S.menuPage === 0) {
+      const eras = [{ id: 'all', label: 'All eras' }, ...st.eras.map((e) => ({ id: e.id, label: e.id === 'between' ? 'Between' : e.id === 'nt' ? 'New Test.' : e.label }))];
+      const bw = (W - pad * 2 - 16) / 2;
+      eras.forEach((e, i) => button(menu, 'era:' + e.id, pad + (i % 2) * (bw + 16), 168 + Math.floor(i / 2) * 108, bw, 96, e.label, { on: st.era === e.id, small: true }));
+    } else if (S.menuPage === 1) {
+      button(menu, 'year:-100', pad, 176, 280, 96, '◀ 100 yrs', { small: true });
+      button(menu, 'year:100', W - pad - 280, 176, 280, 96, '100 yrs ▶', { small: true });
+      g.fillStyle = PARCH; g.font = '600 40px Inter, system-ui, sans-serif'; g.textAlign = 'center'; g.fillText(st.year == null ? 'All eras' : st.yearLabel, W / 2, 238); g.textAlign = 'left';
+      button(menu, 'map:-1', pad, 300, 140, 96, '◀');
+      button(menu, 'map:1', W - pad - 140, 300, 140, 96, '▶');
+      g.fillStyle = st.layer ? GOLD_HI : MUTED; g.font = '600 34px Inter, system-ui, sans-serif'; g.textAlign = 'center';
+      let ln = st.layerName ? `${st.layerName}` : 'No map shown'; while (g.measureText(ln).width > W - pad * 2 - 320 && ln.length > 4) ln = ln.slice(0, -2) + '…';
+      g.fillText(ln, W / 2, 348); g.fillStyle = MUTED; g.font = '400 28px Inter, system-ui, sans-serif'; g.fillText(st.layerDate || '', W / 2, 388); g.textAlign = 'left';
+      button(menu, 'map:toggle', pad, 420, W - pad * 2, 96, st.layer ? 'Hide kingdom map' : 'Show kingdom map', { small: true, on: !!st.layer });
+    } else {
+      g.fillStyle = MUTED; g.font = '600 28px Inter, system-ui, sans-serif'; g.fillText(`GLOBE SIZE · ${(S.rT * 2).toFixed(1)} m`, pad, 176);
+      const gw = (W - pad * 2 - 16) / 2;
+      button(menu, 'size:0.8', pad, 200, gw, 100, '−', { disabled: S.rT <= R_MIN + 1e-6 });
+      button(menu, 'size:1.25', pad + gw + 16, 200, gw, 100, '+', { disabled: S.rT >= R_MAX - 1e-6 });
+      button(menu, 'size:reset', pad, 320, W - pad * 2, 96, 'Reset size', { small: true });
+      g.fillStyle = MUTED; g.font = '400 28px Inter, system-ui, sans-serif';
+      wrap(g, 'Hands: pinch a light to open its card, pinch-drag to spin, two hands to resize. Recenter puts the globe and this panel back in front of you.', pad, 460, W - pad * 2, 36, 3);
+    }
+    glassesFooter(menu, menu.pxH - 132, (x, y) => { if (S.loc) button(menu, 'gview:info', x, y, 176, 92, 'Place card', { small: true }); });
+    S.stateSig = sig(st);
+    menu.tex.needsUpdate = true; menu.mesh.visible = S.glassesView !== 'info' || !S.loc;
+  }
+  function infoPages() {
+    const nb = (S.nearby || []).map((id) => o.markers.find((m) => m.loc.id === id)).filter(Boolean);
+    return nb.length ? ['About', 'Verses', 'Also here'] : ['About', 'Verses'];
+  }
+  function drawInfoGlasses() {
+    const loc = S.loc; if (!loc) { info.mesh.visible = false; return; }
+    const g = frame(info), W = info.pxW, pad = 56;
+    const pages = infoPages(); if (S.infoPage >= pages.length) S.infoPage = 0;
+    button(info, 'close', W - 150, 28, 110, 92, '✕');
+    g.fillStyle = GOLD; g.font = '600 56px Cinzel, "Cormorant Garamond", Georgia, serif'; g.textBaseline = 'alphabetic';
+    let y = wrap(g, loc.name, pad, 100, W - pad * 2 - 130, 66, 2) + 4;
+    g.fillStyle = MUTED; g.font = '600 28px Inter, system-ui, sans-serif'; g.fillText(pages[S.infoPage] + `  ·  ${S.infoPage + 1} / ${pages.length}`, pad, y + 28); y += 56;
+    const qs = loc.quotes || (loc.verses || []).map((v) => ({ ref: v, snippet: '' }));
+    const nb = (S.nearby || []).map((id) => o.markers.find((m) => m.loc.id === id)).filter(Boolean);
+    if (S.infoPage === 0) {
+      g.font = '500 30px Inter, system-ui, sans-serif'; let x = pad;
+      for (const e of loc.eras || []) { const t = api.eraLabel(e), w = g.measureText(t).width + 34; if (x + w > W - pad) break; roundRect(g, x, y - 4, w, 48, 24); g.fillStyle = 'rgba(232,188,101,0.16)'; g.fill(); g.fillStyle = GOLD_HI; g.fillText(t, x + 17, y + 31); x += w + 12; }
+      y += 78;
+      if (loc.conf && loc.conf.level === 'low') { g.fillStyle = MUTED; g.font = 'italic 500 32px Inter, system-ui, sans-serif'; y = wrap(g, 'Location uncertain — the marker shows a traditional or proposed identification.', pad, y, W - pad * 2, 42, 3) + 10; }
+      g.fillStyle = PARCH; g.font = '400 38px Inter, system-ui, sans-serif';
+      wrap(g, loc.description || '', pad, y, W - pad * 2, 50, 8);
+    } else if (S.infoPage === 1) {
+      g.fillStyle = GOLD; g.font = '600 32px Inter, system-ui, sans-serif'; g.fillText('VERSES (KJV)', pad, y); y += 52;
+      for (const q of qs) {
+        if (y > info.pxH - 280) break;
+        g.fillStyle = GOLD_HI; g.font = '600 38px Inter, system-ui, sans-serif'; g.fillText(q.ref, pad, y); y += 48;
+        if (q.snippet) { g.fillStyle = '#C9C1AE'; g.font = 'italic 400 36px "Crimson Pro", Georgia, serif'; y = wrap(g, '“' + q.snippet + '”', pad + 16, y, W - pad * 2 - 16, 46, 3) + 16; }
+        else y += 8;
+      }
+      const ref = qs[0] && qs[0].ref, url = ref && api.scribeUrl(ref), queued = S.pendingScribe && S.pendingScribe.url === url;
+      if (url) button(info, 'scribe', pad, info.pxH - 248, W - pad * 2, 96, queued ? `✓ ${ref} opens in Hive Scribe after VR` : `Read ${ref} in Hive Scribe (after VR)`, { on: queued, small: true });
+    } else {
+      g.fillStyle = MUTED; g.font = '600 30px Inter, system-ui, sans-serif'; g.fillText('ALSO HERE', pad, y); y += 24;
+      nb.forEach((m, i) => button(info, 'near:' + m.loc.id, pad, y + i * 108, W - pad * 2, 96, m.loc.name.replace(/\s*\(.*\)$/, ''), { small: true }));
+    }
+    g.fillStyle = MUTED; g.font = '400 26px Inter, system-ui, sans-serif'; g.fillText('Scripture: King James Version (public domain) · Places: OpenBible.info (CC BY 4.0)', pad, info.pxH - 148);
+    glassesFooter(info, info.pxH - 132, (x, yb) => button(info, 'gview:menu', x, yb, 176, 92, 'Menu', { small: true }));
+    info.tex.needsUpdate = true; info.mesh.visible = S.glassesView === 'info';
+  }
   function layoutPanels() {   // beside the user (not the globe), so a room-size globe never swallows them
+    if (glassesOn()) {   // one panel, lower centre, inside the 58° × 54° design area; placed at recenter, not head-locked
+      const dist = 0.98, down = 0.30;
+      const place = (mesh, sx, sy) => { mesh.position.copy(S.head0).addScaledVector(S.fwd, dist); mesh.position.y = S.head0.y - down; mesh.scale.set(sx, sy, 1); };
+      place(info.mesh, 0.50 / info.w, 0.40 / info.h);
+      place(menu.mesh, 0.50 / menu.w, 0.40 / menu.h);
+      const showInfo = S.glassesView === 'info' && !!S.loc;
+      info.mesh.visible = showInfo; menu.mesh.visible = !showInfo;
+      return;
+    }
+    info.mesh.scale.set(1, 1, 1); menu.mesh.scale.set(1, 1, 1);
     const y = Math.max(0.8, S.head0.y - 0.2);
     info.mesh.position.copy(S.head0).addScaledVector(S.fwd, 0.62).addScaledVector(S.right, 0.72); info.mesh.position.y = y + 0.02;
     menu.mesh.position.copy(S.head0).addScaledVector(S.fwd, 0.62).addScaledVector(S.right, -0.72); menu.mesh.position.y = y - 0.04;
@@ -180,6 +285,13 @@ export function createVR(o) {
     S.presses++; S.lastPress = id; pulse(src, 0.5, 30);
     const [k, v] = id.split(':');
     if (k === 'close') { api.closePanel(); return; }
+    if (k === 'gview') { S.glassesView = v === 'info' && S.loc ? 'info' : 'menu'; layoutPanels(); drawMenu(); drawInfo(); return; }
+    if (k === 'gpage') {
+      const dir = +v;
+      if (S.glassesView === 'info' && S.loc) { const n = infoPages().length; S.infoPage = (S.infoPage + dir + n) % n; drawInfo(); }
+      else { S.menuPage = (S.menuPage + dir + 3) % 3; drawMenu(); }
+      return;
+    }
     if (k === 'near') { const cur = S.loc && S.loc.id; S.nearby = [cur, ...S.nearby.filter((x) => x !== v)].filter(Boolean); api.select(v); return; }
     if (k === 'scribe') { const ref = (S.loc.quotes ? S.loc.quotes[0].ref : S.loc.verses[0]), url = api.scribeUrl(ref); S.pendingScribe = S.pendingScribe && S.pendingScribe.url === url ? null : { url, ref }; drawInfo(); return; }
     if (k === 'era') { api.setEra(v); }
@@ -189,8 +301,8 @@ export function createVR(o) {
       if (v === 'toggle') { if (st.layer) { S.lastLayer = st.layer; api.setLayer(null); } else api.setLayer(S.lastLayer || L[L.length - 1].id); }
       else { const i = L.findIndex((l) => l.id === st.layer); const n = i < 0 ? (+v > 0 ? 0 : L.length - 1) : (i + +v + L.length) % L.length; api.setLayer(L[n].id); }
     }
-    else if (k === 'size') setRadius(v === 'reset' ? R_DEF : S.rT * +v);
-    else if (k === 'recenter') { S.r = S.rT = R_DEF; recenter(true); }
+    else if (k === 'size') setRadius(v === 'reset' ? (glassesOn() ? R_GLASSES : R_DEF) : S.rT * +v);
+    else if (k === 'recenter') { S.r = S.rT = glassesOn() ? R_GLASSES : R_DEF; recenter(true); }
     else if (k === 'exit') { exit(); return; }
     drawMenu();
   }
@@ -212,7 +324,7 @@ export function createVR(o) {
   const RANKED = ['jerusalem', 'babylon', 'rome', 'sinai', 'nineveh', 'ur', 'athens', 'ephesus', 'galilee', 'bethlehem', 'damascus', 'antioch', 'corinth', 'nazareth'];
   const rankOf = (m) => (S.loc && S.loc.id === m.loc.id ? -2 : m.loc.id === S.hover ? -1 : RANKED.indexOf(m.loc.id));
   function updateLabels() {
-    const k = R / S.r, hgt = 0.022 * THREE.MathUtils.clamp(Math.sqrt(S.r / R_DEF), 0.85, 1.7);   // ~2 cm tall at the start size, a bit taller on a big (farther) globe
+    const k = R / S.r, baseR = glassesOn() ? R_GLASSES : R_DEF, hgt = (glassesOn() ? 0.028 : 0.022) * THREE.MathUtils.clamp(Math.sqrt(S.r / baseR), 0.85, 1.7);   // ~2 cm tall at the Quest start size; glasses labels a little taller so they stay readable farther away
     const want = new Map();
     for (const m of o.markers) {
       if (!m.group.visible) continue;
@@ -228,7 +340,14 @@ export function createVR(o) {
       const s = labelSprite(m.loc.name.replace(/\s*\(.*\)$/, ''));
       s.position.copy(p); tmp.copy(p).normalize(); s.position.addScaledVector(tmp, 1.2);
       const big = id === S.hover || (S.loc && S.loc.id === id) ? 1.35 : 1;
-      s.scale.set(hgt * k * s.userData.aspect * big, hgt * k * big, 1); s.visible = true;
+      s.scale.set(hgt * k * s.userData.aspect * big, hgt * k * big, 1);
+      if (glassesOn()) {   // keep key labels inside the design area; skip a name that would sit outside it
+        const metres = toMetres(s.position.clone()); camera.getWorldPosition(headW);
+        tmp.copy(metres).sub(headW); const z = tmp.dot(S.fwd);
+        const hh = z > 0.05 ? Math.atan2(tmp.dot(S.right), z) * 180 / Math.PI : 180, vv = z > 0.05 ? Math.atan2(tmp.y, z) * 180 / Math.PI : 180;
+        if (Math.abs(hh) > DESIGN_H - 1.5 || Math.abs(vv) > DESIGN_V - 1.5) continue;
+      }
+      s.visible = true;
     }
   }
 
@@ -366,13 +485,17 @@ export function createVR(o) {
     rig.add(camera); rig.visible = true;
     if (o.stars) { S.starParent = o.stars.parent; rig.add(o.stars); o.stars.scale.setScalar(0.012); }   // stars stay put around the user (20-40 m) while the globe turns
     protoAdd.apply(world, scene.children.filter((x) => x !== rig && x !== world));
-    S.session = session; S.on = true; S.frames = 0; S.r = S.rT = R_DEF; S.pendingScribe = null;
+    S.session = session; S.on = true; S.frames = 0; S.pendingScribe = null; S.fov = null; S.fovVotes = 0;
+    if (S.layoutLock) S.layout = S.layoutLock;
+    else if (!glassesOn()) S.layout = 'quest';
+    S.r = S.rT = glassesOn() ? R_GLASSES : R_DEF; S.glassesView = 'menu'; S.menuPage = 0; S.infoPage = 0;
     session.addEventListener('end', onEnd);
     xr.setReferenceSpaceType('local-floor');
     await xr.setSession(session);
     try { if (session.supportedFrameRates && [...session.supportedFrameRates].includes(72) && session.updateTargetFrameRate) session.updateTargetFrameRate(72).catch(() => {}); } catch { /* optional */ }
     if (document.fonts && document.fonts.ready) await document.fonts.ready;
-    S.loc = api.selectedLoc(); recenter(true); drawMenu(); drawInfo();
+    S.loc = api.selectedLoc(); if (glassesOn()) S.glassesView = S.loc ? 'info' : 'menu';
+    recenter(true); drawMenu(); drawInfo();
     api.onEnter && api.onEnter();
     o.button && o.button.setAttribute('aria-pressed', 'true');
   }
@@ -383,7 +506,7 @@ export function createVR(o) {
     for (const st of inputs) { st.mode = null; st.dot.visible = false; }
     two = null; S.hover = null; api.setHover(null);
     for (const [, s] of labelCache) s.visible = false;
-    info.mesh.visible = false; menu.mesh.visible = false;
+    info.mesh.visible = false; menu.mesh.visible = false; info.mesh.scale.set(1, 1, 1); menu.mesh.scale.set(1, 1, 1);
     if (o.stars) { (S.starParent || scene).add(o.stars); o.stars.scale.setScalar(1); }
     protoAdd.apply(scene, world.children.filter((x) => !(x.isSprite && [...labelCache.values()].includes(x))));
     world.position.set(0, 0, 0); world.quaternion.identity(); world.scale.setScalar(1); world.updateMatrixWorld(true); worldInv.identity();
@@ -398,17 +521,53 @@ export function createVR(o) {
 
   // ---------- per-frame (called from the app's frame loop while presenting) ----------
   let lastT = 0;
-  function update(t) {
+  function fovFromProjection(m) {
+    if (!m || m.length < 16 || Math.abs(m[0]) < 1e-6 || Math.abs(m[5]) < 1e-6) return null;
+    const aL = Math.atan((1 - m[8]) / m[0]), aR = Math.atan((1 + m[8]) / m[0]);
+    const aD = Math.atan((1 - m[9]) / m[5]), aU = Math.atan((1 + m[9]) / m[5]);
+    const h = (aL + aR) * 180 / Math.PI, v = (aU + aD) * 180 / Math.PI;
+    if (!(h > 20 && h < 180 && v > 20 && v < 180)) return null;
+    return { h, v };
+  }
+  function measureViewFov(frame) {
+    if (!frame || !S.session) return null;
+    const space = xr.getReferenceSpace(); if (!space) return null;
+    let pose = null; try { pose = frame.getViewerPose(space); } catch { return null; }
+    if (!pose || !pose.views || !pose.views.length) return null;
+    let h = 0, v = 0, n = 0;
+    for (const view of pose.views) { const f = fovFromProjection(view.projectionMatrix); if (!f) continue; h = Math.max(h, f.h); v = Math.max(v, f.v); n++; }
+    return n ? { h, v } : null;
+  }
+  function applyLayout(name, why) {
+    if (S.layout === name) return;
+    S.layout = name; S.glassesView = S.loc ? 'info' : 'menu';
+    S.r = S.rT = glassesOn() ? R_GLASSES : R_DEF;
+    recenter(true); drawMenu(); drawInfo();
+    if (why && api.toast) api.toast(why);
+  }
+  function considerFov(frame) {
+    const fov = measureViewFov(frame); if (!fov) return;
+    S.fov = fov;
+    if (S.layoutLock || glassesOn()) return;
+    if (fov.h <= NARROW_H && fov.v <= NARROW_V) S.fovVotes++; else S.fovVotes = 0;
+    if (S.fovVotes >= 8) applyLayout('glasses');   // several agreeing frames: IWER glasses keep a wide projection and only mask the preview
+  }
+  function update(t, frame) {
     if (!S.on) return;
     const dt = lastT ? Math.min(0.1, t - lastT) : 0.016; lastT = t;
     S.frames++;
+    considerFov(frame);
     if (Math.abs(S.rT - S.r) > 1e-5) applyRadius(Math.abs(S.rT - S.r) < 0.002 ? S.rT : S.r + (S.rT - S.r) * (1 - Math.exp(-dt * 9)));
     if (S.frames === 3) recenter(true);   // the real head pose is known after the first frames
     updateInputs(dt);
     const st = api.state(); if (sig(st) !== S.stateSig) drawMenu();
     facePanels(); updateLabels();
   }
-  function showPlace(loc) { S.loc = loc || null; if (!loc) S.nearby = []; if (S.on) drawInfo(); }
+  function showPlace(loc) {
+    S.loc = loc || null; if (!loc) { S.nearby = []; S.glassesView = 'menu'; S.infoPage = 0; }
+    else { S.glassesView = 'info'; S.infoPage = 0; }
+    if (S.on) { drawInfo(); if (glassesOn()) { drawMenu(); layoutPanels(); } }
+  }
 
   // ---------- Enter VR button: shown only where immersive-vr is supported ----------
   async function initButton(btn) {
@@ -418,7 +577,49 @@ export function createVR(o) {
     if (!ok) return false;
     btn.hidden = false;
     btn.addEventListener('click', () => { if (S.session) exit(); else enter().catch((e) => { console.warn('VR could not start', e); api.toast && api.toast('VR could not start: ' + (e && e.message || e)); }); });
+    const tog = document.querySelector('#vr-glasses');
+    if (tog) {
+      tog.hidden = false;
+      const sync = () => { tog.setAttribute('aria-pressed', glassesOn() || S.layoutLock === 'glasses' ? 'true' : 'false'); };
+      if (GLASSES_Q) { S.layoutLock = 'glasses'; S.layout = 'glasses'; }
+      sync();
+      tog.addEventListener('click', () => {
+        const next = tog.getAttribute('aria-pressed') === 'true' ? 'quest' : 'glasses';
+        S.layoutLock = next; S.layout = next; sync();
+        if (S.on) applyLayout(next);
+      });
+    }
     return true;
+  }
+
+  function angularReport() {
+    camera.getWorldPosition(headW);
+    const head = headW, fwd = S.fwd, right = S.right, up = Y, pts = [];
+    const add = (name, p) => {
+      tmp.copy(p).sub(head);
+      const z = tmp.dot(fwd);
+      if (z <= 0.02) { pts.push({ name, h: 180, v: 180, behind: true }); return; }
+      pts.push({ name, h: Math.atan2(tmp.dot(right), z) * 180 / Math.PI, v: Math.atan2(tmp.dot(up), z) * 180 / Math.PI });
+    };
+    const corners = (mesh, w, h, name) => {
+      mesh.updateWorldMatrix(true, false);
+      for (const sx of [-0.5, 0.5]) for (const sy of [-0.5, 0.5]) add(name, new V3(sx * w * mesh.scale.x, sy * h * mesh.scale.y, 0).applyMatrix4(mesh.matrixWorld));
+    };
+    if (menu.mesh.visible) corners(menu.mesh, menu.w, menu.h, 'menu');
+    if (info.mesh.visible) corners(info.mesh, info.w, info.h, 'info');
+    tmp2.copy(S.C).sub(head); const dist = Math.max(1e-3, tmp2.length()), angR = Math.asin(Math.min(0.999, S.r / dist)) * 180 / Math.PI;
+    const ch = Math.atan2(tmp2.dot(right), tmp2.dot(fwd)) * 180 / Math.PI, cv = Math.atan2(tmp2.dot(up), tmp2.dot(fwd)) * 180 / Math.PI;
+    pts.push({ name: 'globe-left', h: ch - angR, v: cv }, { name: 'globe-right', h: ch + angR, v: cv }, { name: 'globe-up', h: ch, v: cv + angR }, { name: 'globe-down', h: ch, v: cv - angR });
+    for (const [text, s] of labelCache) if (s.visible) {
+      s.updateWorldMatrix(true, false);
+      const c = toMetres(s.getWorldPosition(new V3()));
+      const hw = Math.abs(s.scale.x) * world.scale.x / 2, hh = Math.abs(s.scale.y) * world.scale.y / 2;
+      add('label:' + text, c);
+      add('label:' + text, c.clone().addScaledVector(right, hw).addScaledVector(up, hh));
+      add('label:' + text, c.clone().addScaledVector(right, -hw).addScaledVector(up, -hh));
+    }
+    const maxH = pts.reduce((m, p) => Math.max(m, Math.abs(p.h)), 0), maxV = pts.reduce((m, p) => Math.max(m, Math.abs(p.v)), 0);
+    return { layout: S.layout, designH: 58, designV: 54, maxH, maxV, inside: maxH <= DESIGN_H + 0.75 && maxV <= DESIGN_V + 0.75, points: pts, fov: S.fov, r: S.r };
   }
 
   return {
@@ -430,8 +631,10 @@ export function createVR(o) {
     get session() { return S.session; },
     debug: () => ({ on: S.on, r: S.r, rTarget: S.rT, headGap: Math.hypot(S.C.x - camera.position.x, S.C.z - camera.position.z) - S.r, pinMetres: STEM * pinScale() * S.r / R, nearby: [...S.nearby], C: S.C.toArray(), globeScale: R / S.r, hover: S.hover, loc: S.loc && S.loc.id, pendingScribe: S.pendingScribe, presses: S.presses, lastPress: S.lastPress,
       menuVisible: menu.mesh.visible, infoVisible: info.mesh.visible, labels: [...labelCache].filter(([, s]) => s.visible).map(([t]) => t),
+      layout: S.layout, layoutLock: S.layoutLock, glassesView: S.glassesView, menuPage: S.menuPage, infoPage: S.infoPage, fov: S.fov,
       calls: renderer.info.render.calls, triangles: renderer.info.render.triangles,
       inputs: inputs.map((s) => ({ connected: !!s.src, hand: !!(s.src && s.src.hand), mode: s.mode })), markersVisible: o.markers.filter((m) => m.group.visible).length }),
+    angularReport,
     press: (id) => press(id, null),
     // test helper: where a marker or a panel button is, in the viewer's reference space (metres), for emulated input
     targetLocal(kind, id) {

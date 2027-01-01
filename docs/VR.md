@@ -3,6 +3,11 @@
 Status: **preview on a branch, not deployed.** Tested in desktop Chromium with an emulated Quest 3 (Meta IWER);
 not yet tried on a real headset.
 
+**Glasses layout preview (1 Jan 2027):** unpublished. Meta VR Glasses have a 70° × 66° field of view; essential UI
+belongs inside 58° × 54°. The Quest layout stays the default. Try the glasses layout on a Quest 3S with `?glasses=1`
+or the **Glasses layout** control next to Enter VR. A narrow XR view can switch automatically when the runtime’s
+projection matrices report a glasses-class field of view. Do not merge or deploy without Valentin’s approval.
+
 ## What it does
 - **Enter VR** (under the zoom buttons) appears only when `navigator.xr.isSessionSupported('immersive-vr')` is true,
   so desktop and phone browsers without a headset never see it. The session asks for `local-floor`, and optionally
@@ -22,6 +27,11 @@ not yet tried on a real headset.
   **Read … in Hive Scribe (after VR)** queues the chapter; it opens in the Hive Scribe reader as soon as you exit.
 - **Menu** (left of you): era buttons, timeline in 100-year steps, kingdom/empire maps (◀ ▶ and show/hide),
   globe size (− / + / Reset, with the current width), Recenter, Exit VR. Everything stays in sync with the 2D page underneath.
+- **Glasses layout** (`?glasses=1`, the Glasses layout control, or a reliably narrow XR view): a 0.56 m globe sits
+  farther ahead, and one panel at a time sits in the lower centre. Menu pages are Era, Time & maps, and Globe.
+  The place card pages are About (including any location-uncertainty note), Verses (KJV quotes and Hive Scribe),
+  and Also here when nearby places exist. Credits stay on the card. Recenter and Exit VR stay on every page.
+  Hands alone can use every control. Panels are placed at Recenter and do not follow the head.
 - **Exit VR** (menu, or the headset's own button) restores the 2D view exactly as it was, including the flat regional
   map if that is where you entered from. In VR the atlas is always the tabletop globe.
 
@@ -40,10 +50,13 @@ thumb, panel links and reader buttons are at least 44 px; body text in the place
 Nothing needs hover: every hover effect also has a tap or click.
 
 ## Not covered yet / known limits
-- Not tried on real hardware: hand-ray feel, pinch reliability, text sharpness, frame rate on the Quest 3S.
+- Not tried on real hardware: hand-ray feel, pinch reliability, text sharpness, frame rate on the Quest 3S,
+  or the glasses layout on Meta VR Glasses / a Quest 3S with `metavr device fov-sim`.
+- IWER’s Meta VR Glasses profile masks the desktop preview to about 74° × 68° but keeps a wide projection
+  matrix, so `?glasses=1` is the reliable way to try the layout in the emulator.
 - No journeys, search, tabs (History, People, Archaeology…) or the full concordance inside VR; these stay in 2D.
-- Panels float beside you at fixed spots (re-placed by Recenter), not a wrist menu. At room size the Holy Land sits
-  near the top of the globe; spin it toward you.
+- Quest panels float beside you at fixed spots (re-placed by Recenter), not a wrist menu. Glasses panels sit in the
+  lower centre and switch pages. At room size the Holy Land sits near the top of the globe; spin it toward you.
 - No passthrough / mixed reality (immersive-ar) yet.
 - The single-file build (`Scripture_Atlas.html`) has not been rebuilt with VR mode.
 
@@ -52,4 +65,6 @@ Nothing needs hover: every hover effect also has a tap or click.
 external requests), the Quest 2D page (44 px targets), and an emulated Quest 3 session: enter VR, controller hover and
 trigger select, Also here, menu era/year/map buttons, grip spin, two-handed resize, + eased and clamped at 3 m (head gap, pin size, labels), − clamped
 at 0.3 m, Reset, Recenter, hand-tracking pinch
-select, queue Hive Scribe, exit and reader opens. Screenshots in `preview/vr/`.
+select, queue Hive Scribe, exit and reader opens. The same file also checks the glasses layout: `?glasses=1`,
+hands-only card and menu pages, Jerusalem with Also here, resize, Recenter, 58° × 54° angular bounds, and
+automatic switching when the emulated XR projection is narrowed. Screenshots in `preview/vr/`.

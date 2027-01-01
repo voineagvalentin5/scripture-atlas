@@ -200,6 +200,8 @@ Key verses must be in that list, or the build fails. Every journey step’s vers
   current main (journeys, field expeditions, study return, Hive Scribe links, easier globe navigation and the flat
   regional map). Entering VR from the flat map shows the tabletop globe; leaving VR restores the 2D view, including
   the flat map. Preview only: do not merge or deploy without Valentin's approval.
+- **Glasses layout preview (1 Jan 2027):** unpublished. `?glasses=1` or **Glasses layout** keeps the VR globe, menu,
+  place card and key labels inside Meta VR Glasses’ 58° × 54° design area. Quest stays the default. Preview only.
 
 ## Notes & limitations
 Full list: `docs/LIMITATIONS.md`.
